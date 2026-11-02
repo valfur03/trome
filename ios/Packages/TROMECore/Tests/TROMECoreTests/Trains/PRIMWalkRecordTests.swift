@@ -204,11 +204,12 @@ struct PRIMWalkRecordTests {
             clock.advance(by: TimeInterval(seconds))
             _ = try await record(data, now: clock.now, in: log)
         }
-        #expect(groups(log).count == 2)
+        // The pair, the standing train, and, 30 s later, the standing train that went at the 60 s limit.
+        #expect(groups(log).count == 3)
 
         clock.advance(by: 2)
         _ = try await record(data, now: clock.now, in: log)
-        #expect(groups(log).count == 4)
+        #expect(groups(log).count == 5)
     }
 
     /// Each case keeps its own newest groups, and no line of another kind goes.

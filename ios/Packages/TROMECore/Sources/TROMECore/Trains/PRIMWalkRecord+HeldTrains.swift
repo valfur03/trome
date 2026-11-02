@@ -11,6 +11,8 @@ extension PRIMWalkRecord {
         let journey: String
         var time: Date
         var entryLine: String
+        /// The refresh of the last answer that said it is at the platform.
+        var lastSaidAt: Date
     }
 
     private struct Seen {
@@ -65,8 +67,10 @@ extension PRIMWalkRecord {
             let reason = now < limit(of: time) ? prim
                 : "the \(Int(Departure.standingTrainLimitSeconds)) s limit"
                     + (prim == "still at the platform" ? "" : ", PRIM then: \(prim)")
+            let lastSaid = Int(train.lastSaidAt.timeIntervalSince(train.time).rounded(.down))
             wentLines[train.station, default: []].append(
                 "\(latest?.entryLine ?? train.entryLine) | stayed \(stayed) s past its time, went: \(reason)"
+                    + " | last said at the platform \(lastSaid) s past its time"
             )
         }
 
@@ -79,7 +83,7 @@ extension PRIMWalkRecord {
             }
             return HeldTrain(
                 station: item.station, stop: item.stop, journey: journey,
-                time: item.departure.time, entryLine: item.entryLine
+                time: item.departure.time, entryLine: item.entryLine, lastSaidAt: now
             )
         }
         let groups = stations.compactMap { station -> Group? in
