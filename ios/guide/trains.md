@@ -43,6 +43,7 @@ In the background, a Live Activity still costs its calls every 30 seconds to 2 m
 | The app is in the background with a Live Activity | 5 seconds after the first train on it leaves, or at once when a train leaves and the last answer has no train to take its place in its row (so the next train of a fork end comes with the same update; with no answer within 2 seconds, the train that left goes at once), but at least 30 seconds and at most 2 minutes after the last call |
 | The Live Activity starts or switches station in the background, or you leave the app before it sent its first times | At once |
 
+While an RER train stands at the platform past its time, the app asks every 30 seconds, so it learns soon when PRIM drops it ([the waits](live-activity.md#the-waits)).
 In the background, the app asks only while iOS keeps it running.
 It stops asking when PRIM refuses the key or says that the quota is used up, in a debug build, or when the server refuses the app token, in a release build.
 When the server cannot ask PRIM for a stop, it answers 503 with `"out"` and the time when it asks PRIM again.

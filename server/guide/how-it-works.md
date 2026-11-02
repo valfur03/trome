@@ -187,6 +187,7 @@ So the app, woken near a station, sends the station and that token, and the serv
   A later start at the station makes the window longer, and sends an update at once, from the answers that the start has just read.
   Each push, the start included, has a stale date at the latest at the end of the window: when the updates stop, the lock screen of a rider who is still there reads old, never current.
   It asks as the app in the background asks: 5 seconds after the first train of the content leaves, but at least 30 seconds and at most 2 minutes after the last ask, and, when the server is out for every stop, at the time when it asks PRIM again.
+  It keeps an RER train at the platform past its time by the app's rule, and sends one more update at the end of its 60 seconds, from the answers it holds, with no ask.
   Each ask goes through the same held answers and the same quota as an app, so a stop costs at most one PRIM call a minute, and none while its answer is younger than 60 seconds.
   The content follows the app's rules for a failed call: the times shown stay, and are marked stale once their first train has left; "No trains" becomes "Times unavailable"; a stop that does not answer keeps the trains of its last answer.
   It is the same for every rider of the station, so it shows the first page, and carries the trains of the other pages, in the order of the app, as many as fit: each lock screen draws the page that its rider tapped to, when the update carries it, and the first page when it does not.
