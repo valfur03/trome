@@ -192,3 +192,27 @@ struct StandingRERTrainTests {
         }
     }
 }
+
+extension StandingRERTrainTests {
+    /// The debug log and the walk record say what the Live Activity does with a train held at the platform: kept
+    /// while it shows, also from 30 s past its time, when the board drops a train that goes at its time.
+    @Test(arguments: [
+        ("2026-11-02T18:10:50Z", "kept, at the platform past its time"),
+        ("2026-11-02T18:11:22Z", "kept, at the platform past its time"),
+        ("2026-11-02T18:11:42Z", "dropped, at the platform 60 s or more past its time")
+    ])
+    func theLogSaysAHeldTrainIsKeptUntilTheLimit(now: String, fate: String) throws {
+        let answer = PRIMDeparturesProvider.Answer(
+            stopRequest: PRIMDeparturesProvider.StopRequest(monitoringRef: Self.stopArea, lineCodes: ["C01742"]),
+            visits: .success([Self.boissy.visit(atStop: true)])
+        )
+
+        let lines = PRIMAnswerLog.lines(of: [answer], at: [try joinvilleStation()], now: Fixture.date(now))
+
+        #expect(lines.contains { $0.contains("| entry 1 | \(fate) |") }, "\(lines)")
+    }
+
+    private func joinvilleStation() throws -> Station {
+        try #require(try StationCatalog.bundled().stations.first { $0.name == "Joinville-le-Pont" })
+    }
+}

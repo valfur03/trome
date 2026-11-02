@@ -114,7 +114,7 @@ The page decides which look draws it, in `LinesPage.panamStripsLine` and `LinesP
   It stops at "0" and holds it after the train time, until the app draws the page again or iOS hides the waits ([the stale rule](#the-stale-rule)): a train that has left never reads a number that goes up.
 - An RER row never says "0", and draws no other status than the two words: PRIM gives none that a rider can trust.
   The two words share one size, the largest at which the longer one fits the box.
-- An RER train that PRIM says is at the platform (`VehicleAtStop`) stays "At the platform" past its time, until PRIM drops it or its flag, and at most 60 seconds after its time (`Departure.standingTrainLimitSeconds`); every other train goes at its time, and **Next trains of a station** follows the same rule.
+- An RER train that PRIM says is at the platform (`VehicleAtStop`) stays "At the platform" past its time, until PRIM drops it or its flag, and at most 60 seconds after its time (`Departure.standingTrainLimitSeconds`); every other train goes at its time; **Next trains of a station** keeps a train at the platform by the same rule.
   Why: PRIM flags an RER train only once it is there, and its answer is up to about 24 seconds old, so the train that stands on the platform, the one a rider runs for, was often already past its time; metro answers keep the flag long after the train left, so a metro train still goes at its time.
 - At a station with one line, the header of a strip page says "1st" and "2nd" ("1er", "2e") above the two columns.
   A page with "+N >" has no such words.
