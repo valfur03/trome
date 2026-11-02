@@ -34,22 +34,7 @@ extension PRIMWalkRecord {
         now: Date,
         timeZone: TimeZone = .current
     ) -> (held: [HeldTrain], groups: [Group]) {
-        let calls = PRIMAnswerLog.calls(of: answers, at: stations, now: now, timeZone: timeZone)
-        var answeredStops: Set<String> = []
-        var seen: [String: Seen] = [:]
-        for (answer, call) in zip(answers, calls) {
-            guard case .success = answer.visits else { continue }
-            let stop = answer.stopRequest.monitoringRef
-            answeredStops.insert(stop)
-            for entry in call.entries {
-                guard case .kept(let departure) = entry.outcome, departure.line.mode == .rer,
-                      let station = station(serving: departure.line, in: stations) else { continue }
-                seen[journey(of: entry.visit)] = Seen(
-                    station: station.name, stop: stop, departure: departure, entryLine: entry.lines.first ?? ""
-                )
-            }
-        }
-
+        let (answeredStops, seen) = seenTrains(in: answers, at: stations, now: now, timeZone: timeZone)
         var wentLines: [String: [String]] = [:]
         for train in held {
             let latest = seen[train.journey]
@@ -91,6 +76,31 @@ extension PRIMWalkRecord {
             return Group(.held, at: station.name, lines: lines)
         }
         return (stillHeld + nowHeld, groups)
+    }
+
+    /// The stops that answered, and the RER trains that the app keeps from their answers, by journey.
+    private static func seenTrains(
+        in answers: [PRIMDeparturesProvider.Answer],
+        at stations: [Station],
+        now: Date,
+        timeZone: TimeZone
+    ) -> (answeredStops: Set<String>, seen: [String: Seen]) {
+        let calls = PRIMAnswerLog.calls(of: answers, at: stations, now: now, timeZone: timeZone)
+        var answeredStops: Set<String> = []
+        var seen: [String: Seen] = [:]
+        for (answer, call) in zip(answers, calls) {
+            guard case .success = answer.visits else { continue }
+            let stop = answer.stopRequest.monitoringRef
+            answeredStops.insert(stop)
+            for entry in call.entries {
+                guard case .kept(let departure) = entry.outcome, departure.line.mode == .rer,
+                      let station = station(serving: departure.line, in: stations) else { continue }
+                seen[journey(of: entry.visit)] = Seen(
+                    station: station.name, stop: stop, departure: departure, entryLine: entry.lines.first ?? ""
+                )
+            }
+        }
+        return (answeredStops, seen)
     }
 
     private static func limit(of time: Date) -> Date {

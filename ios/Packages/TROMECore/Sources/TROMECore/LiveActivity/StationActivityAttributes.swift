@@ -143,39 +143,43 @@ extension StationActivityAttributes.Trains {
                 from: firstLineIndex, now: now, carriesEveryPage: carriesEveryPage
             ))
         case .departures(let board, _):
-            let upcoming = board.departures.filter { $0.isShownOnTheLiveActivity(at: now) }
-            let lines = board.lines.map { line in
-                let servingStation = board.station(serving: line)
-                return LineTrains(
-                    line: line.shown,
-                    directions: servingStation.map { station in
-                        let answered = LineDirections.directions(
-                            of: line,
-                            at: station,
-                            from: upcoming,
-                            later: board.laterDepartures,
-                            now: now
-                        )
-                        guard board.hasNoAnswer(for: line) else { return answered }
-                        return LineDirections.directions(
-                            of: line,
-                            at: station,
-                            answered: answered,
-                            earlier: board.earlierDepartures(of: line),
-                            now: now
-                        )
-                    } ?? [],
-                    stationName: board.otherStationName(serving: line),
-                    hasADirectionWithTwoEnds: line.hasADirectionWithTwoEnds(at: servingStation ?? station)
-                )
-            }
             self = .lines(LinesPage(
-                showing: lines,
+                showing: Self.lines(of: board, at: station, now: now),
                 from: firstLineIndex,
                 now: now,
                 laterTrain: board.laterDepartures.first,
                 carriesEveryPage: carriesEveryPage
             ))
+        }
+    }
+
+    /// The lines of a page drawn at `now` from the trains of `board` that the Live Activity still shows.
+    private static func lines(of board: DepartureBoard, at station: Station, now: Date) -> [LineTrains] {
+        let upcoming = board.departures.filter { $0.isShownOnTheLiveActivity(at: now) }
+        return board.lines.map { line in
+            let servingStation = board.station(serving: line)
+            return LineTrains(
+                line: line.shown,
+                directions: servingStation.map { station in
+                    let answered = LineDirections.directions(
+                        of: line,
+                        at: station,
+                        from: upcoming,
+                        later: board.laterDepartures,
+                        now: now
+                    )
+                    guard board.hasNoAnswer(for: line) else { return answered }
+                    return LineDirections.directions(
+                        of: line,
+                        at: station,
+                        answered: answered,
+                        earlier: board.earlierDepartures(of: line),
+                        now: now
+                    )
+                } ?? [],
+                stationName: board.otherStationName(serving: line),
+                hasADirectionWithTwoEnds: line.hasADirectionWithTwoEnds(at: servingStation ?? station)
+            )
         }
     }
 }

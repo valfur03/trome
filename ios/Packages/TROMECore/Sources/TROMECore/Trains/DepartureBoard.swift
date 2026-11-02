@@ -34,6 +34,30 @@ public struct DepartureBoard: Hashable, Sendable {
         let later = notDeparted.filter { Self.isOverAnHourAway($0.time, now: now) }
         self.departures = upcoming
         self.laterDepartures = later
+        var groups = Self.groups(of: upcoming, at: stations)
+        for departure in later where !groups.contains(where: {
+            $0.line == departure.line && $0.destination == departure.destination
+        }) {
+            groups.append(DepartureGroup(
+                line: departure.line,
+                destination: departure.destination,
+                times: [],
+                stationName: Self.otherStationName(serving: departure.line, in: stations),
+                nextTrainIsOverAnHourAway: true
+            ))
+        }
+        self.groups = groups.sorted { first, second in
+            let firstLine = lines.firstIndex(of: first.line) ?? lines.count
+            let secondLine = lines.firstIndex(of: second.line) ?? lines.count
+            if firstLine != secondLine {
+                return firstLine < secondLine
+            }
+            return first.destination.localizedStandardCompare(second.destination) == .orderedAscending
+        }
+    }
+
+    /// One group for each line and destination of the trains within the hour, with its first times.
+    private static func groups(of upcoming: [Departure], at stations: [Station]) -> [DepartureGroup] {
         var groups: [DepartureGroup] = []
         for departure in upcoming {
             if let index = groups.firstIndex(where: {
@@ -57,25 +81,7 @@ public struct DepartureBoard: Hashable, Sendable {
                 )
             }
         }
-        for departure in later where !groups.contains(where: {
-            $0.line == departure.line && $0.destination == departure.destination
-        }) {
-            groups.append(DepartureGroup(
-                line: departure.line,
-                destination: departure.destination,
-                times: [],
-                stationName: Self.otherStationName(serving: departure.line, in: stations),
-                nextTrainIsOverAnHourAway: true
-            ))
-        }
-        self.groups = groups.sorted { first, second in
-            let firstLine = lines.firstIndex(of: first.line) ?? lines.count
-            let secondLine = lines.firstIndex(of: second.line) ?? lines.count
-            if firstLine != secondLine {
-                return firstLine < secondLine
-            }
-            return first.destination.localizedStandardCompare(second.destination) == .orderedAscending
-        }
+        return groups
     }
 
     static func hasLeft(at time: Date, now: Date) -> Bool {

@@ -20,7 +20,8 @@ struct BackgroundTrainsRefreshTests {
 
     @Test(arguments: [Date(timeIntervalSince1970: 1_000_000 + 600), nil])
     func waitsAtMostTheMaximumDelay(staleDate: Date?) {
-        #expect(BackgroundTrainsRefresh.delay(untilDeparture: staleDate, now: now) == BackgroundTrainsRefresh.maximumDelay)
+        let delay = BackgroundTrainsRefresh.delay(untilDeparture: staleDate, now: now)
+        #expect(delay == BackgroundTrainsRefresh.maximumDelay)
     }
 
     @Test(arguments: [
@@ -60,7 +61,9 @@ struct BackgroundTrainsRefreshTests {
         .failed(.serverOut(retryAt: Date(timeIntervalSince1970: 1_000_000)))
     ])
     func asksAgainAfterTheUsualDelayWhenTheServerGaveNoRetryTimeAhead(state: NextTrainsState) {
-        let nextCall = BackgroundTrainsRefresh.nextCall(after: state, untilDeparture: now.addingTimeInterval(60), now: now)
+        let nextCall = BackgroundTrainsRefresh.nextCall(
+            after: state, untilDeparture: now.addingTimeInterval(60), now: now
+        )
 
         #expect(nextCall == now.addingTimeInterval(60 + BackgroundTrainsRefresh.delayAfterDeparture))
     }

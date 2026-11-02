@@ -94,7 +94,8 @@ struct StandingRERTrainTests {
         let calls = ["2026-11-02T18:10:50.559Z", "2026-11-02T18:11:22.684Z"]
 
         for call in calls {
-            let shown = try shown([Self.boissy.visit(atStop: true), Self.nextBoissy.visit(atStop: false)], answeredAt: call)
+            let visits = [Self.boissy.visit(atStop: true), Self.nextBoissy.visit(atStop: false)]
+            let shown = try shown(visits, answeredAt: call)
 
             let standing = shown.liveActivity.first { $0.time == time }
             #expect(standing?.status == .atPlatform, "\(call)")
