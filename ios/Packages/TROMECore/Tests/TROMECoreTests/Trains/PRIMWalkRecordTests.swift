@@ -217,7 +217,8 @@ struct PRIMWalkRecordTests {
         let clock = clock(at: Self.answerTime)
         let log = WakeLog(storage: storage, now: { clock.now })
         log.record(.decision, "Arrived at Joinville-le-Pont")
-        for index in 0...max(WakeLog.maximumPRIMGroups(of: .pair), WakeLog.maximumPRIMGroups(of: .standing)) {
+        let longest = PRIMWalkRecord.Case.allCases.map { WakeLog.maximumPRIMGroups(of: $0) }.max() ?? 0
+        for index in 0...longest {
             for `case` in PRIMWalkRecord.Case.allCases {
                 log.record([PRIMWalkRecord.Group(`case`, at: "station \(index)", lines: ["entry"])])
             }

@@ -4,11 +4,12 @@ extension WakeLog {
     /// The record keeps the newest groups of each case of `PRIMWalkRecord` up to this number, each case apart: a
     /// group is about 2 KB. A train that stands at the platform past its time writes about once per station and
     /// hour, on the metro too, so a walk of some hours can fill its bound; a pair (the ghost row) is rare, and
-    /// keeps its place among any number of them.
+    /// keeps its place among any number of them. A held RER train that went writes about as often as a standing one.
     public static func maximumPRIMGroups(of case: PRIMWalkRecord.Case) -> Int {
         switch `case` {
         case .pair: 20
         case .standing: 20
+        case .held: 20
         }
     }
 

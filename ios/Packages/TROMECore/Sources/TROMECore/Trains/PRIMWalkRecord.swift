@@ -2,7 +2,7 @@ import Foundation
 
 /// The few PRIM entries that the walk record (`WakeLog`) keeps, with all their fields, so that a row that should not
 /// be there, or a train that should, can be explained from the record of a walk alone.
-/// Two cases, each a group of lines for one station, and nothing else from PRIM:
+/// Three cases, each a group of lines for one station, and nothing else from PRIM:
 /// - two entries that the app keeps in one row of a line (one side of the station) under 60 s apart: the screen
 ///   shows whole minutes, so two rows that read the same minute prove only that;
 /// - an entry that PRIM says is at the platform, whose time has passed: the Live Activity keeps an RER train there
@@ -15,17 +15,20 @@ public enum PRIMWalkRecord {
     /// The two entries of a row are a pair when they are less than this apart.
     static let pairSpacing: TimeInterval = 60
 
-    /// The two cases. The record bounds the groups of each case apart (`WakeLog.maximumPRIMGroups(of:)`), so that
+    /// The cases. The record bounds the groups of each case apart (`WakeLog.maximumPRIMGroups(of:)`), so that
     /// the many stations where a train stands past its time never push out the rare pair that a walk caught.
     public enum Case: Sendable, CaseIterable {
         case pair
         case standing
+        /// An RER train kept at the platform past its time, once it went.
+        case held
 
         /// The start of the first line of each group of this case.
         public var title: String {
             switch self {
             case .pair: "PRIM, two entries under 60 s apart"
             case .standing: "PRIM, at the platform past its time"
+            case .held: "PRIM, kept at the platform past its time, then went"
             }
         }
     }

@@ -88,7 +88,7 @@ extension PRIMWalkRecord {
         }
         let groups = stations.compactMap { station -> Group? in
             guard let lines = wentLines[station.name] else { return nil }
-            return Group(title: "PRIM, kept at the platform past its time, then went: \(station.name)", lines: lines)
+            return Group(.held, at: station.name, lines: lines)
         }
         return (stillHeld + nowHeld, groups)
     }
