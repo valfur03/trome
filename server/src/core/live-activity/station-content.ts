@@ -1,6 +1,7 @@
 import { DepartureBoard } from "./departure-board";
 import { LineDirections, type DirectionTrain, type LineDirection } from "./line-directions";
 import type { Departure, StationTrains } from "./station-departures";
+import { leavesThePageAt, leavesTheLiveActivityAt } from "./standing-train";
 import { stationListOrder, type LineColor, type Station, type StationCatalog, type TransitLine } from "./station-catalog";
 
 /**
@@ -82,11 +83,11 @@ export function stationContent(
         hasADirectionWithTwoEnds: lineDirections.hasADirectionWithTwoEnds(line, station),
       }))
     : boardLines(board, station, lineDirections, now);
-  const page = linesPage(lines, 0, knowsThereIsNoTrain ? undefined : board.laterDepartures[0]);
+  const page = linesPage(lines, 0, knowsThereIsNoTrain ? undefined : board.laterDepartures[0], now);
   return { stationName: station.name, trains: { kind: "lines", page }, updatedAt: now, serverIsOut: false };
 }
 
-/** The date after which the content is old: the soonest train, or the time when the next train comes within the hour (`staleDate` of the app). */
+/** The date after which the content is old: when its first train leaves it, or the time when the next train comes within the hour (`staleDate` of the app). */
 export function staleDate(content: StationContent): number | undefined {
   if (content.trains.kind === "noData") {
     return undefined;
@@ -94,8 +95,35 @@ export function staleDate(content: StationContent): number | undefined {
   return content.trains.page.soonestTrain?.time ?? content.trains.page.nextTrainComesWithinTheHourAt;
 }
 
+/**
+ * The time of the first train of the content, after which the server asks again (`firstDepartureDate` of the app).
+ * A train held at the platform past its time gives its own time, so the server asks every 30 s while it stands.
+ */
+export function firstDepartureDate(content: StationContent): number | undefined {
+  if (content.trains.kind === "lines" && content.trains.page.soonestTrain !== undefined) {
+    return content.trains.page.soonestTrain.train.time;
+  }
+  return staleDate(content);
+}
+
+/** The moment when a held train of the content goes at the end of its hold, which a push must show with no new answer. */
+export function endOfAHold(content: StationContent, now: number): number | undefined {
+  if (content.trains.kind === "noData") {
+    return undefined;
+  }
+  const page = content.trains.page;
+  const ends = (page.pages ?? page.lines).flatMap((line) =>
+    line.directions
+      .flatMap((direction) => [...direction.trains, ...(direction.trainsOfEachEnd ?? []).flatMap((end) => end.trains)])
+      .map((train) => ({ time: train.time, leavesAt: leavesThePageAt(train, line.line.mode, now) }))
+      .filter(({ time, leavesAt }) => leavesAt !== time && leavesAt > now)
+      .map(({ leavesAt }) => leavesAt),
+  );
+  return ends.length === 0 ? undefined : Math.min(...ends);
+}
+
 function boardLines(board: DepartureBoard, station: Station, lineDirections: LineDirections, now: number): LineTrains[] {
-  const upcoming = board.departures.filter((departure) => departure.time > now);
+  const upcoming = board.departures.filter((departure) => leavesTheLiveActivityAt(departure) > now);
   return board.lines.map((line) => {
     const servingStation = board.station(line);
     let directions: LineDirection[] = [];
@@ -118,15 +146,17 @@ function boardLines(board: DepartureBoard, station: Station, lineDirections: Lin
   });
 }
 
-function linesPage(lines: readonly LineTrains[], index: number, laterTrain: Departure | undefined): LinesPage {
+/** `now` is the moment the page is drawn for: a train past it on the page is held at the platform. */
+function linesPage(lines: readonly LineTrains[], index: number, laterTrain: Departure | undefined, now: number): LinesPage {
   const firstIndex = index >= 0 && index < lines.length ? index : 0;
   const shown = lines.slice(firstIndex, firstIndex + 1).map(asItsPageDrawsIt);
   let soonestTrain: SoonestTrain | undefined;
   for (const line of lines) {
     for (const direction of line.directions) {
       const train = direction.trains[0];
-      if (train !== undefined && (soonestTrain === undefined || train.time < soonestTrain.time)) {
-        soonestTrain = { line: line.line, time: train.time, train };
+      const leavesAt = train === undefined ? undefined : leavesThePageAt(train, line.line.mode, now);
+      if (train !== undefined && leavesAt !== undefined && (soonestTrain === undefined || leavesAt < soonestTrain.time)) {
+        soonestTrain = { line: line.line, time: leavesAt, train };
       }
     }
   }

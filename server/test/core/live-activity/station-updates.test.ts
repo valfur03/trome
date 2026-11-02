@@ -382,4 +382,45 @@ describe("the updates when a stop has no train or does not answer, as the lock s
     }
     expect(page(sent.at(-1)).lines[0]?.directions.every((direction) => direction.noAnswer === true)).toBe(true);
   });
+  it("keeps an RER train that PRIM says is at the platform past its time, asks every 30 s while it stands, and takes it off at the end of its hold with no ask", async () => {
+    const harness = await startHarness();
+    const sent = recordUpdates(harness);
+    harness.relay.clock.set("2026-10-01T10:31:50Z");
+    const calls: number[] = [];
+    harness.relay.prim.answerWith((stopRef) => {
+      calls.push(harness.relay.clock.now());
+      const name = stopRef === "STIF:StopArea:SP:470549:" ? "stop-monitoring-la-defense-rer-a-at-stop.json" : "stop-monitoring-empty.json";
+      return { kind: "answer", status: 200, body: primFixture(name) };
+    });
+    expect(await harness.starts.start("IDFM:22101", token)).toEqual({ result: "started" });
+
+    await wakeUntil(harness, Date.parse("2026-10-01T10:34:00Z"));
+
+    // The hand-made La Défense answer says that the train to Saint-Germain-en-Laye of 10:32:00 is at the platform.
+    const time = Date.parse("2026-10-01T10:32:00Z");
+    const holdEnd = time + 60 * second;
+    const standing = (update: Sent) => {
+      const shown = page(update) as Page & { pages?: Page["lines"] };
+      return (shown.pages ?? shown.lines)
+        .flatMap((line) => line.directions.flatMap((direction) => direction.trains as { time: number; status?: string }[]))
+        .find((train) => train.time === swiftSeconds(time));
+    };
+    const pastItsTime = sent.filter((update) => update.at > time && update.at < holdEnd);
+    expect(pastItsTime.length).toBeGreaterThan(0);
+    for (const update of pastItsTime) {
+      expect(standing(update)?.status).toBe("atPlatform");
+      expect(update.aps["stale-date"]).toBe(holdEnd / 1000);
+    }
+    const atTheEnd = sent.filter((update) => update.at === holdEnd);
+    expect(atTheEnd).toHaveLength(1);
+    expect(atTheEnd.map(standing)).toEqual([undefined]);
+    expect(calls).not.toContain(holdEnd);
+    const asks = sent.filter((update) => update.at !== holdEnd).map((update) => update.at);
+    for (const [index, at] of asks.entries()) {
+      if (index > 0) {
+        expect(at - (asks[index - 1] ?? 0)).toBeGreaterThanOrEqual(30 * second);
+      }
+    }
+    expect(asks.filter((at) => at > time && at < holdEnd)).toHaveLength(2);
+  });
 });

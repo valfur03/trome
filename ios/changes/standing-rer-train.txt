@@ -1,0 +1,3 @@
+kind: item
+fr: Un RER à quai reste affiché « À quai » jusqu’à son départ, au plus une minute après son heure.
+en: An RER train at the platform stays as “At the platform” until it leaves, at most a minute past its time.

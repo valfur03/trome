@@ -5,7 +5,7 @@ import { minute, second } from "../time/clock";
 import { readStation, type StationReading } from "./content-of-station";
 import { departuresToKeep, type LastTrains } from "./departure-board";
 import type { Station, StationCatalog } from "./station-catalog";
-import { encodeContent, stationContent, staleDate, type StationContent } from "./station-content";
+import { encodeContent, endOfAHold, firstDepartureDate, stationContent, staleDate, type StationContent } from "./station-content";
 import type { Departure } from "./station-departures";
 import { broadcastSizeLimit, payloadBytes, updatePayload } from "./update-payload";
 
@@ -13,6 +13,7 @@ import { broadcastSizeLimit, payloadBytes, updatePayload } from "./update-payloa
  * Keeps the minutes of the Live Activities that the server started moving, with no app to do it: it sends the new content of the station on its channel, as the app sends it to its own Live Activity in the background.
  *
  * - **When.** As the app in the background asks (`BackgroundTrainsRefresh`): 5 seconds after the first train of the content leaves, but at least 30 seconds and at most 2 minutes after the last ask; when the server is out for every stop, at the time when it asks PRIM again.
+ *   An RER train held at the platform past its time goes at the end of its hold with no new answer, as the app draws its page again then: an update at that moment draws the last reading again, with no ask.
  *   Each ask goes through the relay, as an app's would, so it gets the same held answers and the same quota: a station asked again within 60 seconds costs no PRIM call.
  * - **How long.** Until 20 minutes after the last start at the station (`updateWindow`); then the server forgets the station, and each push has had that end as its latest stale date, so that the lock screen reads old when the updates stop.
  * - **What.** The content that the app would send from the same answers, with its rules for a failed call: the times shown stay after a failure, marked stale once their first train has left; "No trains" becomes "Times unavailable"; a stop that does not answer keeps the trains of its last answer.
@@ -40,7 +41,11 @@ const delayAfterDeparture = 5 * second;
 interface Followed {
   station: Station;
   until: number;
+  /** The next update: the next ask, or, before it, the end of the hold of a train at the platform. */
   nextAt: number;
+  askAt: number;
+  /** The last reading, which an update before the next ask draws again. */
+  reading: StationReading;
   sent: StationContent;
   keptStaleDate: number | undefined;
   last: LastTrains | undefined;
@@ -62,13 +67,17 @@ export class StationUpdates {
     if (held !== undefined) {
       // The riders already there have the old end as their latest stale date: an update at once gives them the new one, from the answers that the start has just read, so with no PRIM call.
       held.nextAt = Math.min(held.nextAt, now);
+      held.askAt = Math.min(held.askAt, now);
       held.until = Math.max(held.until, until);
       return;
     }
+    const askAt = now + (lateStops > 0 ? minimumDelay : delay(firstDepartureDate(content), now));
     this.followed.set(station.id, {
       station,
       until,
-      nextAt: now + (lateStops > 0 ? minimumDelay : delay(staleDate(content), now)),
+      nextAt: Math.min(askAt, endOfAHold(content, now) ?? askAt),
+      askAt,
+      reading,
       sent: content,
       keptStaleDate: undefined,
       last: lastTrains(reading, []),
@@ -98,10 +107,15 @@ export class StationUpdates {
     const { catalog, departures, clock, logger, send } = this.dependencies;
     followed.running = true;
     try {
-      const reading = await readStation(followed.station, catalog, departures);
+      const asks = clock.now() >= followed.askAt;
+      const reading = asks ? await readStation(followed.station, catalog, departures) : followed.reading;
       const now = clock.now();
       const content = this.nextContent(followed, reading, now);
-      followed.nextAt = this.nextAsk(followed, content ?? followed.sent, reading, now);
+      if (asks) {
+        followed.askAt = this.nextAsk(followed, content ?? followed.sent, reading, now);
+        followed.reading = reading;
+      }
+      followed.nextAt = Math.min(followed.askAt, endOfAHold(content ?? followed.sent, now) ?? followed.askAt);
       if (content === undefined) {
         return;
       }
@@ -115,7 +129,8 @@ export class StationUpdates {
       await send(followed.station.id, payload);
     } catch {
       // A fault of the server skips this update only: the Live Activity keeps its content, and the next ask comes at the longest wait.
-      followed.nextAt = clock.now() + maximumDelay;
+      followed.askAt = clock.now() + maximumDelay;
+      followed.nextAt = followed.askAt;
       logger.error("live-activity-update", { result: "server-error" });
     } finally {
       followed.running = false;
@@ -151,7 +166,7 @@ export class StationUpdates {
     let next =
       reading.retryAt !== undefined && reading.retryAt > now
         ? Math.max(reading.retryAt, now + minimumDelay)
-        : now + delay(sent.isMarkedStale === true ? undefined : staleDate(sent), now);
+        : now + delay(sent.isMarkedStale === true ? undefined : firstDepartureDate(sent), now);
     if (followed.keptStaleDate !== undefined && sent.isMarkedStale !== true && followed.keptStaleDate > now) {
       next = Math.min(next, followed.keptStaleDate);
     }
@@ -159,12 +174,12 @@ export class StationUpdates {
   }
 }
 
-/** `BackgroundTrainsRefresh.delay(untilStale:now:)` of the app. */
-function delay(stale: number | undefined, now: number): number {
-  if (stale === undefined) {
+/** `BackgroundTrainsRefresh.delay(untilDeparture:now:)` of the app. */
+function delay(departure: number | undefined, now: number): number {
+  if (departure === undefined) {
     return maximumDelay;
   }
-  return Math.min(Math.max(stale - now + delayAfterDeparture, minimumDelay), maximumDelay);
+  return Math.min(Math.max(departure - now + delayAfterDeparture, minimumDelay), maximumDelay);
 }
 
 function lastTrains(reading: StationReading, earlier: readonly Departure[]): LastTrains | undefined {

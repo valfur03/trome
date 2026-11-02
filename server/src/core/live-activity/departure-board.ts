@@ -1,4 +1,5 @@
 import type { Departure } from "./station-departures";
+import { isHeldAtThePlatform, leavesTheLiveActivityAt } from "./standing-train";
 import { isQuay, monitoringRefs, sameLine, stationListOrder, type Station, type TransitLine } from "./station-catalog";
 
 const departedGrace = 30_000;
@@ -24,7 +25,7 @@ export class DepartureBoard {
       ...stations.filter((station) => station.name === headerName),
       ...stations.filter((station) => station.name !== headerName),
     ].flatMap((station) => [...station.lines].sort(stationListOrder));
-    const notDeparted = departures.filter((departure) => departure.time > now - departedGrace).sort((a, b) => a.time - b.time);
+    const notDeparted = departures.filter((departure) => !hasLeft(departure, now)).sort((a, b) => a.time - b.time);
     this.departures = notDeparted.filter((departure) => departure.time <= now + farthestTime);
     this.laterDepartures = notDeparted.filter((departure) => departure.time > now + farthestTime);
   }
@@ -49,6 +50,11 @@ export class DepartureBoard {
   earlierDepartures(line: TransitLine): Departure[] {
     return this.earlier.filter((departure) => departure.line.mode === line.mode && departure.line.name === line.name);
   }
+}
+
+/** Whether the board drops the train: 30 s after its time, or, for an RER train that PRIM says is at the platform, at the end of its hold (`hasLeft` of the app). */
+function hasLeft(departure: Departure, now: number): boolean {
+  return isHeldAtThePlatform(departure) ? leavesTheLiveActivityAt(departure) <= now : departure.time <= now - departedGrace;
 }
 
 /** The trains of the last answer of a station, which the next one may keep for its stops that do not answer. */
