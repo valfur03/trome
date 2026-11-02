@@ -94,6 +94,12 @@
                 "nextTrainIsOverAnHourAway" : false,
                 "trains" : [
                   {
+                    "arrivalTime" : 812543500,
+                    "destination" : "Saint-Germain-en-Laye",
+                    "status" : "atPlatform",
+                    "time" : 812543520
+                  },
+                  {
                     "arrivalTime" : 812544280,
                     "destination" : "Poissy",
                     "time" : 812544300
@@ -159,11 +165,12 @@
             "mode" : "rer",
             "name" : "A"
           },
-          "time" : 812543700,
+          "time" : 812543580,
           "train" : {
-            "arrivalTime" : 812543680,
-            "destination" : "Boissy-Saint-Léger",
-            "time" : 812543700
+            "arrivalTime" : 812543500,
+            "destination" : "Saint-Germain-en-Laye",
+            "status" : "atPlatform",
+            "time" : 812543520
           }
         }
       }

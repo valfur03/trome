@@ -50,6 +50,9 @@ public final class WakeLog {
     @ObservationIgnored var launchTrigger: WakeTrigger?
     /// What the lines of how this launch began add in brackets: "held session on" (`HeldSessionArm`).
     @ObservationIgnored var launchMark: String?
+    /// The RER trains that the Live Activity keeps at the platform past their time, followed from one refresh to
+    /// the next (`PRIMWalkRecord.heldTrains`); in memory only, so a train held when the app stops has no line.
+    @ObservationIgnored var heldAtThePlatform: [PRIMWalkRecord.HeldTrain] = []
 
     public init(storage: any KeyValueStore, now: @escaping @Sendable () -> Date = { Date() }) {
         self.storage = storage

@@ -90,6 +90,8 @@ extension StationActivityAttributes.ContentState {
         )
     }
 
+    /// The date after which the content is old: when its first train leaves it (`SoonestTrain.time`), or when the
+    /// next train comes within the hour, or a while after "Loading".
     public var staleDate: Date? {
         switch trains {
         case .loading:
@@ -99,6 +101,14 @@ extension StationActivityAttributes.ContentState {
         case .noData:
             nil
         }
+    }
+
+    /// The time of the first train of the content, after which the app asks for new times
+    /// (`BackgroundTrainsRefresh`). Unlike the stale date, a train held at the platform past its time gives its own
+    /// time: so the app keeps asking every 30 s while the train stands, and drops it soon after PRIM does.
+    public var firstDepartureDate: Date? {
+        guard case .lines(let page) = trains, let train = page.soonestTrain?.train else { return staleDate }
+        return train.time
     }
 
     public var keepingOnlyTheNextTrains: Self {
@@ -130,10 +140,10 @@ extension StationActivityAttributes.Trains {
                         hasADirectionWithTwoEnds: line.hasADirectionWithTwoEnds(at: station)
                     )
                 },
-                from: firstLineIndex, carriesEveryPage: carriesEveryPage
+                from: firstLineIndex, now: now, carriesEveryPage: carriesEveryPage
             ))
         case .departures(let board, _):
-            let upcoming = board.departures.filter { $0.time > now }
+            let upcoming = board.departures.filter { $0.isShownOnTheLiveActivity(at: now) }
             let lines = board.lines.map { line in
                 let servingStation = board.station(serving: line)
                 return LineTrains(
@@ -162,6 +172,7 @@ extension StationActivityAttributes.Trains {
             self = .lines(LinesPage(
                 showing: lines,
                 from: firstLineIndex,
+                now: now,
                 laterTrain: board.laterDepartures.first,
                 carriesEveryPage: carriesEveryPage
             ))

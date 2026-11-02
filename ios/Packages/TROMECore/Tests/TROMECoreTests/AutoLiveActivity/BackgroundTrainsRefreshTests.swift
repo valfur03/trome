@@ -7,20 +7,20 @@ struct BackgroundTrainsRefreshTests {
     private let now = Date(timeIntervalSince1970: 1_000_000)
 
     @Test func asksAgainJustAfterTheFirstShownTrainLeaves() {
-        let delay = BackgroundTrainsRefresh.delay(untilStale: now.addingTimeInterval(60), now: now)
+        let delay = BackgroundTrainsRefresh.delay(untilDeparture: now.addingTimeInterval(60), now: now)
 
         #expect(delay == 60 + BackgroundTrainsRefresh.delayAfterDeparture)
     }
 
     @Test func waitsAtLeastTheMinimumDelay() {
-        let delay = BackgroundTrainsRefresh.delay(untilStale: now.addingTimeInterval(3), now: now)
+        let delay = BackgroundTrainsRefresh.delay(untilDeparture: now.addingTimeInterval(3), now: now)
 
         #expect(delay == BackgroundTrainsRefresh.minimumDelay)
     }
 
     @Test(arguments: [Date(timeIntervalSince1970: 1_000_000 + 600), nil])
     func waitsAtMostTheMaximumDelay(staleDate: Date?) {
-        #expect(BackgroundTrainsRefresh.delay(untilStale: staleDate, now: now) == BackgroundTrainsRefresh.maximumDelay)
+        #expect(BackgroundTrainsRefresh.delay(untilDeparture: staleDate, now: now) == BackgroundTrainsRefresh.maximumDelay)
     }
 
     @Test(arguments: [
@@ -48,7 +48,7 @@ struct BackgroundTrainsRefreshTests {
 
         let nextCall = BackgroundTrainsRefresh.nextCall(
             after: .failed(.serverOut(retryAt: retryAt)),
-            untilStale: now.addingTimeInterval(60),
+            untilDeparture: now.addingTimeInterval(60),
             now: now
         )
 
@@ -60,7 +60,7 @@ struct BackgroundTrainsRefreshTests {
         .failed(.serverOut(retryAt: Date(timeIntervalSince1970: 1_000_000)))
     ])
     func asksAgainAfterTheUsualDelayWhenTheServerGaveNoRetryTimeAhead(state: NextTrainsState) {
-        let nextCall = BackgroundTrainsRefresh.nextCall(after: state, untilStale: now.addingTimeInterval(60), now: now)
+        let nextCall = BackgroundTrainsRefresh.nextCall(after: state, untilDeparture: now.addingTimeInterval(60), now: now)
 
         #expect(nextCall == now.addingTimeInterval(60 + BackgroundTrainsRefresh.delayAfterDeparture))
     }

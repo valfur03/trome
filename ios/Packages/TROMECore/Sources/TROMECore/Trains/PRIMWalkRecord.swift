@@ -5,7 +5,10 @@ import Foundation
 /// Two cases, each a group of lines for one station, and nothing else from PRIM:
 /// - two entries that the app keeps in one row of a line (one side of the station) under 60 s apart: the screen
 ///   shows whole minutes, so two rows that read the same minute prove only that;
-/// - an entry that PRIM says is at the platform, whose time has passed: the Live Activity hides it.
+/// - an entry that PRIM says is at the platform, whose time has passed: the Live Activity keeps an RER train there
+///   up to a limit (`Departure.standingTrainLimitSeconds`), and hides a metro train;
+/// - an RER train that the Live Activity kept at the platform past its time, once it goes: how long it stayed, and
+///   why it went (PRIM dropped its entry, PRIM dropped its flag, or the limit), so that a walk checks the limit.
 /// Each entry is written as the debug log writes it (`PRIMAnswerLog`): what the app does with it, its fields, and
 /// the time of the call and of the answer; a pair adds the minutes that each entry shows.
 public enum PRIMWalkRecord {
@@ -127,7 +130,8 @@ public enum PRIMWalkRecord {
             at: station.name,
             lines: standing.flatMap { item in
                 let late = Int(now.timeIntervalSince(item.departure.time))
-                return entryLines(of: item.entry, adding: "\(late) s past its time")
+                let shown = item.departure.isShownOnTheLiveActivity(at: now) ? "shown" : "hidden"
+                return entryLines(of: item.entry, adding: "\(late) s past its time, \(shown)")
             }
         )
     }

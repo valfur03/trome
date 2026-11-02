@@ -85,8 +85,12 @@ enum PRIMAnswerLog {
         switch outcome {
         case .dropped(let reason):
             "dropped, \(reason)"
+        case .kept(let departure) where departure.isHeldAtThePlatform && DepartureBoard.hasLeft(departure, now: now):
+            "dropped, at the platform \(Int(Departure.standingTrainLimitSeconds)) s or more past its time"
         case .kept where DepartureBoard.hasLeft(at: visit.time, now: now):
             "dropped, left at least \(Int(DepartureBoard.departedGraceSeconds)) s ago"
+        case .kept(let departure) where departure.isHeldAtThePlatform && visit.time <= now:
+            "kept, at the platform past its time"
         case .kept where visit.time <= now:
             "kept, time passed (not on the Live Activity)"
         case .kept where DepartureBoard.isOverAnHourAway(visit.time, now: now):

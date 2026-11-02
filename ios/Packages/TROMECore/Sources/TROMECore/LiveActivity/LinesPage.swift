@@ -46,6 +46,8 @@ public struct LineTrains: Codable, Hashable, Sendable {
 
 public struct SoonestTrain: Codable, Hashable, Sendable {
     public var line: TransitLine
+    /// When the train leaves the content: its time, or, for an RER train held at the platform past its time, the
+    /// end of its hold (`Departure.standingTrainLimitSeconds`). The content is old from then (its stale date).
     public var time: Date
     var train: LineDirection.Train?
 
@@ -54,8 +56,8 @@ public struct SoonestTrain: Codable, Hashable, Sendable {
         self.time = time
     }
 
-    init(line: TransitLine, train: LineDirection.Train) {
-        self.init(line: line, time: train.time)
+    init(line: TransitLine, train: LineDirection.Train, now: Date = .distantPast) {
+        self.init(line: line, time: train.leavesTheLiveActivityAt(on: line.mode, now: now))
         self.train = train
     }
 
@@ -95,14 +97,22 @@ public struct LinesPage: Codable, Hashable, Sendable {
         self.nextTrainIsOverAnHourAway = nextTrainIsOverAnHourAway
     }
 
-    init(showing lines: [LineTrains], from index: Int, laterTrain: Departure? = nil, carriesEveryPage: Bool = false) {
+    /// `now` is the moment the page is drawn for: a train past it on the page is held at the platform. With no
+    /// `now`, as in a test of the layout, no train is.
+    init(
+        showing lines: [LineTrains],
+        from index: Int,
+        now: Date = .distantPast,
+        laterTrain: Departure? = nil,
+        carriesEveryPage: Bool = false
+    ) {
         let firstIndex = lines.indices.contains(index) ? index : 0
         let shown = lines[firstIndex...].prefix(1).map(\.asItsPageDrawsIt)
         let soonestTrain = lines
             .flatMap { line in
                 line.directions.compactMap { direction in
                     direction.trains.first.map { train in
-                        SoonestTrain(line: line.line, train: train)
+                        SoonestTrain(line: line.line, train: train, now: now)
                     }
                 }
             }
@@ -132,6 +142,7 @@ public struct LinesPage: Codable, Hashable, Sendable {
         let trainDates = lines.flatMap { line in
             line.directions.flatMap(\.shownTrains).flatMap { train in
                 PlatformStatus.changeDates(arrival: train.arrivalTime, departure: train.time)
+                    + [train.endOfTheHoldAtThePlatform(on: line.line.mode)].compactMap(\.self)
             }
         }
         return (trainDates + (soonestTrain?.redrawDates ?? [])).filter { $0 > now }.min()

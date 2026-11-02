@@ -28,7 +28,7 @@ public struct DepartureBoard: Hashable, Sendable {
         self.unansweredStops = unansweredStops
         self.earlierDepartures = earlierDepartures
         let notDeparted = departures
-            .filter { !Self.hasLeft(at: $0.time, now: now) }
+            .filter { !Self.hasLeft($0, now: now) }
             .sorted { $0.time < $1.time }
         let upcoming = notDeparted.filter { !Self.isOverAnHourAway($0.time, now: now) }
         let later = notDeparted.filter { Self.isOverAnHourAway($0.time, now: now) }
@@ -41,6 +41,9 @@ public struct DepartureBoard: Hashable, Sendable {
             }) {
                 if groups[index].times.count < Self.timesPerGroup {
                     groups[index].times.append(departure.time)
+                    if departure.isHeldAtThePlatform {
+                        groups[index].timesHeldAtThePlatform.insert(departure.time)
+                    }
                 }
             } else {
                 groups.append(
@@ -48,7 +51,8 @@ public struct DepartureBoard: Hashable, Sendable {
                         line: departure.line,
                         destination: departure.destination,
                         times: [departure.time],
-                        stationName: Self.otherStationName(serving: departure.line, in: stations)
+                        stationName: Self.otherStationName(serving: departure.line, in: stations),
+                        timesHeldAtThePlatform: departure.isHeldAtThePlatform ? [departure.time] : []
                     )
                 )
             }
@@ -76,6 +80,14 @@ public struct DepartureBoard: Hashable, Sendable {
 
     static func hasLeft(at time: Date, now: Date) -> Bool {
         time <= now.addingTimeInterval(-departedGraceSeconds)
+    }
+
+    /// Whether the board drops the train: 30 s after its time, or, for an RER train that PRIM says is at the
+    /// platform, at the limit of `Departure.standingTrainLimitSeconds`.
+    static func hasLeft(_ departure: Departure, now: Date) -> Bool {
+        departure.isHeldAtThePlatform
+            ? departure.leavesTheLiveActivityAt <= now
+            : hasLeft(at: departure.time, now: now)
     }
 
     static func isOverAnHourAway(_ time: Date, now: Date) -> Bool {

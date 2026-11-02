@@ -113,7 +113,7 @@ extension AutoLiveActivityModel {
         guard asksPRIM else { return now.addingTimeInterval(BackgroundTrainsRefresh.maximumDelay) }
         return BackgroundTrainsRefresh.nextCall(
             after: inputs.liveActivityTrains.state(for: station),
-            untilStale: liveActivity.content?.staleDate,
+            untilDeparture: liveActivity.content?.firstDepartureDate,
             now: now
         )
     }

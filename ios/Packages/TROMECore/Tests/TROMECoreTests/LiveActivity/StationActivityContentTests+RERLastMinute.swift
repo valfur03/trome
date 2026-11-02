@@ -115,10 +115,14 @@ extension StationActivityContentTests {
         #expect(trains.first { $0.destination == "Boissy-Saint-Léger" }?.status == nil)
     }
 
-    @Test func hidesAnRERTrainWhoseTimeHasPassedEvenWhenPRIMStillSaysVehicleAtStop() throws {
-        let trains = try laDefenseTrains(at: Fixture.date("2026-10-01T10:32:05Z"))
+    /// A train that PRIM still says is at the platform stays past its time as "At the platform", and goes at the
+    /// limit: a rider on the platform sees the train that stands there, never one that left a minute ago.
+    @Test func hidesAnRERTrainWhoseTimeHasPassedOnlyAtTheLimitWhenPRIMStillSaysVehicleAtStop() throws {
+        let pastItsTime = try laDefenseTrains(at: Fixture.date("2026-10-01T10:32:05Z"))
+        let atTheLimit = try laDefenseTrains(at: Fixture.date("2026-10-01T10:33:00Z"))
 
-        #expect(!trains.contains { $0.destination == "Saint-Germain-en-Laye" })
-        #expect(trains.map(\.destination).sorted() == ["Boissy-Saint-Léger", "Poissy"])
+        #expect(pastItsTime.first { $0.destination == "Saint-Germain-en-Laye" }?.status == .atPlatform)
+        #expect(!atTheLimit.contains { $0.destination == "Saint-Germain-en-Laye" })
+        #expect(atTheLimit.map(\.destination).sorted() == ["Boissy-Saint-Léger", "Poissy"])
     }
 }

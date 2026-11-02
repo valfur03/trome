@@ -8,17 +8,17 @@ public enum BackgroundTrainsRefresh {
     /// How long a call made in place of a redraw waits for its answer before the redraw happens anyway.
     static let answerWaitInPlaceOfARedraw: TimeInterval = 2
 
-    public static func delay(untilStale staleDate: Date?, now: Date) -> TimeInterval {
-        guard let staleDate else { return maximumDelay }
-        let untilDeparture = staleDate.timeIntervalSince(now) + delayAfterDeparture
+    public static func delay(untilDeparture departure: Date?, now: Date) -> TimeInterval {
+        guard let departure else { return maximumDelay }
+        let untilDeparture = departure.timeIntervalSince(now) + delayAfterDeparture
         return min(max(untilDeparture, minimumDelay), maximumDelay)
     }
 
-    static func nextCall(after state: NextTrainsState, untilStale staleDate: Date?, now: Date) -> Date {
+    static func nextCall(after state: NextTrainsState, untilDeparture departure: Date?, now: Date) -> Date {
         if let retryAt = state.serverRetryAt, retryAt > now {
             return retryAt
         }
-        return now.addingTimeInterval(delay(untilStale: staleDate, now: now))
+        return now.addingTimeInterval(delay(untilDeparture: departure, now: now))
     }
 
     /// Whether the redraw at the departure of a train asks for new times instead, when it would leave a row with

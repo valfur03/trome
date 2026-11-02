@@ -93,7 +93,7 @@ public struct PRIMDeparturesProvider: DeparturesProvider {
         if let log {
             PRIMAnswerLog.lines(of: answers, at: stations, now: Date()).forEach(log)
         }
-        await walkRecord?.record(PRIMWalkRecord.groups(of: answers, at: stations, now: now()))
+        await walkRecord?.record(answers, at: stations, now: now())
         if departures.isEmpty, let error = Self.error(of: answers) {
             throw error
         }
