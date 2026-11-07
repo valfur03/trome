@@ -36,6 +36,9 @@ All worktrees use one shared Simulator, named `RATP-Shared`.
   A small background process (`ios/scripts/sim-lock.sh watch`) does this.
   It uses no Simulator and almost no CPU, and it stops by itself.
   With the second slot on, it does the same for each slot, with the same delay.
+- **The wallpaper updates of iOS.** Before its tests, each test run waits while iOS has a wallpaper update due or running (`ios/scripts/simulator.sh`, `wait_for_wallpaper_update`), and checks once more just before the tests.
+  Why: the update takes the Mac to a load above 200 for minutes, and iOS then stops the widget process at its watchdog, so a Live Activity test fails (TASK-562).
+  A due update that iOS holds back past 10 minutes is not waited for again; one that runs is always waited for to its end.
 - **The smallest iPhone.** To check a screen on the smallest supported iPhone (375 x 667 pt), run `make run SMALL=1`.
   It uses a second shared Simulator, `RATP-Shared-Small` (an iPhone SE), through the same lock.
   Only one shared Simulator of a slot is booted at a time.
