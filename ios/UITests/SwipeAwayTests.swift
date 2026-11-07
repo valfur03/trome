@@ -60,12 +60,15 @@ final class SwipeAwayTests: E2ETestCase {
 
         bringToFront(app)
         openTheWakeLog(in: app)
-        // The answer of ActivityKit to the request of Liège, and 5 s later the state in which iOS holds that Live
-        // Activity, still on screen: the newest lines, at the top of the log, so the test waits for them there.
-        XCTAssertTrue(waitFor(wakeLogLine("iOS shows the Live Activity: Liège", in: app)), "No answer of iOS")
+        // 5 s after the last start, the state in which iOS holds the Live Activity of Liège, still on screen: the
+        // newest line, at the top of the log, so the test waits for it there. Then, further down, the answer of
+        // ActivityKit to that request.
         XCTAssertTrue(
             waitFor(wakeLogLine("Live Activity of Liège, ", "after the start: on screen (iOS: active)", in: app)),
             "No state of the Live Activity 5 s after its start"
+        )
+        XCTAssertTrue(
+            wakeLogShows(wakeLogLine("iOS shows the Live Activity: Liège", in: app), in: app), "No answer of iOS"
         )
         let swipeLine = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "ended by the rider: swiped away (iOS: dismissed)"))
