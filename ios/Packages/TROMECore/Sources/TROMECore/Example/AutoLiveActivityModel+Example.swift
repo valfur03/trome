@@ -71,7 +71,7 @@ extension AutoLiveActivityModel {
 
     private func showExample() async {
         guard let startedAt = state.exampleStartedAt, let station = exampleStation else { return }
-        await liveActivity.start(station: station, trains: exampleTrains(startedAt: startedAt, at: station))
+        await startLiveActivity(at: station, trains: exampleTrains(startedAt: startedAt, at: station), example: true)
         guard liveActivity.isShowing else {
             state.exampleStartedAt = nil
             return

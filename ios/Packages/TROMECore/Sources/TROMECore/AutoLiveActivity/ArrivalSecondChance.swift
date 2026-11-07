@@ -59,7 +59,7 @@ struct ArrivalSecondChance: Equatable {
         let after = "after \(Int(now.timeIntervalSince(reportedAt))) s"
         let result = switch end {
         case .outcome(.arrivedInTheBackground(station)): "arrived in the background \(after)"
-        case .outcome(.started(station)): "Live Activity started \(after)"
+        case .outcome(.started(station)): "asked iOS to show the Live Activity \(after)"
         case .outcome(let outcome): "ended \(after): \(outcome.summary)"
         case .far(let meters): "gave up \(after): the position is \(meters) m away"
         case .left: "gave up \(after): iOS says the phone left its area"

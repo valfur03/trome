@@ -221,7 +221,7 @@ public final class AutoLiveActivityModel {
         if !liveActivity.isShowing {
             inputs.liveActivityTrains.askAgainAfterARefusal()
         }
-        await liveActivity.start(station: station, trains: trains(for: station))
+        await startLiveActivity(at: station, trains: trains(for: station))
         guard liveActivity.isShowing else {
             forgetShownLiveActivity()
             return

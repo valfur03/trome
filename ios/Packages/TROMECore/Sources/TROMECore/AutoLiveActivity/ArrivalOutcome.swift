@@ -47,7 +47,7 @@ enum ArrivalOutcome: Equatable, Sendable {
         case .arrivedInTheBackground(let station):
             "Arrived in the background: \(station.name)"
         case .started(let station):
-            "Live Activity started: \(station.name)"
+            "Asks iOS to show the Live Activity: \(station.name)"
         case .switched(let station):
             "Live Activity switched to \(station.name)"
         case .liveActivitiesOff(let station):

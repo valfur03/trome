@@ -31,7 +31,7 @@ struct StationLiveActivityEndTests {
         }
         client.releaseHeldEnd()
         await stop.value
-        await start.value
+        _ = await start.value
 
         #expect(client.started.map(\.stationName) == ["Abbesses", "Pigalle"])
         #expect(client.isShowing)

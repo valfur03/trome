@@ -69,7 +69,8 @@ extension AutoLiveActivityModelTests {
             "Live Activity ended: 400 m from Station A",
             "No station within 150 m: nearest is Station A, 200 m",
             "No start at Station A: its Live Activity shows",
-            "Live Activity started: Station A"
+            "iOS shows the Live Activity: Station A",
+            "Asks iOS to show the Live Activity: Station A"
         ])
     }
 

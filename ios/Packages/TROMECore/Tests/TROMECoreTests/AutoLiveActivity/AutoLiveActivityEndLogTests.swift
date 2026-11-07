@@ -15,7 +15,9 @@ extension AutoLiveActivityModelTests {
 
     /// The start and end lines, oldest first, as a walk reads them.
     private var startsAndEnds: [String] {
-        decisionLines.reversed().filter { $0.hasPrefix("Live Activity started") || $0.hasPrefix("Live Activity ended") }
+        decisionLines.reversed().filter {
+            $0.hasPrefix("Asks iOS to show") || $0.hasPrefix("Live Activity started") || $0.hasPrefix("Live Activity ended")
+        }
     }
 
     @Test func aStopByHandSaysTheRiderStoppedIt() async {
@@ -89,7 +91,7 @@ extension AutoLiveActivityModelTests {
         await waitUntil { client.started.count == 2 }
 
         let end = decisionLines.firstIndex(of: "Live Activity ended by the rider: swiped away (iOS: dismissed)")
-        let start = decisionLines.firstIndex(of: "Live Activity started: Station B")
+        let start = decisionLines.firstIndex(of: "Asks iOS to show the Live Activity: Station B")
         #expect(end != nil && start != nil)
         if let end, let start {
             #expect(start < end, "newest first: the start at B must be newer than the end at A")
@@ -107,8 +109,8 @@ extension AutoLiveActivityModelTests {
 
         #expect(client.started.count == 2)
         #expect(startsAndEnds == [
-            "Live Activity started: Station A", "Live Activity ended by the rider: snoozed for 1 h",
-            "Live Activity started: Station A", "Live Activity ended by the rider: snoozed for 30 min"
+            "Asks iOS to show the Live Activity: Station A", "Live Activity ended by the rider: snoozed for 1 h",
+            "Asks iOS to show the Live Activity: Station A", "Live Activity ended by the rider: snoozed for 30 min"
         ])
     }
 
@@ -122,8 +124,8 @@ extension AutoLiveActivityModelTests {
 
         #expect(client.started.count == 2)
         #expect(startsAndEnds == [
-            "Live Activity started: Station A", "Live Activity ended by the rider: automatic start turned off",
-            "Live Activity started: Station A"
+            "Asks iOS to show the Live Activity: Station A", "Live Activity ended by the rider: automatic start turned off",
+            "Asks iOS to show the Live Activity: Station A"
         ])
     }
 
@@ -136,7 +138,7 @@ extension AutoLiveActivityModelTests {
         await model.stopByHand()
 
         #expect(startsAndEnds == [
-            "Live Activity started: Station A", "Live Activity ended by the rider: stopped by hand",
+            "Asks iOS to show the Live Activity: Station A", "Live Activity ended by the rider: stopped by hand",
             "Live Activity started by hand: Station A", "Live Activity ended by the rider: stopped by hand"
         ])
     }

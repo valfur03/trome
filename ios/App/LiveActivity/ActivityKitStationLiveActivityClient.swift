@@ -49,19 +49,35 @@ final class ActivityKitStationLiveActivityClient: StationLiveActivityClient {
         ActivityAuthorizationInfo().areActivitiesEnabled
     }
 
-    func start(_ content: StationActivityAttributes.ContentState) throws {
+    func start(_ content: StationActivityAttributes.ContentState) throws -> String {
         guard areActivitiesEnabled else {
             throw StationLiveActivityError.turnedOff
         }
-        let activity = try Activity.request(
-            attributes: StationActivityAttributes(),
-            content: ActivityContent(state: content, staleDate: content.staleDate),
-            pushType: nil
-        )
+        let activity: Activity<StationActivityAttributes>
+        do {
+            activity = try Activity.request(
+                attributes: StationActivityAttributes(),
+                content: ActivityContent(state: content, staleDate: content.staleDate),
+                pushType: nil
+            )
+        } catch let error as ActivityAuthorizationError {
+            throw LiveActivityRequestError(isRefusal: true, reason: Self.reason(of: error))
+        } catch {
+            let error = error as NSError
+            throw LiveActivityRequestError(isRefusal: false, reason: "\(error.domain) \(error.code)")
+        }
         idsStartedByTheApp.insert(activity.id)
         #if DEBUG
         Self.log(content, sentBy: "start")
         #endif
+        return activity.id
+    }
+
+    func heldStates() -> [String: LiveActivityHeldState] {
+        Dictionary(
+            Activity<StationActivityAttributes>.activities.map { ($0.id, LiveActivityHeldState($0.activityState)) },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 
     nonisolated func update(_ content: StationActivityAttributes.ContentState) async {
@@ -140,6 +156,40 @@ extension ActivityKitStationLiveActivityClient: LiveActivityWatcher {
 
     func watchAppearances(_ onAppearance: @escaping @MainActor () -> Void) {
         self.onAppearance = onAppearance
+    }
+}
+
+private extension LiveActivityHeldState {
+    init(_ state: ActivityState) {
+        switch state {
+        case .pending: self = .pending
+        case .active: self = .active
+        case .stale: self = .stale
+        case .ended: self = .ended
+        case .dismissed: self = .dismissed
+        @unknown default: self = .unknown("\(state)")
+        }
+    }
+}
+
+private extension ActivityKitStationLiveActivityClient {
+    /// The name of the case that iOS gives: it never holds a position or a key.
+    static func reason(of error: ActivityAuthorizationError) -> String {
+        switch error {
+        case .attributesTooLarge: "attributesTooLarge"
+        case .unsupported: "unsupported"
+        case .denied: "denied"
+        case .globalMaximumExceeded: "globalMaximumExceeded"
+        case .targetMaximumExceeded: "targetMaximumExceeded"
+        case .unsupportedTarget: "unsupportedTarget"
+        case .visibility: "visibility"
+        case .persistenceFailure: "persistenceFailure"
+        case .missingProcessIdentifier: "missingProcessIdentifier"
+        case .unentitled: "unentitled"
+        case .malformedActivityIdentifier: "malformedActivityIdentifier"
+        case .reconnectNotPermitted: "reconnectNotPermitted"
+        @unknown default: "\(error)"
+        }
     }
 }
 

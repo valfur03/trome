@@ -18,7 +18,11 @@ public protocol StationLiveActivityClient: AnyObject {
     /// The id of the Live Activity on screen, which keys the page that its rider chose.
     var shownActivityID: String? { get }
     var areActivitiesEnabled: Bool { get }
-    func start(_ content: StationActivityAttributes.ContentState) throws
+    /// Asks iOS to show a Live Activity, and gives its id. Throws `StationLiveActivityError.turnedOff` when it does
+    /// not ask, as Live Activities are off in Settings, and `LiveActivityRequestError` when iOS refuses or fails.
+    func start(_ content: StationActivityAttributes.ContentState) throws -> String
+    /// The state in which iOS holds each Live Activity of the app, by id. Only the wake log reads it.
+    func heldStates() -> [String: LiveActivityHeldState]
     func update(_ content: StationActivityAttributes.ContentState) async
     func end() async
 }
@@ -85,31 +89,38 @@ public final class StationLiveActivityModel {
         }
     }
 
-    public func start(station: Station, trains: NextTrainsState) async {
+    /// Shows the Live Activity of the station; the answer of iOS when the app asked it to show one, or nil when one
+    /// already showed and the app only sent it new content.
+    @discardableResult
+    public func start(station: Station, trains: NextTrainsState) async -> LiveActivityShowAnswer? {
         await systemCalls.waitForTheCallsInProgress()
         if client.isShowing, keepShownTimesIfFailed(trains, at: station) {
             startError = nil
             isShowing = true
             await sayWhetherTheServerIsOut(trains)
-            return
+            return nil
         }
         if !client.isShowing || switchesStation(to: station) {
             firstLineIndex = 0
         }
         let content = makeContent(station: station, trains: trains)
+        var answer: LiveActivityShowAnswer?
         if client.isShowing {
             await send(content)
         } else {
             do {
-                try client.start(content)
+                answer = .shown(activityID: try client.start(content))
                 lastSend = (content, now())
             } catch let error as StationLiveActivityError {
                 startError = error
                 areActivitiesEnabled = client.areActivitiesEnabled
-                return
+                return error == .turnedOff ? .notAsked : .failed(reason: "\(error)")
+            } catch let error as LiveActivityRequestError {
+                startError = .failed
+                return error.isRefusal ? .refused(reason: error.reason) : .failed(reason: error.reason)
             } catch {
                 startError = .failed
-                return
+                return .failed(reason: "\(error)")
             }
         }
         startError = nil
@@ -120,6 +131,18 @@ public final class StationLiveActivityModel {
         appNeedsUpdate = trains.refusesTheAppToken
         remember(StationLiveActivityInputs(station: station, trains: trains))
         self.content = content
+        return answer
+    }
+
+    /// The state in which iOS holds each Live Activity of the app, by id: the wake log reads it a few seconds after
+    /// a start.
+    func heldStates() -> [String: LiveActivityHeldState] {
+        client.heldStates()
+    }
+
+    /// Whether Live Activities are on in Settings now, not as the last sync with iOS read it.
+    var activitiesAreEnabledNow: Bool {
+        client.areActivitiesEnabled
     }
 
     public func update(station: Station, trains: NextTrainsState) async {

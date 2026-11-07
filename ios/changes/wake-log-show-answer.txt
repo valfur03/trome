@@ -1,0 +1,2 @@
+kind: builder
+en: The Wake log says what iOS answered each time the app asked it to show a Live Activity (shown, refused or failed, with the reason of iOS), and the state of the Live Activity 5 s after a start that iOS or Apple's push took.

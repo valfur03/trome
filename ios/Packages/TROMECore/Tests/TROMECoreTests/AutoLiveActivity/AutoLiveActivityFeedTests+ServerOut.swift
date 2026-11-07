@@ -33,6 +33,8 @@ extension AutoLiveActivityModelTests {
     @Test func asksTheServerAgainOnlyAtEachRetryTimeWhileTheAppIsOnScreen() async {
         let callTimes = answerServerOut(for: 1_840)
         clock.letTimersFire(upTo: 1_840)
+        // The wake log reads the Live Activity 5 s after its start: that wait would move the clock between two asks.
+        clock.holdTimers(of: 5)
         let model = makeModel()
 
         await arrive(at: Places.fiftyMetersFromA, in: model)

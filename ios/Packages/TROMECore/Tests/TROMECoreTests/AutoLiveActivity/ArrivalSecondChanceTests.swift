@@ -50,7 +50,7 @@ struct ArrivalSecondChanceTests {
                 == "Second chance at S: arrived in the background after 42 s"
         )
         #expect(chance.line(for: .outcome(.started(station)), now: now)
-            == "Second chance at S: Live Activity started after 42 s")
+            == "Second chance at S: asked iOS to show the Live Activity after 42 s")
         #expect(chance.line(for: .outcome(.arrivedInTheBackground(other)), now: now)
             == "Second chance at S: ended after 42 s: Arrived in the background: O")
         #expect(chance.line(for: .far(meters: 400), now: now)

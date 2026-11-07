@@ -16,13 +16,25 @@ final class StubStationLiveActivityClient: StationLiveActivityClient {
     private(set) var updates: [StationActivityAttributes.ContentState] = []
     private(set) var endCount = 0
 
-    func start(_ content: StationActivityAttributes.ContentState) throws {
+    /// The state in which iOS holds each Live Activity, by id: a start adds its own in `stateOfTheNextStart`, or
+    /// none when it is nil.
+    var held: [String: LiveActivityHeldState] = [:]
+    var stateOfTheNextStart: LiveActivityHeldState? = .active
+
+    func start(_ content: StationActivityAttributes.ContentState) throws -> String {
         if let startError {
             throw startError
         }
         started.append(content)
         shownContent = content
         isShowing = true
+        let id = "activity-\(started.count)"
+        held[id] = stateOfTheNextStart
+        return id
+    }
+
+    func heldStates() -> [String: LiveActivityHeldState] {
+        held
     }
 
     var isHoldingAnUpdate: Bool {

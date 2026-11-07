@@ -20,11 +20,14 @@ extension AutoLiveActivityModel {
         // the one that Apple then brings would be a second.
         state.openArrivalStationId = nil
         followPositionInBackground()
+        let heldBefore = heldBeforeTheServersStart()
+        let askedAt = configuration.now()
         let ask = await silentStart.start(at: station)
         if state.arrivalStationId == station.id && state.shown == nil {
             state.openArrivalStationId = station.id
         }
         if ask.startsTheLiveActivity {
+            checkTheServersStart(at: station, heldBefore: heldBefore, askedAt: askedAt)
             followThePushedStart(at: station, hasBeenNear: hasBeenNear)
             return
         }
