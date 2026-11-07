@@ -4,7 +4,8 @@
 // back at the swiped station after leaving it and coming back. Then the rider stands still at that station for
 // longer than the app trusts a position, opens the app and cancels the pause: by the resume rule, the app asks iOS
 // for a fresh position (Core Location sends none while the phone does not move), and the Live Activity of that
-// station comes back. The wake log then says that the rider swiped it away, from the end state that iOS gave it.
+// station comes back. The wake log then says that the rider swiped it away, from the end state that iOS gave it,
+// and, for the last start, what ActivityKit answered and the state in which iOS held it 5 s later.
 // Why not cheaper: unit tests check the pause rules with a fake removal and a fake position; only iOS removes
 // a Live Activity on a swipe and tells the app, and only Core Location says whether a fresh position comes
 // while the phone stands still.
@@ -59,6 +60,13 @@ final class SwipeAwayTests: E2ETestCase {
 
         bringToFront(app)
         openTheWakeLog(in: app)
+        // The answer of ActivityKit to the request of Liège, and 5 s later the state in which iOS holds that Live
+        // Activity, still on screen: the newest lines, at the top of the log, so the test waits for them there.
+        XCTAssertTrue(waitFor(wakeLogLine("iOS shows the Live Activity: Liège", in: app)), "No answer of iOS")
+        XCTAssertTrue(
+            waitFor(wakeLogLine("Live Activity of Liège, ", "after the start: on screen (iOS: active)", in: app)),
+            "No state of the Live Activity 5 s after its start"
+        )
         let swipeLine = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "ended by the rider: swiped away (iOS: dismissed)"))
             .firstMatch

@@ -29,7 +29,10 @@ extension AutoLiveActivityModelTests {
     /// AC1: a shown start, a refusal and an error each write their answer right after the decision.
     @Test(arguments: [
         (nil, "iOS shows the Live Activity: Station A"),
-        (LiveActivityRequestError(isRefusal: true, reason: "denied"), "iOS refused the Live Activity: Station A (denied)"),
+        (
+            LiveActivityRequestError(isRefusal: true, reason: "denied"),
+            "iOS refused the Live Activity: Station A (denied)"
+        ),
         (
             LiveActivityRequestError(isRefusal: false, reason: "NSCocoaErrorDomain 4097"),
             "iOS failed to show the Live Activity: Station A (NSCocoaErrorDomain 4097)"
@@ -80,20 +83,17 @@ extension AutoLiveActivityModelTests {
         #expect(checkLines == ["Live Activity of Station A, 5 s after the start: \(state)"])
     }
 
-    /// AC2: a Live Activity not on screen says when Live Activities are off in Settings.
-    @Test func aStartNotOnScreenSaysThatLiveActivitiesAreOff() async {
-        client.stateOfTheNextStart = .dismissed
-        letTheCheckFire()
-        let model = makeModel()
-        await arriveWithTheAppOpen(model)
+    /// AC2: a Live Activity not on screen says when Live Activities are off in Settings; one on screen does not.
+    @Test(arguments: [
+        (LiveActivityHeldState.dismissed, "not on screen (iOS: dismissed), Live Activities are off in Settings"),
+        (.active, "on screen (iOS: active)")
+    ])
+    func aStartNotOnScreenSaysThatLiveActivitiesAreOff(held: LiveActivityHeldState, state: String) {
+        let check = LiveActivityShowCheck(station: Places.stationA, start: .app(activityID: "a"), askedAt: clock.now)
 
-        client.areActivitiesEnabled = false
+        let line = check.line(held: ["a": held], activitiesAreEnabled: false, now: clock.now + 5)
 
-        await waitUntil { !checkLines.isEmpty }
-        #expect(checkLines == [
-            "Live Activity of Station A, 5 s after the start: not on screen (iOS: dismissed), "
-                + "Live Activities are off in Settings"
-        ])
+        #expect(line == "Live Activity of Station A, 5 s after the start: \(state)")
     }
 
     /// AC2, for the silent start: the server said that Apple took the start; the state of the Live Activity that

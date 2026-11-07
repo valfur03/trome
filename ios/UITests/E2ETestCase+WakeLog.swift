@@ -53,6 +53,15 @@ extension E2ETestCase {
         return line.exists
     }
 
+    /// A line of the wake log that holds each of the texts.
+    @MainActor
+    func wakeLogLine(_ texts: String..., in app: XCUIApplication) -> XCUIElement {
+        let predicates = texts.map { NSPredicate(format: "label CONTAINS %@", $0) }
+        return app.descendants(matching: .any)
+            .matching(NSCompoundPredicate(andPredicateWithSubpredicates: predicates))
+            .firstMatch
+    }
+
     /// The line that a background arrival with no start writes, in place of the notification of earlier builds.
     @MainActor
     func noStartLine(at station: String, in app: XCUIApplication) -> XCUIElement {

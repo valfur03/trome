@@ -1,4 +1,5 @@
 import ActivityKit
+import Foundation
 import TROMECore
 import Synchronization
 
@@ -174,22 +175,23 @@ private extension LiveActivityHeldState {
 
 private extension ActivityKitStationLiveActivityClient {
     /// The name of the case that iOS gives: it never holds a position or a key.
+    static let reasons: [ActivityAuthorizationError: String] = [
+        .attributesTooLarge: "attributesTooLarge",
+        .unsupported: "unsupported",
+        .denied: "denied",
+        .globalMaximumExceeded: "globalMaximumExceeded",
+        .targetMaximumExceeded: "targetMaximumExceeded",
+        .unsupportedTarget: "unsupportedTarget",
+        .visibility: "visibility",
+        .persistenceFailure: "persistenceFailure",
+        .missingProcessIdentifier: "missingProcessIdentifier",
+        .unentitled: "unentitled",
+        .malformedActivityIdentifier: "malformedActivityIdentifier",
+        .reconnectNotPermitted: "reconnectNotPermitted"
+    ]
+
     static func reason(of error: ActivityAuthorizationError) -> String {
-        switch error {
-        case .attributesTooLarge: "attributesTooLarge"
-        case .unsupported: "unsupported"
-        case .denied: "denied"
-        case .globalMaximumExceeded: "globalMaximumExceeded"
-        case .targetMaximumExceeded: "targetMaximumExceeded"
-        case .unsupportedTarget: "unsupportedTarget"
-        case .visibility: "visibility"
-        case .persistenceFailure: "persistenceFailure"
-        case .missingProcessIdentifier: "missingProcessIdentifier"
-        case .unentitled: "unentitled"
-        case .malformedActivityIdentifier: "malformedActivityIdentifier"
-        case .reconnectNotPermitted: "reconnectNotPermitted"
-        @unknown default: "\(error)"
-        }
+        reasons[error] ?? "ActivityAuthorizationError \((error as NSError).code)"
     }
 }
 

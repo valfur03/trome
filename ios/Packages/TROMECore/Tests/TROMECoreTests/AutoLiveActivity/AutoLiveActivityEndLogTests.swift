@@ -15,9 +15,8 @@ extension AutoLiveActivityModelTests {
 
     /// The start and end lines, oldest first, as a walk reads them.
     private var startsAndEnds: [String] {
-        decisionLines.reversed().filter {
-            $0.hasPrefix("Asks iOS to show") || $0.hasPrefix("Live Activity started") || $0.hasPrefix("Live Activity ended")
-        }
+        let prefixes = ["Asks iOS to show", "Live Activity started", "Live Activity ended"]
+        return decisionLines.reversed().filter { line in prefixes.contains { line.hasPrefix($0) } }
     }
 
     @Test func aStopByHandSaysTheRiderStoppedIt() async {
@@ -124,7 +123,8 @@ extension AutoLiveActivityModelTests {
 
         #expect(client.started.count == 2)
         #expect(startsAndEnds == [
-            "Asks iOS to show the Live Activity: Station A", "Live Activity ended by the rider: automatic start turned off",
+            "Asks iOS to show the Live Activity: Station A",
+            "Live Activity ended by the rider: automatic start turned off",
             "Asks iOS to show the Live Activity: Station A"
         ])
     }

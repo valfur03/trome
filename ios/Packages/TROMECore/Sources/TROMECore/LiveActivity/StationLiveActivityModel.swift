@@ -134,17 +134,6 @@ public final class StationLiveActivityModel {
         return answer
     }
 
-    /// The state in which iOS holds each Live Activity of the app, by id: the wake log reads it a few seconds after
-    /// a start.
-    func heldStates() -> [String: LiveActivityHeldState] {
-        client.heldStates()
-    }
-
-    /// Whether Live Activities are on in Settings now, not as the last sync with iOS read it.
-    var activitiesAreEnabledNow: Bool {
-        client.areActivitiesEnabled
-    }
-
     public func update(station: Station, trains: NextTrainsState) async {
         guard isShowing else { return }
         guard !keepShownTimesIfFailed(trains, at: station) else {
@@ -380,5 +369,18 @@ extension StationLiveActivityModel {
         guard let content else { return client.shownContent }
         guard let shown = client.shownContent, shown.updatedAt > content.updatedAt else { return content }
         return shown
+    }
+}
+
+extension StationLiveActivityModel {
+    /// The state in which iOS holds each Live Activity of the app, by id: the wake log reads it a few seconds after
+    /// a start.
+    func heldStates() -> [String: LiveActivityHeldState] {
+        client.heldStates()
+    }
+
+    /// Whether Live Activities are on in Settings now, not as the last sync with iOS read it.
+    var activitiesAreEnabledNow: Bool {
+        client.areActivitiesEnabled
     }
 }
