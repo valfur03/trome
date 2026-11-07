@@ -29,7 +29,9 @@ extension AutoLiveActivityModelTests {
     }
 
     private func visit(at place: Coordinate) -> WakeTriggerEvent {
-        WakeTriggerEvent(kind: .visit(arrival: Date() - 600, departure: nil), place: place, accuracyMeters: 30, date: nil)
+        WakeTriggerEvent(
+            kind: .visit(arrival: Date() - 600, departure: nil), place: place, accuracyMeters: 30, date: nil
+        )
     }
 
     /// Lets any work that an event started run, with no wait on the clock.
@@ -81,16 +83,16 @@ extension AutoLiveActivityModelTests {
     /// The same walk, with the triggers off and on: a wake that plans the areas, then an entry at a station that the
     /// server starts, with coarse moves and visits around them. The plan, the decisions and the asks are the same.
     @Test func watchesTheAreasTheSameWithTheTriggersOnOrOff() async {
-        let off = AutoLiveActivityModelTests()
-        let on = AutoLiveActivityModelTests()
+        let withoutTriggers = AutoLiveActivityModelTests()
+        let withTriggers = AutoLiveActivityModelTests()
 
-        let walkOff = await off.walkToStationA(with: nil)
-        let walkOn = await on.walkToStationA(with: StubWakeTriggers())
+        let walkOff = await withoutTriggers.walkToStationA(with: nil)
+        let walkOn = await withTriggers.walkToStationA(with: StubWakeTriggers())
 
         #expect(walkOff.lines.contains { $0.hasPrefix("Watching ") })
         #expect(walkOff.asks.count == 1)
         #expect(walkOn == walkOff)
-        #expect(on.wakeLog.entries.filter { $0.text.hasPrefix("iOS: ") }.count == 4)
+        #expect(withTriggers.wakeLog.entries.filter { $0.text.hasPrefix("iOS: ") }.count == 4)
     }
 
     struct Walk: Equatable {
