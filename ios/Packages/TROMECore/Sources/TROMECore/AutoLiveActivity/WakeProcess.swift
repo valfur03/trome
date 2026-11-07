@@ -16,12 +16,18 @@ public struct WakeProcess: Sendable {
 
     /// The part of a wake line that says it, counting this event as one more of the process.
     public mutating func line(now: Date) -> String {
+        let isFresh = isFreshLaunch(now: now)
         events += 1
         let seconds = max(0, now.timeIntervalSince(launchedAt))
-        if events == 1, seconds <= Self.freshLaunchWindow {
+        if isFresh {
             return "fresh launch, \(Int(seconds)) s ago"
         }
         return "app already running for \(Self.duration(seconds))"
+    }
+
+    /// Whether an event at `now` is the one that iOS launched the app for.
+    func isFreshLaunch(now: Date) -> Bool {
+        events == 0 && max(0, now.timeIntervalSince(launchedAt)) <= Self.freshLaunchWindow
     }
 
     static func duration(_ seconds: TimeInterval) -> String {

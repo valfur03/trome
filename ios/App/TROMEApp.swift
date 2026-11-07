@@ -142,7 +142,8 @@ struct TROMEApp: App {
                 locationKeeper: CoreLocationBackgroundLocationKeeper(),
                 liveActivityChanges: liveActivityChanges,
                 wakeLog: regionWatcher.wakeLog,
-                silentStart: silentStartOfThisBuild(wakeLog: regionWatcher.wakeLog)
+                silentStart: silentStartOfThisBuild(wakeLog: regionWatcher.wakeLog),
+                wakeTriggers: wakeTriggersOfThisBuild()
             ),
             configuration: .init(
                 store: AutoLiveActivityStore(storage: UserDefaults.standard),
@@ -234,6 +235,18 @@ struct TROMEApp: App {
         )
         #else
         nil
+        #endif
+    }
+
+    /// The coarse moves and visits that a walk build asks iOS for, to learn which one brings a swiped app back
+    /// (`ios/guide/testing-tools.md`). Each switch turns one off alone; the app decides nothing on their events.
+    /// A build with no Wake log asks for neither.
+    private static func wakeTriggersOfThisBuild() -> (any WakeTriggerWatcher)? {
+        #if WAKE_LOG
+        return CoreLocationWakeTriggers(switches: WakeTriggerSwitches(coarseMoves: true, visits: true))
+        #else
+        CoreLocationWakeTriggers.stopTheOnesThatAWalkBuildLeftOn()
+        return nil
         #endif
     }
 

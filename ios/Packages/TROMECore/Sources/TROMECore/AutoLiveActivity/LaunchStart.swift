@@ -11,8 +11,14 @@ struct LaunchStart {
         How the previous launch began: unknown, the app stopped or was suspended within \(Int(openWindow)) s, \
         with no screen in front
         """
-    static let noScreenLine =
-        "iOS ran the app: no screen of the app came to the front in its first \(Int(openWindow)) s"
+    static let noScreenLine = noScreenLine(trigger: nil)
+
+    /// "iOS ran the app for a coarse move: no screen ...": the trigger of the first event of a fresh launch, when one
+    /// came before the line (`WakeLog.processLine(for:)`).
+    static func noScreenLine(trigger: WakeTrigger?) -> String {
+        let reason = trigger.map { " for \($0.name)" } ?? ""
+        return "iOS ran the app\(reason): no screen of the app came to the front in its first \(Int(openWindow)) s"
+    }
 
     private enum State {
         case waiting
@@ -26,7 +32,7 @@ struct LaunchStart {
     var isPending: Bool { state == .waiting }
 
     /// The lines of a screen of the app that comes to the front, `delay` after the launch.
-    mutating func screenCameToFront(after delay: TimeInterval) -> [String] {
+    mutating func screenCameToFront(after delay: TimeInterval, trigger: WakeTrigger? = nil) -> [String] {
         switch state {
         case .opened:
             return []
@@ -39,15 +45,15 @@ struct LaunchStart {
         case .waiting:
             // The end of the window did not run in time, as iOS suspended the app: no screen came in it either.
             state = .opened
-            return [Self.noScreenLine, Self.openedAfterWake(delay)]
+            return [Self.noScreenLine(trigger: trigger), Self.openedAfterWake(delay)]
         }
     }
 
     /// The line of the end of `openWindow`, when no screen came in it.
-    mutating func openWindowEnded() -> [String] {
+    mutating func openWindowEnded(trigger: WakeTrigger? = nil) -> [String] {
         guard state == .waiting else { return [] }
         state = .ranWithNoScreen
-        return [Self.noScreenLine]
+        return [Self.noScreenLine(trigger: trigger)]
     }
 
     private static func openedAfterWake(_ delay: TimeInterval) -> String {

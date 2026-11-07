@@ -44,6 +44,10 @@ public final class WakeLog {
     @ObservationIgnored var launchStart = LaunchStart()
     /// Set from a launch that iOS prepared in advance to the moment that iOS resumes it.
     @ObservationIgnored var waitsForResume = false
+    /// The events of this process, shared by every trigger, so that only the first one reads as a fresh launch.
+    @ObservationIgnored var process: WakeProcess?
+    /// The trigger of the first event of a fresh launch: the launch line names it.
+    @ObservationIgnored var launchTrigger: WakeTrigger?
 
     public init(storage: any KeyValueStore, now: @escaping @Sendable () -> Date = { Date() }) {
         self.storage = storage

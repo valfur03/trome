@@ -14,6 +14,17 @@ public protocol StationRegionWatcher: AnyObject {
     func holds() async -> [String: RegionHold]
 }
 
+/// The coarse moves and the visits that iOS delivers, in a walk build only: a measure of which trigger brings a swiped
+/// app back. The model writes them in the Wake log, and decides nothing on them.
+@MainActor
+public protocol WakeTriggerWatcher: AnyObject {
+    /// Each event, with the background time that iOS still gave the app when it came.
+    var onEvent: (@MainActor (WakeTriggerEvent, _ backgroundTimeRemaining: TimeInterval) -> Void)? { get set }
+    /// Which triggers are on: once at the start, then at each change.
+    var onStatus: (@MainActor (WakeTriggerStatus) -> Void)? { get set }
+    func start()
+}
+
 /// The areas that iOS watches for the app: the identifiers that iOS keeps, also the ones it refused to watch.
 @MainActor
 public protocol RegionMonitor: AnyObject {
@@ -87,6 +98,8 @@ extension AutoLiveActivityModel {
         /// Nil in a build with no push code (a free Apple ID, or a Release build until the silent start is on),
         /// and in a build with no server: no Live Activity then starts in the background, and the wake log says so.
         public let silentStart: SilentStart?
+        /// Nil in a build with no Wake log, which asks iOS for no coarse move and no visit.
+        public let wakeTriggers: (any WakeTriggerWatcher)?
 
         public init(
             notifications: any NotificationPermission,
@@ -94,7 +107,8 @@ extension AutoLiveActivityModel {
             locationKeeper: any BackgroundLocationKeeper,
             liveActivityChanges: any LiveActivityWatcher,
             wakeLog: WakeLog? = nil,
-            silentStart: SilentStart? = nil
+            silentStart: SilentStart? = nil,
+            wakeTriggers: (any WakeTriggerWatcher)? = nil
         ) {
             self.notifications = notifications
             self.regionWatcher = regionWatcher
@@ -102,6 +116,7 @@ extension AutoLiveActivityModel {
             self.liveActivityChanges = liveActivityChanges
             self.wakeLog = wakeLog
             self.silentStart = silentStart
+            self.wakeTriggers = wakeTriggers
         }
     }
 

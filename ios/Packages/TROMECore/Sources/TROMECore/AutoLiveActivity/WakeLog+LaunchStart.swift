@@ -37,7 +37,7 @@ extension WakeLog {
     /// The app calls it `openWindow` after the launch.
     public func recordOpenWindowEnd() {
         guard !waitsForResume else { return }
-        write(launchStart.openWindowEnded())
+        write(launchStart.openWindowEnded(trigger: launchTrigger))
     }
 
     public static var openWindow: Duration { .seconds(LaunchStart.openWindow) }
@@ -46,7 +46,7 @@ extension WakeLog {
         // A screen can come before the first turn of the main thread runs: the launch was resumed by then.
         recordLaunchResumed()
         record(.launch, "App on screen")
-        write(launchStart.screenCameToFront(after: now().timeIntervalSince(launchedAt)))
+        write(launchStart.screenCameToFront(after: now().timeIntervalSince(launchedAt), trigger: launchTrigger))
     }
 
     private func write(_ lines: [String]) {

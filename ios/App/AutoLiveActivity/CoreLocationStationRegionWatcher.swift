@@ -20,7 +20,6 @@ final class CoreLocationStationRegionWatcher: StationRegionWatcher {
     private var hasLoggedNoAlways = false
     private var firstStates = RegionFirstStates()
     private var firstStatesFlush: Task<Void, Never>?
-    private var process: WakeProcess?
 
     func resume() async {
         _ = await startedMonitor()
@@ -227,7 +226,7 @@ extension CoreLocationStationRegionWatcher {
         if state == .inside,
            let line = regionEvent?.firstStateLine(phoneAt: fix, seenAt: seenAt, now: now, catalog: catalog),
            firstStates.release(id: event.identifier) {
-            let wake = "\(line); \(processLine(now: now, wakeLog: wakeLog))"
+            let wake = "\(line); \(processLine(wakeLog: wakeLog))"
             wakeLog.record(.system, problems.isEmpty ? wake : "\(wake) [\(problems)]")
             if firstStates.isComplete {
                 flushFirstStates()
@@ -242,18 +241,16 @@ extension CoreLocationStationRegionWatcher {
         }
         let what = regionEvent?.wakeLine(phoneAt: fix, seenAt: seenAt, now: now, catalog: catalog)
             ?? Self.line(of: event, region: region)
-        let wake = "\(what); \(processLine(now: now, wakeLog: wakeLog))"
+        let wake = "\(what); \(processLine(wakeLog: wakeLog))"
         wakeLog.record(.system, problems.isEmpty ? wake : "\(wake) [\(problems)]")
         #endif
     }
 
     #if WAKE_LOG
-    /// What a wake line adds for a walk: a fresh launch or a process already running, and the background time that
-    /// iOS still gives the app at the event.
-    private func processLine(now: Date, wakeLog: WakeLog) -> String {
-        var process = self.process ?? WakeProcess(launchedAt: wakeLog.launchedAt)
-        let line = process.line(now: now)
-        self.process = process
+    /// What a wake line adds for a walk: a fresh launch or a process already running, counted over every trigger of
+    /// the process, and the background time that iOS still gives the app at the event.
+    private func processLine(wakeLog: WakeLog) -> String {
+        let line = wakeLog.processLine(for: .region)
         return "\(line), \(BackgroundTime.line(remaining: UIApplication.shared.backgroundTimeRemaining))"
     }
     #endif

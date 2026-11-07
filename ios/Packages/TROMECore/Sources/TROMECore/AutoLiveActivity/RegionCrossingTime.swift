@@ -14,9 +14,13 @@ public enum RegionCrossingTime {
     /// "seen 18:41:03, given 8 min later", "seen 18:41:03, given at once" (under a second), or "no time from iOS".
     static func line(seenAt: Date?, now: Date, timeZone: TimeZone) -> String {
         guard let seenAt else { return "no time from iOS" }
+        return "seen \(WakeLogClock(timeZone: timeZone).time(seenAt, now: now)), \(given(seenAt: seenAt, now: now))"
+    }
+
+    /// "given 8 min later", or "given at once" under a second.
+    static func given(seenAt: Date, now: Date) -> String {
         let delay = now.timeIntervalSince(seenAt)
-        let given = delay < 1 ? "given at once" : "given \(WakeProcess.duration(delay)) later"
-        return "seen \(WakeLogClock(timeZone: timeZone).time(seenAt, now: now)), \(given)"
+        return delay < 1 ? "given at once" : "given \(WakeProcess.duration(delay)) later"
     }
 }
 
