@@ -127,7 +127,8 @@ Each Simulator job adds one line to `~/Library/Logs/TROME/simulator-jobs.tsv` wh
 A `make run` adds its line at `make simulator-shutdown`, so its hold counts the whole session.
 Each wait of the build gate adds a line to `~/Library/Logs/TROME/build-waits.tsv`.
 `make simulator-times` sums them up by kind (`SINCE=2026-10-08` for a part).
-Each check that runs through `sim-lock.sh job` also adds one JSON line to the check ledger, `<git common dir>/factory-checks.jsonl` (`.claude/rules/tooling.md`, "Setup standard: v2"): its kind, its result, its time and wait, where it ran (`FACTORY_CHECK_WHERE`), its commit, its task, and the highest load and lowest idle CPU of the Mac during the check (`load_max`, `idle_min`; null when the check ended before the first sample of 10 s).
+Each check that runs through `sim-lock.sh job` also adds one JSON line to the check ledger, `<git common dir>/factory-checks.jsonl` (`.claude/rules/tooling.md`, "Setup standard: v2"): its kind, its result, its time and wait, where it ran (`FACTORY_CHECK_WHERE`), its commit, its task,
+and the highest load and lowest idle CPU of the Mac during the check (`load_max`, `idle_min`; null when the check ended before the first sample of 10 s).
 A job stopped by a signal adds no line, and a write that fails never changes the end of the job.
 Never delete or edit these files: they compare the Simulator time across weeks.
 A script test sets `TROME_LOGS` and `TROME_CHECK_LEDGER` to its own folder, so it never writes these files.
