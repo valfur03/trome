@@ -83,6 +83,9 @@ struct StartTestRow {}
 let manager = CLLocationManager()
 manager.startMonitoringSignificantLocationChanges()
 manager.startMonitoringVisits()'
+binary store-asks-triggers 'import CoreLocation
+final class PushRegistrationAppDelegate {}
+CLLocationManager().startMonitoringVisits()'
 binary store-stops-triggers 'import CoreLocation
 final class PushRegistrationAppDelegate {}
 let manager = CLLocationManager()
@@ -150,6 +153,9 @@ expect "a walk archive whose commit is no hash fails" "$(run FAKE_CONDITIONS="SI
 archive group.io.github.valfur03.trome silent-start
 expect "a walk archive with no Wake log fails" "$(run FAKE_CONDITIONS="SILENT_START WAKE_LOG")" fails
 expect "the store archive says it has no Wake log" "$(run >/dev/null; grep -c 'with no Wake log' "$state/out")" 1
+archive group.io.github.valfur03.trome store-asks-triggers
+expect "a store archive with no Wake log that asks for a trigger of a walk build fails" "$(run)" fails
+expect "the failure names the trigger" "$(grep -c 'triggers of a walk build (startMonitoringVisits)' "$state/out")" 1
 archive group.io.github.valfur03.trome wake-triggers 1e2e704
 expect "a store archive that asks for the triggers of a walk build fails" "$(run)" fails
 expect "the failure names both triggers" \
