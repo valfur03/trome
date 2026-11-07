@@ -1,6 +1,8 @@
 #!/bin/sh
-# The check ledger: each check that runs as a Simulator job adds one JSON line to <git common dir>/factory-checks.jsonl,
-# and a write that fails never changes the end of the job. No Simulator: a fake xcrun, a lock and a repo of the test.
+# The check ledger: each check that runs as a Simulator job, and each check that check-record.sh runs (make server-check),
+# adds one JSON line to <git common dir>/factory-checks.jsonl, with the highest load and the lowest idle CPU of the Mac
+# during the check, and a write that fails never changes the end of the job.
+# No Simulator: a fake xcrun, a fake iostat, a lock and a repo of the test.
 set -eu
 tests=$(cd "$(dirname "$0")" && pwd)
 scripts=$(cd "$tests/.." && pwd)
@@ -9,7 +11,34 @@ failures=0
 export FAKE_SIM_STATE="$state" PATH="$tests/bin:$PATH" RATP_SIM_LOCK="$state/lock" TROME_LOGS="$state/logs" \
     GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 unset RATP_SIM_SIZE RATP_SIM_SLOTS RATP_SIM_HELD_LOCK RATP_SIM_HELD_PID RATP_SIM_MERGE RATP_SIM_KIND \
-    FACTORY_CHECK_WHERE TROME_CHECK_LEDGER TROME_CHECK_RESULT || true
+    FACTORY_CHECK_WHERE TROME_CHECK_LEDGER TROME_CHECK_RESULT TROME_LOAD_SAMPLE_SECONDS CI || true
+
+# A fake iostat, first on PATH: its first call gives the interval load 12.50 and 70% idle, its second 40.25 and 5% idle,
+# and each later call 3.00 and 90% idle, so the highest load and the lowest idle of a check that saw two samples are known.
+# It waits the interval (-w) before its line, as iostat does, and marks its third call: by then, the first two lines are in.
+mkdir "$state/bin"
+cat > "$state/bin/iostat" << 'IOSTAT'
+#!/bin/sh
+wait_seconds=1
+while [ $# -gt 0 ]; do
+    [ "$1" != -w ] || wait_seconds=$2
+    shift
+done
+calls=$(($(cat "$FAKE_SIM_STATE/iostat-calls" 2> /dev/null || echo 0) + 1))
+echo "$calls" > "$FAKE_SIM_STATE/iostat-calls"
+[ "$calls" -lt 3 ] || touch "$FAKE_SIM_STATE/sampled-twice"
+printf '      cpu    load average\n us sy id   1m   5m   15m\n 20 10 70  9.00 8.00 7.00\n'
+trap 'kill $! 2> /dev/null; exit 0' TERM
+sleep "$wait_seconds" &
+wait $!
+case "$calls" in
+    1) echo " 20 10 70  12.50 8.00 7.00" ;;
+    2) echo " 60 35  5  40.25 9.00 7.00" ;;
+    *) echo "  5  5 90  3.00 8.00 7.00" ;;
+esac
+IOSTAT
+chmod +x "$state/bin/iostat"
+PATH="$state/bin:$PATH"
 
 # A watcher that does nothing, so that no job starts the real one.
 mkdir "$state/idle-watcher"
@@ -51,7 +80,7 @@ task="$state/worktrees/task-77"
 git -C "$task" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m two
 for folder in "$repo" "$task"; do
     mkdir -p "$folder/ios/scripts"
-    cp "$scripts/sim-lock.sh" "$scripts/simulator.sh" "$folder/ios/scripts/"
+    cp "$scripts/sim-lock.sh" "$scripts/simulator.sh" "$scripts/check-ledger.sh" "$scripts/check-record.sh" "$folder/ios/scripts/"
 done
 ledger="$repo/.git/factory-checks.jsonl"
 
@@ -61,10 +90,12 @@ field() {
 import json, re, sys
 lines = open(sys.argv[1]).read().splitlines()
 entry = json.loads(lines[int(sys.argv[2]) - 1])
-keys = ["at", "check", "result", "seconds", "waited", "where", "commit", "task"]
+keys = ["at", "check", "result", "seconds", "waited", "where", "commit", "task", "load_max", "idle_min"]
 if sorted(entry) != sorted(keys) or not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d", entry["at"]):
     print("invalid")
 elif not isinstance(entry["seconds"], int) or not isinstance(entry["waited"], int):
+    print("invalid")
+elif not all(entry[k] is None or isinstance(entry[k], (int, float)) for k in ("load_max", "idle_min")):
     print("invalid")
 else:
     print(entry[sys.argv[3]])
@@ -84,6 +115,7 @@ expect "a job that exits 0 is green" "$(field 1 result)" "green"
 expect "with no FACTORY_CHECK_WHERE, the place is branch" "$(field 1 where)" "branch"
 expect "the line has the commit of the worktree" "$(field 1 commit)" "$(git -C "$task" rev-parse HEAD)"
 expect "the task comes from the folder name" "$(field 1 task)" "TASK-77"
+expect "a job that ended before the first sample of the load has no load" "$(field 1 load_max) $(field 1 idle_min)" "None None"
 
 status=0
 FACTORY_CHECK_WHERE=main RATP_SIM_KIND=release-run "$task/ios/scripts/sim-lock.sh" job sh -c 'exit 3' || status=$?
@@ -143,6 +175,45 @@ TROME_CHECK_LEDGER="$state/no-folder/factory-checks.jsonl" RATP_SIM_KIND=e2e "$t
     status=$?
 expect "a ledger in a missing folder keeps the exit status of the job" "$status" "6"
 expect "the lock is free after each job" "$([ -e "$RATP_SIM_LOCK" ] && echo held || echo free)" "free"
+
+# The load of the Mac during a check: the highest load and the lowest idle of its samples.
+chmod u+w "$ledger"
+ledger="$state/load.jsonl"
+export TROME_CHECK_LEDGER="$ledger" TROME_LOAD_SAMPLE_SECONDS=0.2
+# The check runs until the fake iostat gave its first two lines (at most 20 s, if the sampler never starts).
+until_sampled_twice='tries=0; until [ -e "$FAKE_SIM_STATE/sampled-twice" ] || [ "$tries" -ge 200 ]; do sleep 0.1; tries=$((tries + 1)); done'
+
+rm -f "$state/iostat-calls" "$state/sampled-twice"
+RATP_SIM_KIND=e2e "$task/ios/scripts/sim-lock.sh" job sh -c "$until_sampled_twice"
+expect "a Simulator job writes the highest load of its samples" "$(field 1 load_max)" "40.25"
+expect "a Simulator job writes the lowest idle CPU of its samples" "$(field 1 idle_min)" "5"
+
+rm -f "$state/iostat-calls" "$state/sampled-twice"
+output=$(FACTORY_CHECK_WHERE=merge "$task/ios/scripts/check-record.sh" server-check sh -c "$until_sampled_twice; echo the output of the check")
+expect "a check with no Simulator keeps its output" "$output" "the output of the check"
+expect "a check with no Simulator writes its line" "$(field 2 check)-$(field 2 result)-$(field 2 where)" "server-check-green-merge"
+expect "its line has the commit and the task of its folder" "$(field 2 commit) $(field 2 task)" "$(git -C "$task" rev-parse HEAD) TASK-77"
+expect "its line has the load of the Mac during the check" "$(field 2 load_max) $(field 2 idle_min)" "40.25 5"
+expect "a check with no Simulator waited for no lane" "$(field 2 waited)" "0"
+
+status=0
+"$task/ios/scripts/check-record.sh" server-check sh -c 'exit 3' || status=$?
+expect "a red check with no Simulator keeps its exit status" "$status" "3"
+expect "a red check with no Simulator is red in the ledger" "$(field 3 result)" "red"
+
+status=0
+CI=true "$task/ios/scripts/check-record.sh" server-check sh -c 'exit 4' || status=$?
+expect "on a CI runner, the check keeps its exit status" "$status" "4"
+expect "on a CI runner, the check writes no line" "$(lines)" "3"
+
+status=0
+"$task/ios/scripts/check-record.sh" server-check > "$state/out" 2>&1 || status=$?
+expect "a check with no command is refused" "$status" "2"
+
+# No sampler outlives its check: the fake iostat of this test runs no more.
+no_iostat_left() { ! pgrep -f "$state/bin/iostat" > /dev/null; }
+wait_for no_iostat_left
+expect "no sampler of the load is left running" "$(no_iostat_left && echo none || echo running)" "none"
 
 if [ "$failures" -ne 0 ]; then
     echo "$failures check(s) failed"

@@ -35,6 +35,8 @@ jobs_log="$logs/simulator-jobs.tsv"
 check_ledger=${TROME_CHECK_LEDGER:-}
 # The kinds of job that check nothing: they hold the Simulator, but they have no place in the check ledger.
 not_checks=" simulator-delete-old simulator-wallpaper "
+# The ledger line (record_check) and the sampler of the load of the Mac during the check.
+. "$scripts/check-ledger.sh"
 check_started=
 joined_session=
 tab=$(printf '\t')
@@ -196,45 +198,6 @@ record_job() {
     } 2> /dev/null || true
 }
 
-iso_time() {
-    date -r "$1" +%Y-%m-%dT%H:%M:%S%z | sed -E 's/([0-9][0-9])$/:\1/'
-}
-
-json_string() {
-    printf '"%s"' "$(printf '%s' "$1" | tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g')"
-}
-
-# Adds one line to the check ledger: a JSON object with the check (the kind of the job), its result, when it started,
-# how long it ran and waited for the lane, where it ran (FACTORY_CHECK_WHERE: merge, main; branch when unset), its commit
-# and its task (from the folder name task-<n>). A job reports a pass on a retry by writing "flaky" in $TROME_CHECK_RESULT.
-# $1: the exit status of the job, $2: when it started, $3: its wait, $4: its kind, $5: its result file.
-# The ledger is a record, not a check: a write that fails never changes the end or the exit status of the job.
-record_check() {
-    case "$not_checks" in *" $4 "*) return 0 ;; esac
-    {
-        result=red
-        if [ "$1" -eq 0 ]; then
-            result=green
-            [ "$(cat "$5" 2> /dev/null)" != flaky ] || result=flaky
-        fi
-        ledger=$check_ledger
-        if [ -z "$ledger" ]; then
-            common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir) || return 0
-            ledger="$common/factory-checks.jsonl"
-        fi
-        commit=$(git -C "$root" rev-parse HEAD 2> /dev/null || true)
-        folder=$(basename "$root")
-        task=null
-        case "$folder" in
-            task- | task-*[!0-9]*) ;;
-            task-*) task=$(json_string "TASK-${folder#task-}") ;;
-        esac
-        printf '{"at": %s, "check": %s, "result": "%s", "seconds": %s, "waited": %s, "where": %s, "commit": %s, "task": %s}\n' \
-            "$(json_string "$(iso_time "$2")")" "$(json_string "$4")" "$result" "$(($(date +%s) - $2))" "${3:-0}" \
-            "$(json_string "${FACTORY_CHECK_WHERE:-branch}")" "$(json_string "$commit")" "$task" >> "$ledger"
-    } 2> /dev/null || true
-}
-
 # The check of a job that holds the lock: its line, unless the checks inside it wrote theirs (the checks of 'make merge').
 # A job stopped by a signal says nothing about its check: it has no line.
 record_held_check() {
@@ -257,13 +220,14 @@ run_inside_held_job() {
     inside_started=$(date +%s)
     inside_result="$RATP_SIM_HELD_LOCK/check-result.$$"
     inside_status=0
+    start_load_sampler "$RATP_SIM_HELD_LOCK/load.$$"
     TROME_CHECK_RESULT=$inside_result "$@" || inside_status=$?
     inside_wait=0
     if mkdir "$RATP_SIM_HELD_LOCK/checks-inside" 2> /dev/null; then
         inside_wait=$(cut -f 4 "$RATP_SIM_HELD_LOCK/job" 2> /dev/null || true)
     fi
     record_check "$inside_status" "$inside_started" "${inside_wait:-0}" "${RATP_SIM_KIND:-job}" "$inside_result"
-    rm -f "$inside_result"
+    rm -f "$inside_result" "$RATP_SIM_HELD_LOCK/load.$$"
     exit "$inside_status"
 }
 
@@ -710,6 +674,7 @@ on_exit() {
     trap - EXIT
     leave_line
     record_held_check "$status"
+    stop_load_sampler
     release "$status"
     exit "$status"
 }
@@ -830,6 +795,7 @@ case "$command" in
         TROME_CHECK_RESULT="$RATP_SIM_HELD_LOCK/check-result"
         export TROME_CHECK_RESULT
         check_started=$(date +%s)
+        case "$not_checks" in *" ${RATP_SIM_KIND:-job} "*) ;; *) start_load_sampler "$RATP_SIM_HELD_LOCK/load.$$" ;; esac
         run_job "$@"
         ;;
     open)

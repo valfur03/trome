@@ -5,7 +5,7 @@ LOGS := .build/logs
 
 export WRANGLER_SEND_METRICS := false
 
-.PHONY: help node-check server-setup server-check server-check-if-changed server-dev server-stop server-login server-secrets server-secret server-counts server-deploy-staging server-deploy
+.PHONY: help node-check server-setup server-check server-check-steps server-check-if-changed server-dev server-stop server-login server-secrets server-secret server-counts server-deploy-staging server-deploy
 
 help:
 	@echo "make server-setup        Install the packages of the server (server/node_modules), when they are missing or old"
@@ -29,7 +29,11 @@ server-setup: node-check
 
 # The script tests read no git config of the computer (GIT_CONFIG_NOSYSTEM, GIT_CONFIG_GLOBAL): the git of Xcode names a new branch main, the git of a clean runner master.
 # So they give the same result on a Mac and on a GitHub runner.
+# The check adds its line, with the load of the Mac during it, to the check ledger (ios/scripts/check-record.sh).
 server-check: server-setup
+	@../ios/scripts/check-record.sh server-check $(MAKE) --no-print-directory server-check-steps
+
+server-check-steps:
 	@./scripts/dev-vars-check.sh
 	@node scripts/request-log-check.ts
 	@node scripts/worker-address-check.ts
