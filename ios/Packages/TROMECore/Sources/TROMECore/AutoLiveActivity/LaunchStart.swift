@@ -13,7 +13,7 @@ struct LaunchStart {
         """
     static let noScreenLine = noScreenLine(trigger: nil)
 
-    /// "iOS ran the app for a coarse move: no screen ...": the trigger of the first event of a fresh launch, when one
+    /// "iOS ran the app for a region: no screen ...": the trigger of the first event of a fresh launch, when one
     /// came before the line (`WakeLog.processLine(for:)`).
     static func noScreenLine(trigger: WakeTrigger?) -> String {
         let reason = trigger.map { " for \($0.name)" } ?? ""

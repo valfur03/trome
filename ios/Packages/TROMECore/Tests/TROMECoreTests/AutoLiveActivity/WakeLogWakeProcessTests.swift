@@ -2,8 +2,9 @@ import Foundation
 import Testing
 @testable import TROMECore
 
-/// The launch line of a walk names the trigger that iOS launched the app for, a region, a coarse move or a visit, and
-/// only the first event of a fresh launch reads as that launch, whichever service gave the events.
+/// The launch line of a walk names the trigger that iOS launched the app for, a region or a visit, and only the first
+/// event of a fresh launch reads as that launch, whichever service gave the events. A coarse move never does: iOS gives
+/// one at each start of the service, which a walk would read as the reason of every launch.
 @MainActor
 @Suite(.bounded)
 struct WakeLogWakeProcessTests {
@@ -23,7 +24,7 @@ struct WakeLogWakeProcessTests {
         log.entries.filter { $0.kind == .launch }.map(\.text)
     }
 
-    @Test(arguments: WakeTrigger.allCases)
+    @Test(arguments: [WakeTrigger.region, .visit])
     func namesTheTriggerOfAFreshLaunchInTheLaunchLine(trigger: WakeTrigger) {
         let log = launch()
         clock.advance(by: 1)
@@ -39,14 +40,38 @@ struct WakeLogWakeProcessTests {
     @Test func countsTheEventsOfEveryTriggerAsOneProcess() {
         let log = launch()
         clock.advance(by: 1)
-        _ = log.processLine(for: .coarseMove)
+        _ = log.processLine(for: .visit)
         clock.advance(by: 2)
 
         #expect(log.processLine(for: .region) == "app already running for 3 s")
-        #expect(log.processLine(for: .visit) == "app already running for 3 s")
+        #expect(log.processLine(for: .coarseMove) == "app already running for 3 s")
         clock.advance(by: 2)
         log.recordOpenWindowEnd()
-        #expect(launchLines(log).first?.hasPrefix("iOS ran the app for a coarse move: ") == true)
+        #expect(launchLines(log).first?.hasPrefix("iOS ran the app for a visit: ") == true)
+    }
+
+    /// A launch for a region: the position that iOS gives first, when the app asks for coarse moves again, must not
+    /// take the launch from the region event that comes after it.
+    @Test func aCoarseMoveAtTheStartOfTheServiceLeavesTheLaunchToTheRegion() {
+        let log = launch()
+        _ = log.processLine(for: .coarseMove)
+        clock.advance(by: 3)
+
+        #expect(log.processLine(for: .coarseMove) == "3 s after the launch")
+        #expect(log.processLine(for: .region) == "fresh launch, 3 s ago")
+        clock.advance(by: 2)
+        log.recordOpenWindowEnd()
+        #expect(launchLines(log).first?.hasPrefix("iOS ran the app for a region: ") == true)
+    }
+
+    @Test func namesNoTriggerForALaunchWithOnlyCoarseMoves() {
+        let log = launch()
+        clock.advance(by: 1)
+
+        #expect(log.processLine(for: .coarseMove) == "1 s after the launch")
+        clock.advance(by: 4)
+        log.recordOpenWindowEnd()
+        #expect(launchLines(log).first == LaunchStart.noScreenLine)
     }
 
     @Test func namesNoTriggerForAFirstEventLongAfterTheLaunch() {

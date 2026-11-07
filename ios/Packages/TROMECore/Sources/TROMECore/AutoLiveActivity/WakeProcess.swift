@@ -25,6 +25,16 @@ public struct WakeProcess: Sendable {
         return "app already running for \(Self.duration(seconds))"
     }
 
+    /// The part of a wake line for an event that cannot tell the launch: it does not count, so the next event can
+    /// still read as the fresh launch. "3 s after the launch" in the window of a fresh launch, else as `line(now:)`.
+    public func uncountedLine(now: Date) -> String {
+        let seconds = max(0, now.timeIntervalSince(launchedAt))
+        if isFreshLaunch(now: now) {
+            return "\(Int(seconds)) s after the launch"
+        }
+        return "app already running for \(Self.duration(seconds))"
+    }
+
     /// Whether an event at `now` is the one that iOS launched the app for.
     func isFreshLaunch(now: Date) -> Bool {
         events == 0 && max(0, now.timeIntervalSince(launchedAt)) <= Self.freshLaunchWindow
