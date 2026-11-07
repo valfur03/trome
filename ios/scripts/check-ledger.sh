@@ -30,13 +30,11 @@ start_load_sampler() {
     load_sampler=
     { : > "$load_samples"; } 2> /dev/null || { load_samples=; return 0; }
     command -v iostat > /dev/null 2>&1 || return 0
-    load_owner=$$
-    (
-        while kill -0 "$load_owner" 2> /dev/null; do
-            iostat -n 0 -c 2 -w "$load_sample_seconds" 2> /dev/null | awk 'NR == 4 { print $4, $3; fflush() }' >> "$load_samples" ||
-                exit 0
-        done
-    ) < /dev/null > /dev/null 2>&1 &
+    # A shell of its own, not a subshell: a subshell would show the command line of the script that started it.
+    # shellcheck disable=SC2016
+    sh -c 'while kill -0 "$1" 2> /dev/null; do
+        iostat -n 0 -c 2 -w "$2" 2> /dev/null | awk "NR == 4 { print \$4, \$3; fflush() }" >> "$3" || exit 0
+    done' load-sampler "$$" "$load_sample_seconds" "$load_samples" < /dev/null > /dev/null 2>&1 &
     load_sampler=$!
 }
 
