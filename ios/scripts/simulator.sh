@@ -212,10 +212,13 @@ wait_for_widget_host() {
     done
 }
 
-# Prints the last line of the scheduler of iOS (dasd) on an update of the wallpapers of iOS, in the log that the rest
-# of the arguments choose (all of it, or --last <time>): "submitted <date from which it is due>", "started <time>", or
-# nothing once it completed. For the task that SpringBoard submits at each of its starts, a start of SpringBoard with no
-# submission after it prints "expected <time of the start>".
+# Prints the state of an update of the wallpapers of iOS from the lines of the scheduler of iOS (dasd), in the log that
+# the rest of the arguments choose (all of it, or --last <time>): "started <time>", "submitted <date from which it is
+# due>", or nothing once it completed. For the task that SpringBoard submits at each of its starts, a start of
+# SpringBoard with no task submitted or running prints "expected <time of the start>". A start of SpringBoard while
+# a task is submitted or running keeps that task: the new SpringBoard's own submission then fails ("already
+# submitted"), so dasd logs no new submission, and runs the first one later (2026-11-07: submitted at 13:53:01 after
+# a cold boot, SpringBoard restarted by the job at 13:53:20, run from 14:01:06 to 14:03:17, in the middle of the tests).
 # The whole log is read only once per Simulator: the read saves its time and its result in TROME_LOGS, and the next
 # read starts from that result and reads only the log since that time. Why: the whole log grows each day, and its read
 # took 78 s at each job on a busy Mac (2026-11-02), against a few seconds for the last hour. The next read starts 10
@@ -248,16 +251,28 @@ last_wallpaper_update_line() {
         read_ok=
     fi
     last=$(printf '%s\n' "$lines" \
-        | awk -v last="$seed" -v task="$task" -v after_start="$after_start" -v start="$springboard_start_message" '
-            after_start && index($0, " SpringBoard[") && index($0, start) { last = "expected " substr($1 " " $2, 1, 19) }
-            index($0, "SUBMITTED " task ":") && match($0, / \([A-Z][a-z][a-z] [A-Z][a-z][a-z] +[0-9]+ [0-9:]+ [0-9]+ - /) {
-                due = substr($0, RSTART + 2, RLENGTH - 5)
-                gsub(/ +/, " ", due)
-                last = "submitted " due
+        | awk -v seed="$seed" -v task="$task" -v after_start="$after_start" -v start="$springboard_start_message" '
+            BEGIN {
+                if (seed ~ /^started /) running = substr(seed, 9)
+                if (seed ~ /^submitted /) submitted = substr(seed, 11)
+                if (seed ~ /^expected /) expected = substr(seed, 10)
             }
-            index($0, "STARTED <_DASActivity: \"" task ":") { last = "started " substr($1 " " $2, 1, 19) }
-            index($0, "COMPLETED <_DASActivity: \"" task ":") { last = "" }
-            END { print last }
+            after_start && index($0, " SpringBoard[") && index($0, start) && running == "" && submitted == "" {
+                expected = substr($1 " " $2, 1, 19)
+            }
+            index($0, "SUBMITTED " task ":") && match($0, / \([A-Z][a-z][a-z] [A-Z][a-z][a-z] +[0-9]+ [0-9:]+ [0-9]+ - /) {
+                submitted = substr($0, RSTART + 2, RLENGTH - 5)
+                gsub(/ +/, " ", submitted)
+                expected = ""
+            }
+            index($0, "STARTED <_DASActivity: \"" task ":") { running = substr($1 " " $2, 1, 19); submitted = ""; expected = "" }
+            index($0, "COMPLETED <_DASActivity: \"" task ":") { running = ""; submitted = ""; expected = "" }
+            END {
+                if (running != "") print "started " running
+                else if (submitted != "") print "submitted " submitted
+                else if (expected != "") print "expected " expected
+                else print ""
+            }
         ')
     if [ -n "$saved" ] && [ -n "$read_ok" ]; then
         mkdir -p "$trome_logs" && printf '%s\n%s\n' "$read_at" "$last" > "$saved.new" && mv "$saved.new" "$saved"
@@ -297,8 +312,9 @@ wallpaper_update_state() {
 #   and run within 20 s. After a cold boot, SpringBoard submits it up to 3 minutes after its start, and iOS can hold it
 #   back for minutes more, then run it in the middle of the tests (2026-11-01: 6 minutes after a cold boot, at a Mac
 #   load of 112; 2026-11-02: 1 minute after its submission, while the first Live Activity of the tests should show).
-#   So a start of SpringBoard with no submission after it waits too. Its last submission is minutes old: a short log
-#   is enough.
+#   So a start of SpringBoard with no submission after it waits too, and a start while one is submitted or runs keeps
+#   waiting for that one (see last_wallpaper_update_line). Its last submission is minutes old: a short log is enough.
+#   The jobs read it once more just before their tests, for one submitted during their other waits.
 # - The daily update: SpringBoard submits it only at a boot of the Simulator, and after each run with the time from
 #   which it is next due; it ran for 2 minutes with about 15 extensions, and took the Mac to a load of 215
 #   (2026-10-17). Its last submission can be days old, so its whole log is read, once per Simulator (see
@@ -318,6 +334,8 @@ wait_for_wallpaper_prewarm() {
 
 # A job that waited the whole limit for a due update writes it down, so the next jobs do not wait again for the same
 # update: iOS once ran the daily one 31 minutes after it was due, and a newer iOS may never run it on an idle Simulator.
+# The limit never cuts a task that runs: it ends within minutes (2.2 minutes on 2026-11-07, after iOS held it back for
+# 8 minutes), a test next to it fails, and the state turns idle 10 minutes after its start anyway.
 wait_for_wallpaper_task() {
     udid=$1
     task=$2
@@ -325,6 +343,7 @@ wait_for_wallpaper_task() {
     shift 3
     started=$(date +%s)
     waited=
+    past_limit=
     while state=$(wallpaper_update_state "$udid" "$task" "$@") && [ "$state" != idle ]; do
         if [ "$udid $task $state" = "$(cat "$wallpaper_update_gave_up" 2> /dev/null)" ]; then
             echo "A job already waited $wallpaper_update_wait_seconds s for $label ($state); going on" >&2
@@ -334,7 +353,12 @@ wait_for_wallpaper_task() {
             echo "Waiting for $label ($state), which keeps the Mac busy" >&2
             waited=yes
         fi
-        if [ "$(date +%s)" -ge $((started + wallpaper_update_wait_seconds)) ]; then
+        if [ "$state" = running ] && [ "$(date +%s)" -ge $((started + wallpaper_update_wait_seconds)) ]; then
+            if [ -z "$past_limit" ]; then
+                echo "Waited $wallpaper_update_wait_seconds s for $label, still running; waiting for its end" >&2
+                past_limit=yes
+            fi
+        elif [ "$(date +%s)" -ge $((started + wallpaper_update_wait_seconds)) ]; then
             echo "Waited $wallpaper_update_wait_seconds s for $label, still $state; going on" >&2
             case $state in
                 due*) mkdir -p "${wallpaper_update_gave_up%/*}" && echo "$udid $task $state" > "$wallpaper_update_gave_up" ;;
@@ -512,6 +536,9 @@ case "$command" in
         ;;
     wait-for-wallpaper-prewarm)
         wait_for_wallpaper_prewarm "$(boot_device)"
+        if [ $# -gt 0 ]; then
+            exec "$@"
+        fi
         ;;
     wait-for-widget-host)
         wait_for_widget_host "$(boot_device)"
@@ -587,7 +614,7 @@ case "$command" in
         delete_old_devices
         ;;
     *)
-        echo "Usage: $0 [udid|find|runtime|boot|reset [command...]|wait-for-wallpaper-update [command...]|wait-for-wallpaper-prewarm|wait-for-widget-host [command...]|grant-location <app path> [command...]|launch <app path>|language|status-bar|switch-language <app path>|uninstall [udid]|booted-others|with-destination <xcodebuild command...>|booted|delete|delete-old]" >&2
+        echo "Usage: $0 [udid|find|runtime|boot|reset [command...]|wait-for-wallpaper-update [command...]|wait-for-wallpaper-prewarm [command...]|wait-for-widget-host [command...]|grant-location <app path> [command...]|launch <app path>|language|status-bar|switch-language <app path>|uninstall [udid]|booted-others|with-destination <xcodebuild command...>|booted|delete|delete-old]" >&2
         echo "RATP_SIM_SLOT=<n> uses the shared Simulators of slot n (RATP-Shared-<n>, RATP-Shared-Small-<n>); slot 1 (the default) uses RATP-Shared and RATP-Shared-Small" >&2
         echo "RATP_SIM_LANGUAGE=fr sets the language of the Simulator to French (with 'reset', 'launch', 'language' and 'switch-language'); the default is English (en)" >&2
         echo "'status-bar' sets the status bar of the pictures (9:41, full battery and signal), and boots the Simulator again once when it booted with a 24-hour clock" >&2

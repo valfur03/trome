@@ -416,7 +416,8 @@ expect "a job waits while the daily wallpaper update is due, until iOS has run i
 { wallpaper_update_submitted "Sat Oct 17 05:35:18 2026"; wallpaper_update_started; } > "$state/dasd-log.$default"
 expect "a job runs at once when the daily wallpaper update started more than 10 minutes ago and its end was not logged" "$(wait_for_wallpaper_update) $(wallpaper_update_message)" "ran "
 { wallpaper_update_submitted "Sat Oct 17 05:35:18 2026"; (dasd_time=$(date '+%Y-%m-%d %H:%M:%S'); wallpaper_update_started); } > "$state/dasd-log.$default"
-expect "a job says that it waits for a running daily wallpaper update before it goes on at the limit" "$(TROME_WALLPAPER_UPDATE_WAIT_SECONDS=0 wait_for_wallpaper_update) $(wallpaper_update_message)" "ran Waiting for the daily update still running"
+{ cat "$state/dasd-log.$default"; (dasd_time=$(date '+%Y-%m-%d %H:%M:%S'); wallpaper_update_completed); } > "$state/dasd-log.$default.next"
+expect "a job that reaches the limit while the daily wallpaper update runs waits for its end" "$(TROME_WALLPAPER_UPDATE_WAIT_SECONDS=0 wait_for_wallpaper_update) $(wallpaper_update_message)" "ran Waiting for the daily update still running has ended"
 wallpaper_update_submitted "Sat Oct  3 05:35:18 2026" > "$state/dasd-log.$default"
 expect "a job goes on at the limit when the daily wallpaper update stays due" "$(TROME_WALLPAPER_UPDATE_WAIT_SECONDS=0 wait_for_wallpaper_update) $(wallpaper_update_message)" "ran Waiting for the daily update still due"
 wallpaper_update_submitted "Sat Oct  3 05:35:18 2026" > "$state/dasd-log.$default"
@@ -449,7 +450,8 @@ wallpaper_prewarm_submitted "Sun Nov  1 20:42:45 2026" > "$state/dasd-log.$defau
 { wallpaper_prewarm_submitted "Sun Nov  1 20:42:45 2026"; wallpaper_prewarm_started; wallpaper_prewarm_completed; } > "$state/dasd-log.$default.next"
 expect "a job waits while the wallpaper prewarm is due, until iOS has run it, then runs" "$(wait_for_wallpaper_update) $(wallpaper_update_message)" "ran Waiting for the wallpaper prewarm has ended"
 { wallpaper_prewarm_submitted "Sun Nov  1 20:42:45 2026"; (dasd_time=$(date '+%Y-%m-%d %H:%M:%S'); wallpaper_prewarm_started); } > "$state/dasd-log.$default"
-expect "a job says that it waits for a running wallpaper prewarm before it goes on at the limit" "$(TROME_WALLPAPER_UPDATE_WAIT_SECONDS=0 wait_for_wallpaper_update) $(wallpaper_update_message)" "ran Waiting for the wallpaper prewarm still running"
+{ cat "$state/dasd-log.$default"; (dasd_time=$(date '+%Y-%m-%d %H:%M:%S'); wallpaper_prewarm_completed); } > "$state/dasd-log.$default.next"
+expect "a job that reaches the limit while the wallpaper prewarm runs waits for its end, as a test next to it fails" "$(TROME_WALLPAPER_UPDATE_WAIT_SECONDS=0 wait_for_wallpaper_update) $(wallpaper_update_message)" "ran Waiting for the wallpaper prewarm still running has ended"
 { wallpaper_prewarm_submitted "Sun Nov  1 20:42:45 2026"; wallpaper_prewarm_started; wallpaper_prewarm_completed; wallpaper_update_submitted "Sat Oct  3 05:35:18 2026"; } > "$state/dasd-log.$default"
 expect "a job also waits for a due daily wallpaper update after the wallpaper prewarm has run" "$(TROME_WALLPAPER_UPDATE_WAIT_SECONDS=0 wait_for_wallpaper_update) $(wallpaper_update_message)" "ran Waiting for the daily update still due"
 rm -f "$TROME_LOGS/wallpaper-update-gave-up"
@@ -465,6 +467,30 @@ expect "a job goes on at the limit when SpringBoard has not submitted the wallpa
 { wallpaper_prewarm_submitted "Sun Nov  1 20:42:45 2026"; wallpaper_prewarm_started; wallpaper_prewarm_completed; springboard_started; } > "$state/dasd-log.$default"
 expect "a job runs at once when SpringBoard started more than 5 minutes ago and never submitted the wallpaper prewarm" "$(wait_for_wallpaper_update) $(wallpaper_update_message)" "ran "
 rm -f "$TROME_LOGS/wallpaper-update-gave-up"
+# The lines of the run of 2026-11-07 (shortened): after a cold boot, SpringBoard submitted the prewarm late, the reset
+# of the job started SpringBoard again 19 s later, and its new submission failed as dasd still held the first one, so
+# dasd logged no submission after that start. iOS held the prewarm back until 14:01:06, in the middle of the tests.
+prewarm_of_2026_11_07() {
+    echo '2026-11-07 13:51:53.802 Df SpringBoard[38840:26a7079] [com.apple.FrontBoard:Process] Bootstrapping osservice<com.apple.SpringBoard>'
+    echo '2026-11-07 13:53:01.829 Df dasd[38868:26a8693] [com.apple.duetactivityscheduler:lifecycle] SUBMITTED com.apple.springboard.posterboardupdate.prewarm:738C4C at priority 30 (Sat Nov  7 13:53:01 2026 - Sat Nov  7 13:58:01 2026)'
+    echo '2026-11-07 13:53:20.173 Df SpringBoard[40001:26a8b28] [com.apple.FrontBoard:Process] Bootstrapping osservice<com.apple.SpringBoard>'
+    echo '2026-11-07 13:53:55.213 Df dasd[38868:26a9cfa] [com.apple.duetactivityscheduler:scoring] com.apple.springboard.posterboardupdate.prewarm:738C4C:['
+    [ "${1:-}" = run ] || return 0
+    echo '2026-11-07 14:01:06.148 Df dasd[38868:26b84f5] [com.apple.duetactivityscheduler:lifecycle] STARTED <_DASActivity: "com.apple.springboard.posterboardupdate.prewarm:738C4C", Utility, 60s, [11/7/26, 1:53:01 PM - 11/7/26, 1:58:01 PM], Started at 11/7/26, 2:01:06 PM, Group: com.apple.dasd.defaultIntensive, Intensive: CPU Memory Disk GPU, PID: 40001>'
+    echo '2026-11-07 14:03:17.696 Df dasd[38868:26bb0ca] [com.apple.duetactivityscheduler:lifecycle] COMPLETED <_DASActivity: "com.apple.springboard.posterboardupdate.prewarm:738C4C", Utility, 60s, [11/7/26, 1:53:01 PM - 11/7/26, 1:58:01 PM], Started at 11/7/26, 2:01:06 PM, Group: com.apple.dasd.defaultIntensive, InternalGroups: {('
+}
+prewarm_of_2026_11_07 > "$state/dasd-log.$default"
+prewarm_of_2026_11_07 run > "$state/dasd-log.$default.next"
+expect "a job waits for the wallpaper prewarm that dasd still holds after a start of SpringBoard (the run of 2026-11-07), until iOS has run it" "$(wait_for_wallpaper_update) $(wallpaper_update_message)" "ran Waiting for the wallpaper prewarm has ended"
+{ springboard_started; (dasd_time=$(date '+%Y-%m-%d %H:%M:%S'); wallpaper_prewarm_submitted "Sun Nov  1 20:42:45 2026"; springboard_started); } > "$state/dasd-log.$default"
+expect "a job goes on at the limit with the prewarm still due, not still expected, when SpringBoard started again after its submission" "$(TROME_WALLPAPER_UPDATE_WAIT_SECONDS=0 wait_for_wallpaper_update) $(wallpaper_update_message)" "ran Waiting for the wallpaper prewarm still due"
+rm -f "$TROME_LOGS/wallpaper-update-gave-up"
+# The last read before the tests: the step waits for a prewarm submitted during the other waits of the job, then runs.
+prewarm_of_2026_11_07 > "$state/dasd-log.$default"
+prewarm_of_2026_11_07 run > "$state/dasd-log.$default.next"
+"$scripts/sim-lock.sh" job "$scripts/simulator.sh" wait-for-wallpaper-prewarm sh -c 'echo ran > "$FAKE_SIM_STATE/after-wallpaper-update"' 2> "$state/wallpaper-update.err" > /dev/null
+expect "the last read before the tests waits for a due wallpaper prewarm, then runs the tests" "$(cat "$state/after-wallpaper-update" 2> /dev/null || echo "did not run") $(wallpaper_update_message)" "ran Waiting for the wallpaper prewarm has ended"
+rm -f "$state/after-wallpaper-update" "$state/dasd-log.$default" "$state/dasd-log.$default.next"
 
 language_at_restart() {
     cat "$state/language-at-springboard-restart.$default" 2> /dev/null || echo "no restart"

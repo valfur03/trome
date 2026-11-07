@@ -277,7 +277,7 @@ e2e: project
 	@rm -rf $(E2E_RESULT)
 	$(call UNLESS_BUILT,$(E2E_BUILD))
 	@RATP_SIM_KIND=e2e RATP_SIM_DETAIL="$(ONLY)" $(SIM_LOCK) job $(TEST_RUN_GATE) $(SIMULATOR) reset $(SIMULATOR) wait-for-wallpaper-update $(SIMULATOR) wait-for-widget-host $(SIMULATOR) grant-location "$(APP_PATH)" \
-		$(SIMULATOR) with-destination $(QUIET) $(LOGS)/e2e.log '^E2E (tests|flaky): ' \
+		$(SIMULATOR) wait-for-wallpaper-prewarm $(SIMULATOR) with-destination $(QUIET) $(LOGS)/e2e.log '^E2E (tests|flaky): ' \
 		sh -c './scripts/mac-load-log.sh $(LOGS)/mac-load.log & load_log=$$!; "$$@"; status=$$?; kill $$load_log 2>/dev/null; ./scripts/e2e-failures.py $(E2E_RESULT); flaky=$$?; [ $$status -eq 0 ] && [ $$flaky -ne 3 ] || ./scripts/e2e-keep.py $(E2E_RESULT) $(LOGS)/e2e.log "$(APP_PATH)"; exit $$status' e2e \
 		$(XCODEBUILD) $(NO_KEY) -scheme $(E2E_SCHEME) \
 		-parallel-testing-enabled NO -collect-test-diagnostics never \
@@ -334,7 +334,7 @@ e2e-proof:
 store-screenshots: project
 	@./scripts/wallpaper.sh check
 	@$(BUILD_GATE) $(QUIET) $(LOGS)/store-screenshots-build.log '' $(XCODEBUILD) $(NO_KEY) -scheme $(DOCS_SCHEME) -destination 'generic/platform=iOS Simulator' ARCHS=$(HOST_ARCH) build-for-testing
-	@RATP_SIM_KIND=store-screenshots $(SIM_LOCK) job $(TEST_RUN_GATE) $(SIMULATOR) reset $(SIMULATOR) wait-for-wallpaper-update $(SIMULATOR) wait-for-widget-host $(SIMULATOR) with-destination \
+	@RATP_SIM_KIND=store-screenshots $(SIM_LOCK) job $(TEST_RUN_GATE) $(SIMULATOR) reset $(SIMULATOR) wait-for-wallpaper-update $(SIMULATOR) wait-for-widget-host $(SIMULATOR) wait-for-wallpaper-prewarm $(SIMULATOR) with-destination \
 		$(QUIET) $(LOGS)/store-screenshots.log '^Captured ' ./scripts/store-screenshots.sh capture $(STORE_SCREENSHOTS_RESULT) $(LOGS)/store-screenshots.log "$(APP_PATH)" \
 		$(XCODEBUILD) $(NO_KEY) -scheme $(DOCS_SCHEME) \
 		-parallel-testing-enabled NO -collect-test-diagnostics never \
@@ -348,7 +348,7 @@ film-captures: project
 	@./scripts/wallpaper.sh check
 	@$(BUILD_GATE) $(QUIET) $(LOGS)/film-captures-build.log '' $(XCODEBUILD) $(NO_KEY) -scheme $(DOCS_SCHEME) -destination 'generic/platform=iOS Simulator' ARCHS=$(HOST_ARCH) build-for-testing
 	@RATP_SIM_KIND=film-captures STORE_SCREENSHOTS_OUT=$(CURDIR)/$(BUILD_DIR)/film-captures STORE_CAPTURE_TEST=FilmCaptureTests STORE_CAPTURED="$(FILM_CAPTURES)" \
-		$(SIM_LOCK) job $(TEST_RUN_GATE) $(SIMULATOR) reset $(SIMULATOR) wait-for-wallpaper-update $(SIMULATOR) wait-for-widget-host $(SIMULATOR) with-destination \
+		$(SIM_LOCK) job $(TEST_RUN_GATE) $(SIMULATOR) reset $(SIMULATOR) wait-for-wallpaper-update $(SIMULATOR) wait-for-widget-host $(SIMULATOR) wait-for-wallpaper-prewarm $(SIMULATOR) with-destination \
 		$(QUIET) $(LOGS)/film-captures.log '^Captured ' ./scripts/store-screenshots.sh capture $(BUILD_DIR)/film-captures.xcresult $(LOGS)/film-captures.log "$(APP_PATH)" \
 		$(XCODEBUILD) $(NO_KEY) -scheme $(DOCS_SCHEME) \
 		-parallel-testing-enabled NO -collect-test-diagnostics never \
@@ -380,7 +380,7 @@ simulator-wallpaper-set:
 docs-screenshots: project
 	@./scripts/wallpaper.sh check
 	@$(BUILD_GATE) $(QUIET) $(LOGS)/docs-screenshots-build.log '' $(XCODEBUILD) $(NO_KEY) -scheme $(DOCS_SCHEME) -destination 'generic/platform=iOS Simulator' ARCHS=$(HOST_ARCH) build-for-testing
-	@RATP_SIM_KIND=docs-screenshots $(SIM_LOCK) job $(TEST_RUN_GATE) $(SIMULATOR) reset $(SIMULATOR) wait-for-wallpaper-update $(SIMULATOR) wait-for-widget-host $(SIMULATOR) with-destination \
+	@RATP_SIM_KIND=docs-screenshots $(SIM_LOCK) job $(TEST_RUN_GATE) $(SIMULATOR) reset $(SIMULATOR) wait-for-wallpaper-update $(SIMULATOR) wait-for-widget-host $(SIMULATOR) wait-for-wallpaper-prewarm $(SIMULATOR) with-destination \
 		$(QUIET) $(LOGS)/docs-screenshots.log '^Saved ' ./scripts/docs-screenshots.sh $(DOCS_SCREENSHOTS_RESULT) $(LOGS)/docs-screenshots.log "$(APP_PATH)" \
 		$(XCODEBUILD) $(NO_KEY) -scheme $(DOCS_SCHEME) \
 		-parallel-testing-enabled NO -collect-test-diagnostics never \
