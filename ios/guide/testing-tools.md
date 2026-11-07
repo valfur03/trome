@@ -175,7 +175,7 @@ the app keeps a fake position across launches, and with it the app watches no ar
 | Icon | A line for |
 |---|---|
 | Power | Each launch of the app, then the settings of the phone at that launch; each time the app comes on screen or leaves it |
-| Location | Each event that iOS sends for an area: entered, left, or a problem that iOS reports, with where the phone was for a station area, whether iOS launched the app for it, and the background time left; one line for the first state of the areas that iOS did not watch yet, but its own line for each station that the phone is inside |
+| Location | Each event that iOS sends for an area: entered, left, or a problem that iOS reports, with where the phone was for a station area, whether iOS launched the app for it, and the background time left; one line for the first state of the areas that iOS did not watch yet, but its own line for each station that the phone is inside; each coarse move and visit, and at each launch the triggers that are on ([Which trigger brought the app back](#which-trigger-brought-the-app-back)) |
 | Map | Each time the app chooses again the stations that iOS watches |
 | Branch | Each arrival that the app decides, with its reason: arrived in the background, asks iOS to show the Live Activity, switched, or why not (a reason only once while it stays the same); each start by hand from Testing tools; each tap on **Test the start**, with the station and its distance; each end of the Live Activity, with who ended it: its distance or time limit, the rider, or iOS |
 | Bell | Only in a log kept from an earlier build: each arrival notification that it handed to iOS |
@@ -227,6 +227,17 @@ To see these area lines at your desk first, play [a walk into Le Parc de Saint-M
 **Share** sends the log as text, and **Clear** empties it once you confirm, so a slip next to **Share** keeps the log.
 The text holds the lines and **Phone now**, with distances to stations and never a position.
 A Release build records nothing, unless it is a build for a walk.
+
+#### Which trigger brought the app back
+
+Besides the station areas, a build with the Wake log asks iOS for two cheap triggers that can launch a closed app with no GPS: a coarse move (the phone moved 500 m or more) and a visit (the phone stayed at a place, then left).
+The app decides nothing on them: their lines only show which trigger brought the app back.
+At each launch, "Wake triggers on: regions, coarse moves, visits" says which ones iOS was asked for, and "Wake triggers off: location is not Always" says that none is on.
+A line "iOS: coarse move" or "iOS: visit" says how far the phone was from the nearest station, with the accuracy, then when iOS saw it ("seen", or "arrived" and "left" for a visit), then "fresh launch" or "app already running", as an area line does.
+"iOS ran the app for a coarse move" (or "for a region", "for a visit") names the first event of a launch that iOS made.
+The first coarse move of a launch can be the last position that iOS kept, not a new move: its "seen" time is then before the launch.
+To try one trigger alone, set the other one to `false` in `wakeTriggersOfThisBuild()` of [`TROMEApp.swift`](../App/TROMEApp.swift): the next launch stops it, and its line says "off in the code".
+A build with no Wake log asks for neither, and stops them when a build for a walk left them on.
 
 ### Record a walk with a TestFlight build
 

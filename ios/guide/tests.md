@@ -129,6 +129,7 @@ Why: a launch argument, since removed, once kept the app following the position 
 | A Live Activity shown by hand (Testing tools) | It starts far from its station, and ends at 250 m only after the phone came near. | None. | `AutoLiveActivityTests`. |
 | `-liveActivityMaximumDuration`, `-exampleDuration` | Shorter limits than the 45 minutes and the 10 minutes of the example. | None. | No test waits 45 minutes: the unit tests of the rules check the end. |
 | A Debug build | No [silent start](auto-live-activity.md#the-silent-start): a Simulator build does not ask the server, and a real server pushes only to the Release build. | Every class. | None in the Simulator: `AutoLiveActivitySilentStartTests`, the server tests, and a [walk with a TestFlight build](testing-tools.md#record-a-walk-with-a-testflight-build). |
+| The Wake log (a Debug build, or a build for a walk) | It also asks iOS for coarse moves and visits ([Which trigger brought the app back](testing-tools.md#which-trigger-brought-the-app-back)), which a store build does not; the app decides nothing on them. | Every class. | `make release-run-check` starts the store app, which asks for neither; `AutoLiveActivityWakeTriggersTests` shows that the areas, the decisions and the asks to the server are the same with the triggers on or off. |
 
 `--hide-testing-tools` only hides the link of the Testing tools, for the store pictures, and the wake log only reads: they change no path.
 iOS never suspends an app that a test launched, so no test sees the app suspended or ended in the background.

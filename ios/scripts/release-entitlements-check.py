@@ -14,6 +14,8 @@ row that asks the server for a start: an archive has them only when its Release 
 (TROME_WAKE_LOG_BUILD_<n> = YES for the build number n, a TestFlight build for a walk), and then it must have them,
 with the commit that the build wrote in its Info.plist, so that the record of the walk
 names the commit that was walked.
+It also proves that the store build asks iOS for no coarse move and no visit, the two triggers that only a walk build
+asks for: its binary has neither selector in its Objective-C method names.
 It prints no build setting but the name of the app group, which ios/project.yml shows: the release checks run on
 GitHub, where the logs are public.
 """
@@ -39,9 +41,13 @@ SILENT_START_TYPE = "PushRegistrationAppDelegate"
 WAKE_LOG_TYPE = "WakeLogScreen"
 # The row of the Wake log that asks the server for a test start (inside #if WAKE_LOG too): the store build never has it.
 TEST_START_TYPE = "StartTestRow"
+# The calls that only a walk build makes (ios/App/AutoLiveActivity/CoreLocationWakeTriggers.swift, inside #if WAKE_LOG):
+# a call to a method of Core Location puts its selector in the method names of the binary.
+WAKE_TRIGGER_SELECTORS = ("startMonitoringSignificantLocationChanges", "startMonitoringVisits")
 # The types that the archive check looks for: release-archive-gate.py builds the archive in make check when a change
-# touches a Swift file that names one of them.
+# touches a Swift file that names one of them, or one of the selectors.
 ARCHIVE_TYPES = (SILENT_START_TYPE, WAKE_LOG_TYPE, TEST_START_TYPE)
+ARCHIVE_NAMES = ARCHIVE_TYPES + WAKE_TRIGGER_SELECTORS
 WAKE_LOG_CONDITION = "WAKE_LOG"
 WAKE_LOG_SETTING = "TROME_WAKE_LOG_BUILD_<n>"
 # The commit that ios/scripts/build-commit.sh writes at each build: a short hash, -dirty with changes not committed.
@@ -57,6 +63,8 @@ MACH_MAGIC_64 = 0xFEEDFACF
 LC_SEGMENT_64 = 0x19
 # Each 4-byte record of these sections points to the descriptor of a type that the binary declares.
 TYPE_SECTIONS = (b"__swift5_types", b"__swift5_types2")
+# The names of the Objective-C methods that the binary calls, each ended by a zero byte.
+SELECTOR_SECTION = b"__objc_methname"
 # The kind of a record, in its 2 low bits: only a direct descriptor holds a Swift type of the app itself.
 DIRECT_TYPE_DESCRIPTOR = 0
 # The name of a type descriptor is its third field: after its flags and its parent, 4 bytes each.
@@ -75,10 +83,11 @@ def slices(binary):
     return [0]
 
 
-def names_in_slice(binary, start):
+def load_commands(binary, start):
+    """The segments (address, size, file offset) and the sections (name, address, size, file offset) of a Mach-O."""
     magic, _, _, _, commands, _, _, _ = struct.unpack_from("<IiiIIIII", binary, start)
     if magic != MACH_MAGIC_64:
-        return set()
+        return [], []
     segments, sections = [], []
     offset = start + 32
     for _ in range(commands):
@@ -87,9 +96,14 @@ def names_in_slice(binary, start):
             vmaddr, _, fileoff, filesize, _, _, count, _ = struct.unpack_from("<QQQQiiII", binary, offset + 24)
             segments.append((vmaddr, filesize, start + fileoff))
             for index in range(count):
-                name, _, address, length, _ = struct.unpack_from("<16s16sQQI", binary, offset + 72 + 80 * index)
-                sections.append((name.rstrip(b"\0"), address, length))
+                name, _, address, length, at = struct.unpack_from("<16s16sQQI", binary, offset + 72 + 80 * index)
+                sections.append((name.rstrip(b"\0"), address, length, start + at))
         offset += size
+    return segments, sections
+
+
+def names_in_slice(binary, start):
+    segments, sections = load_commands(binary, start)
 
     def at(address):
         for vmaddr, filesize, fileoff in segments:
@@ -101,7 +115,7 @@ def names_in_slice(binary, start):
         return address + struct.unpack_from("<i", binary, at(address))[0]
 
     names = set()
-    for name, address, length in sections:
+    for name, address, length, _ in sections:
         if name not in TYPE_SECTIONS:
             continue
         for record in range(address, address + length, 4):
@@ -126,6 +140,20 @@ def swift_types(binary):
             names |= names_in_slice(binary, start)
         except (struct.error, ValueError):
             continue
+    return names
+
+
+def selectors(binary):
+    """The Objective-C methods that a binary calls, by their whole name: a text elsewhere in the binary is not one."""
+    names = set()
+    for start in slices(binary):
+        try:
+            _, sections = load_commands(binary, start)
+        except (struct.error, ValueError):
+            continue
+        for name, _, length, at in sections:
+            if name == SELECTOR_SECTION:
+                names |= {text.decode("utf-8", "replace") for text in binary[at:at + length].split(b"\0") if text}
     return names
 
 
@@ -207,6 +235,11 @@ def problems_of_the_archive(archive, group, has_wake_log):
             problems.append(f"in the archive, {APP} has no {name.removeprefix('the ')} ({type_name}) while its "
                             f"Release settings compile it ({WAKE_LOG_SETTING} = YES): the Release build must "
                             "compile WAKE_LOG")
+    asked = sorted(set(WAKE_TRIGGER_SELECTORS) & selectors(binary))
+    if asked and not has_wake_log:
+        problems.append(f"in the archive, {APP} asks iOS for the triggers of a walk build ({', '.join(asked)}) while "
+                        f"its Release settings do not compile the Wake log ({WAKE_LOG_SETTING}): the store build must "
+                        "never ask for them")
     commit = infos[APP].get(COMMIT_KEY)
     if has_wake_log and not (isinstance(commit, str) and COMMIT.fullmatch(commit)):
         problems.append(f"in the archive, {APP} names no commit ({COMMIT_KEY} of its Info.plist): the record of a walk "
@@ -232,7 +265,7 @@ def main(arguments):
         return 1
     scope = "the archive and the project" if len(arguments) == 2 else "the project"
     wake_log = (f"with the Wake log ({WAKE_LOG_SETTING} = YES): a TestFlight build for a walk, never for the store"
-                if has_wake_log else "with no Wake log, as the store build")
+                if has_wake_log else "with no Wake log and no trigger of a walk build, as the store build")
     print(f"release-entitlements-check: OK (in {scope}, the Release app has the push capability, "
           f"and the app and its widget share their app group; {wake_log})")
     return 0

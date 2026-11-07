@@ -1,0 +1,2 @@
+kind: builder
+en: A build with the Wake log also asks iOS for coarse moves and visits, the two cheap triggers that can launch a closed app, and the Wake log names which trigger brought the app back; the app decides nothing on them, and a store build asks for neither.

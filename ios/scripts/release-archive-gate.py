@@ -8,7 +8,7 @@ A change can make it fail when it touches one of these inputs:
 - ios/project.yml and the files of ios/Config/: the targets, their settings, entitlements and Info.plist keys, and the
   compilation conditions (SILENT_START, WAKE_LOG) that put the types in the binary;
 - a Swift file that names one of those types, on main or now: it declares the type or uses it, and a type that nothing
-  uses may not reach an optimised binary;
+  uses may not reach an optimised binary; or one of the selectors that only a walk build may call;
 - the check itself: release-entitlements-check.py, build-warnings.py (the archive fails on a warning), this file, its
   file of ios/checks/, and the rule of release-archive-check in ios/Makefile with its RELEASE_ARCHIVE variables (the
   rest of that file changes in about one commit out of ten, and the other builds of make check already run it).
@@ -40,11 +40,11 @@ ARCHIVE_VARIABLE = "RELEASE_ARCHIVE"
 
 
 def archive_types() -> List[str]:
-    """The names of the types that the archive check looks for in the binary, from the check itself."""
+    """The names of the types and selectors that the archive check looks for in the binary, from the check itself."""
     spec = importlib.util.spec_from_file_location("release_entitlements_check", SCRIPTS / "release-entitlements-check.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return list(module.ARCHIVE_TYPES)
+    return list(module.ARCHIVE_NAMES)
 
 
 def git(root: Path, *arguments: str) -> str:

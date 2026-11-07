@@ -124,9 +124,17 @@ struct AutoLiveActivityModelTests {
         )
     }
 
-    func makeModel(catalog: StationCatalog = Places.catalog, silentStart: SilentStart? = nil) -> AutoLiveActivityModel {
+    func makeModel(
+        catalog: StationCatalog = Places.catalog,
+        silentStart: SilentStart? = nil,
+        wakeTriggers: (any WakeTriggerWatcher)? = nil
+    ) -> AutoLiveActivityModel {
         let model = makeModel(
-            locationService: locationService, keeper: keeper, catalog: catalog, silentStart: silentStart
+            locationService: locationService,
+            keeper: keeper,
+            catalog: catalog,
+            silentStart: silentStart,
+            wakeTriggers: wakeTriggers
         )
         locationService.start()
         return model
@@ -136,7 +144,8 @@ struct AutoLiveActivityModelTests {
         locationService: LocationService,
         keeper: StubLocationKeeper,
         catalog: StationCatalog = Places.catalog,
-        silentStart: SilentStart? = nil
+        silentStart: SilentStart? = nil,
+        wakeTriggers: (any WakeTriggerWatcher)? = nil
     ) -> AutoLiveActivityModel {
         let clock = clock
         let now: @Sendable () -> Date = { clock.now }
@@ -157,7 +166,8 @@ struct AutoLiveActivityModelTests {
                 locationKeeper: keeper,
                 liveActivityChanges: removals,
                 wakeLog: wakeLog,
-                silentStart: silentStart
+                silentStart: silentStart,
+                wakeTriggers: wakeTriggers
             ),
             configuration: .init(store: AutoLiveActivityStore(storage: storage), now: now, sleep: sleep)
         )

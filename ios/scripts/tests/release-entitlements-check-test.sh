@@ -2,7 +2,8 @@
 # The check of the silent start in a Release build: it fails when the app loses the push capability, when the app or
 # its widget loses the app group, or when the archive has no silent start; a fake xcodebuild gives the settings.
 # It also fails when a store archive has the Wake log or its test of the start, or a walk archive has none, or names
-# no commit.
+# no commit, and when a store archive asks iOS for the coarse moves or the visits of a walk build (by the selectors
+# that the binary calls).
 # It finds a type by its whole name in the Swift types of the binary, so the app binaries here are compiled Swift.
 set -eu
 tests=$(cd "$(dirname "$0")" && pwd)
@@ -75,6 +76,19 @@ struct StartTestRow {}'
 binary wake-log-no-test 'final class PushRegistrationAppDelegate {}
 struct WakeLogScreen {}'
 printf 'binary PushRegistrationAppDelegate code' > "$state/swift/text.bin"
+binary wake-triggers 'import CoreLocation
+final class PushRegistrationAppDelegate {}
+struct WakeLogScreen {}
+struct StartTestRow {}
+let manager = CLLocationManager()
+manager.startMonitoringSignificantLocationChanges()
+manager.startMonitoringVisits()'
+binary store-stops-triggers 'import CoreLocation
+final class PushRegistrationAppDelegate {}
+let manager = CLLocationManager()
+manager.stopMonitoringSignificantLocationChanges()
+manager.stopMonitoringVisits()
+print("startMonitoringVisits")'
 
 # archive <app group of the widget> <app binary> [<commit>]: an archive as make release-archive-check makes it, with
 # the commit that the build wrote in its Info.plist.
@@ -136,6 +150,13 @@ expect "a walk archive whose commit is no hash fails" "$(run FAKE_CONDITIONS="SI
 archive group.io.github.valfur03.trome silent-start
 expect "a walk archive with no Wake log fails" "$(run FAKE_CONDITIONS="SILENT_START WAKE_LOG")" fails
 expect "the store archive says it has no Wake log" "$(run >/dev/null; grep -c 'with no Wake log' "$state/out")" 1
+archive group.io.github.valfur03.trome wake-triggers 1e2e704
+expect "a store archive that asks for the triggers of a walk build fails" "$(run)" fails
+expect "the failure names both triggers" \
+    "$(grep -c 'startMonitoringSignificantLocationChanges, startMonitoringVisits' "$state/out")" 1
+expect "a walk archive that asks for the triggers passes" "$(run FAKE_CONDITIONS="SILENT_START WAKE_LOG")" passes
+archive group.io.github.valfur03.trome store-stops-triggers
+expect "a store archive that only stops the triggers, and holds a name as text, passes" "$(run)" passes
 rm -rf "$state/TROME.xcarchive"
 expect "a missing archive fails" "$(run)" fails
 
