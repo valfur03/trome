@@ -6,6 +6,7 @@ import Testing
 /// stayed and why it went (PRIM dropped its entry, PRIM dropped its flag, or the 60 s limit), so that a walk checks
 /// the limit. The answers are built by hand from the values of the recording at Joinville-le-Pont
 /// (`StandingRERTrainTests`), at the real times of its calls.
+@Suite(.bounded)
 @MainActor
 struct PRIMWalkRecordHeldTrainTests {
     private static let title = "PRIM, kept at the platform past its time, then went: Joinville-le-Pont"

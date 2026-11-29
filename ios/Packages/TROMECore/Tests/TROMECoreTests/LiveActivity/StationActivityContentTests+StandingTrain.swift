@@ -7,6 +7,7 @@ import Testing
 /// The answers are built by hand, as the app reads them, from the values that a recording of the RER A answers at
 /// Joinville-le-Pont gave on 2026-11-02 at the evening rush (times in UTC): the times of the calls, and the
 /// expected, arrival and aimed times, platforms, journeys and flags of the trains. They are not copies of an answer.
+@Suite(.bounded)
 struct StandingRERTrainTests {
     private static let stopArea = "STIF:StopArea:SP:43135:"
 
