@@ -158,12 +158,8 @@ Why: on 2026-11-01, a rebase changed what the guide steps of a task described, n
 When the E2E tests fail, `make merge` prints the folder where the run kept its log, its `.xcresult` and the Simulator log (in `~/Library/Logs/TROME/e2e-failures/`).
 Put that path in the comment or the bug task: the folder outlives the worktree and the next run, so the next agent can read the evidence.
 
-**A test that fails, then passes on its retry.** `make merge` runs `make e2e E2E_RETRY=1`: the runner of Xcode runs a failed test once more.
-A test that fails twice is red: the task goes back as above.
-A test that passes only on its retry lets the task land, and `make merge` names it: `make merge: flaky E2E tests (each failed, then passed on its retry): ...`, with its evidence folder in the log of the run.
-The manager then creates its `flaky` bug task, or adds the run to the open one ("Flaky tests" in `CLAUDE.md`); no script writes to the backlog.
-The retry also covers a sleep of the Mac during the tests (the test that the sleep broke runs again after the wake), so a merge is no longer run again by hand for it.
-Why: on 2026-09-30, a task that had passed QA went back to its Software Engineer for a night only because the Mac slept for 96 seconds during the full suite (TASK-140, TASK-154); `caffeinate` cannot stop the sleep of a closed lid on battery.
+**A test that passes only on its retry** lets the task land, and `make merge` names it (the rule: "A test that passes only on its retry" in `.claude/rules/tests.md`).
+The retry also covers a sleep of the Mac during the tests, so a merge is not run again by hand for it: `caffeinate` cannot stop the sleep of a closed lid on battery (TASK-140).
 
 When `make merge` refuses because the folder of `main` has changes that are not committed on the files of the task, the task does not go back to its Software Engineer: the branch is fine, and QA passed it.
 That folder is the prompter's folder, and the changes are the prompter's.
@@ -171,4 +167,3 @@ The manager tells the prompter the folder and the files that `make merge` names,
 The task stays as it is.
 The manager runs `make merge` again when the prompter says that the folder is clear.
 The same holds when the fast-forward fails because such changes appeared during the run.
-No agent commits, stashes or discards the changes of the prompter's main folder without the prompter.

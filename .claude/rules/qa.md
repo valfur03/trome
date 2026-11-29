@@ -30,4 +30,3 @@ So French is the main language of QA.
 - The system popups (for example "Autoriser une fois") come from iOS in the language of the Simulator.
   Only their explanation text comes from the app.
 - `make e2e`, `make docs-screenshots` and `make store-screenshots` put the Simulator back in English by themselves.
-- **Screenshots.** Look at each screenshot once, write what it shows in your QA notes, and do not read the same picture again unless the screen changed: each picture that you read stays in the context of every later call.

@@ -26,7 +26,7 @@ For each thing that could go wrong, ask: what could a rider lose, and what is th
   Any rule or value that you can write as "this input gives this output": what the Live Activity must show, the start, switch and end rules, the snooze, the PRIM answers (recorded fixtures, in `contracts/prim/`).
 - **Code review.** The structure, the wiring, the access control, and the level of each new check.
   A new E2E test or step with no seam, an assert on the app's own echo of its state, a setup through the UI that is not the seam, or a fake of the app's code or of iOS at the seam under test is a medium finding.
-- **Render check of the Live Activity** (proposed by decision-9, not built yet).
+- **Render check of the Live Activity** (`make live-activity-render`, `.claude/rules/render-check.md`).
   How the app's views draw a given ContentState at the extreme cases: the 160 pt limit, cut or wrapped text.
 - **E2E test** (the shared Simulator, the factory's bottleneck).
   Only for a seam where the app's code meets iOS and a fake would lie: ActivityKit starts, switches and ends a real Live Activity; the widget process draws the app's ContentState; iOS runs the intents of the Live Activity buttons; iOS shows no notification of the app; the position from iOS reaches the rules; the permission popups come in order.
@@ -72,12 +72,8 @@ A task that adds an E2E test class adds its line, and a task that makes a test r
 - **A reviewer** runs no E2E test, unless it changes app code.
   For example, a review with no change, or a change to the docs (Markdown files included), the unit tests or the backlog files only, runs none.
   A reviewer who changes app code runs only the E2E test classes of the flows that its change touches.
-- **The manager** runs `make merge` after QA passed the task (see `.claude/rules/merge.md`).
-  After the rebase onto `main`, on the commit that it fast-forwards `main` to, it runs `make e2e` for the core classes and the classes of the changed paths, and retries a failed test once.
-  Then it starts the app as the store ships it (`make release-run-check`, about 40 s of the lock), on the same commit.
-  A task that changes only docs (Markdown and MDX files, `LICENSE`, `.claude/`), unit tests, the notes of `ios/changes/`, `server/`, `contracts/`, `video/` or `.github/` (no app code) skips both: `main` was green, and the task adds no app code.
-  `make merge` sees this by itself.
-  The manager also runs `make full-run` each day on the head of `main`, and before a release on the commit to release.
+- **The manager** runs `make merge` after QA passed the task, which runs the core checks and the classes of the changed paths, none for a task with no app code (`.claude/rules/merge.md`).
+  It also runs `make full-run` each day on the head of `main`, and before a release on the commit to release.
 - **QA** runs no automated tests.
   It explores the app like a real user.
 
