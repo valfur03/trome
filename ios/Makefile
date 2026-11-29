@@ -121,7 +121,7 @@ EXPORT_STRINGS := $(XCODEBUILD) $(NO_KEY) -scheme $(APP_SCHEME) CODE_SIGNING_ALL
 STRING_CATALOGS = $(wildcard App/*.xcstrings Widget/*.xcstrings)
 REMOVE_OLD_PROJECT := if [ -e $(OLD_PROJECT) ]; then rm -rf $(OLD_PROJECT) && echo "Removed the old Xcode project ios/$(OLD_PROJECT): open ios/$(PROJECT) instead"; fi
 
-.PHONY: help setup generate project git-hooks git-hooks-off lint-fix strings-sync release-notes release-server-check release-server-timing release-tokens-check phone-set-record release-archive-check check run switch-language fake-trains e2e stations simulator simulator-shutdown simulator-times simulator-delete simulator-delete-old simulator-wallpaper simulator-wallpaper-set clean clean-shared-cache docs-screenshots store-screenshots store-screenshots-compose film-captures live-activity-render release-run-check merge e2e-proof e2e-build release-run-build live-activity-render-build lane full-run
+.PHONY: help setup generate project git-hooks git-hooks-off lint-fix strings-sync release-notes release-server-check release-server-timing release-tokens-check phone-set-record release-archive-check check run switch-language fake-trains e2e stations simulator simulator-shutdown simulator-times simulator-delete simulator-delete-old simulator-wallpaper simulator-wallpaper-set clean clean-shared-cache docs-screenshots store-screenshots store-screenshots-compose pictures-test film-captures live-activity-render release-run-check merge e2e-proof e2e-build release-run-build live-activity-render-build lane full-run
 
 help::
 	@echo "make setup               Install the tools and create the Xcode project"
@@ -173,6 +173,7 @@ help::
 	@echo "make docs-screenshots    Take the app screenshots of the docs on the shared Simulator (takes the Simulator lock); a failed run keeps its evidence, as make e2e does"
 	@echo "make store-screenshots   Make the store pictures, in English and French, from captures of the shared Simulator (takes the Simulator lock), in ios/.build/store-screenshots/"
 	@echo "make store-screenshots-compose  Make the store pictures again from the last captures, with no Simulator"
+	@echo "make pictures-test       Tests of the picture tools, with no Simulator (make check does not run them)"
 	@echo "make film-captures       Take the captures of the film (the Live Activity on the lock screen at each of its stations), in English and French, on the shared Simulator (takes the Simulator lock), in ios/.build/film-captures/captures/"
 	@echo "make live-activity-render  Draw the Live Activity views for every station and page, in French, and list the too tall ones, the cut texts and the breaches of the cut rules (takes the Simulator lock; not in the gate)"
 	@echo "make live-activity-render ENGLISH=1  Same, in French, then in English"
@@ -363,6 +364,9 @@ store-screenshots-compose:
 	@mkdir -p $(LOGS)
 	@$(BUILD_GATE) $(QUIET) $(LOGS)/store-screenshots-composer-build.log '' swiftc -O $(STORE_COMPOSER_SOURCES) -o $(STORE_COMPOSER)
 	@./scripts/store-screenshots.sh compose $(STORE_COMPOSER)
+
+pictures-test:
+	@$(MAKE) --no-print-directory test-scripts SCRIPT_TESTS="$(PICTURE_TESTS)"
 
 live-activity-render: project
 	$(call UNLESS_BUILT,$(RENDER_BUILD))
