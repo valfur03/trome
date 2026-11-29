@@ -1,9 +1,9 @@
 // Seam: the phone reaches a station while the app is in the background, as in a rider's pocket, and iOS reports
 // the area of the station: the app decides the arrival from the background, and iOS shows no notification of the
 // app. The rider then opens the app at the station, and sees the real Live Activity of that station.
-// The app runs as on a rider's phone: the location "Always", its second process since the grant, and the
-// background long enough for iOS to stop its position stream (about 10 s), so no position reaches it before the
-// report. No launch argument keeps it awake or following the position.
+// The app runs as on a rider's phone: the location "Always", its second process since the grant, and in the
+// background until its position stream stops (the app signals it in debug builds), so no position reaches it before
+// the report. No launch argument keeps it awake or following the position.
 // The Simulator cannot watch areas (in the iOS 27 Simulator, `isMonitoringAvailable` is false), so the test posts
 // the report in place of iOS (`UITestRegionWake`, debug builds only): the app runs its own handler of a report,
 // from the background, with the last position of iOS, once that position is inside the area (the Simulator takes
@@ -23,12 +23,8 @@ final class BackgroundArrivalTests: E2ETestCase {
     /// 445 m west of Jules Joffrin, its nearest station: the app on screen plans the area of Jules Joffrin, and
     /// starts nothing.
     private static let nearJulesJoffrin = CLLocation(latitude: 48.893853, longitude: 2.338914)
-    /// iOS stops the stream about 10 s after the app leaves the screen; the rest is a margin for a busy Mac.
-    private static let longerThanIOSKeepsTheStreamOffScreen: TimeInterval = 20
     private static let enteredSignalPrefix = "TROME.UITests.region.entered."
     private static let handledSignal = "TROME.UITests.region.handled"
-    @MainActor private static var reportIsHandled = false
-    @MainActor private static var listensToTheApp = false
 
     @MainActor
     func testAnArrivalInTheBackgroundShowsNoNotificationAndOpeningTheAppThereShowsTheLiveActivity() {
@@ -41,10 +37,10 @@ final class BackgroundArrivalTests: E2ETestCase {
         moveThePhone(to: Self.nearJulesJoffrin)
         openAnEmptyWakeLog(in: app, expectingNo: noStartLine(at: "Jules Joffrin", in: app))
 
+        let streamStopped = positionStreamStopped()
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: UITestTimeout.element))
-        let inThePocket = XCTestExpectation(description: "the phone stays in the pocket")
-        _ = XCTWaiter.wait(for: [inThePocket], timeout: Self.longerThanIOSKeepsTheStreamOffScreen)
+        wait(for: [streamStopped], timeout: UITestTimeout.element)
         moveThePhone(to: Self.julesJoffrin)
         reportTheArrival(inArea: Self.julesJoffrinArrivalArea)
 
@@ -68,8 +64,7 @@ final class BackgroundArrivalTests: E2ETestCase {
     /// handler of the app returns.
     @MainActor
     private func reportTheArrival(inArea regionId: String) {
-        listenToTheApp()
-        Self.reportIsHandled = false
+        let handled = XCTDarwinNotificationExpectation(notificationName: Self.handledSignal)
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
             CFNotificationName((Self.enteredSignalPrefix + regionId) as CFString),
@@ -77,26 +72,10 @@ final class BackgroundArrivalTests: E2ETestCase {
             nil,
             true
         )
-        let deadline = Date().addingTimeInterval(UITestTimeout.element)
-        while !Self.reportIsHandled, Date() < deadline {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
-        }
-        XCTAssertTrue(Self.reportIsHandled, "The app did not handle the report: it does not watch \(regionId)")
-    }
-
-    @MainActor
-    private func listenToTheApp() {
-        guard !Self.listensToTheApp else { return }
-        Self.listensToTheApp = true
-        CFNotificationCenterAddObserver(
-            CFNotificationCenterGetDarwinNotifyCenter(),
-            nil,
-            { _, _, _, _, _ in
-                Task { @MainActor in BackgroundArrivalTests.reportIsHandled = true }
-            },
-            Self.handledSignal as CFString,
-            nil,
-            .deliverImmediately
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [handled], timeout: UITestTimeout.element),
+            .completed,
+            "The app did not handle the report: it does not watch \(regionId)"
         )
     }
 

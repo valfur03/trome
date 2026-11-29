@@ -84,40 +84,38 @@ class E2ETestCase: XCTestCase {
         let screen = app.scrollViews.firstMatch
         var mayResetLocation = resettingRefusedLocation
         var answers: [String] = []
-        let deadline = Date().addingTimeInterval(UITestTimeout.element)
-        while Date() < deadline {
-            answers += answerPermissionPrompt(with: answersToGive)
+        // Each look answers the popups that show, then takes one step toward the settled screen.
+        let settled = waitUntil {
+            answers += self.answerPermissionPrompt(with: answersToGive)
             guard app.state == .runningForeground, screen.exists else {
                 if app.state != .runningForeground {
                     app.activate()
                 }
-                _ = screen.waitForExistence(timeout: 1)
-                continue
+                return false
             }
             guard location.exists, notifications.exists else {
                 screen.swipeUp()
-                continue
+                return false
             }
             let askedForLocation = expectingLocationPrompt || answers.contains(Self.locationPromptAnswer)
             let locationPromptsAnswered = !askedForLocation || answers.contains(alwaysAnswer)
             if locationPromptsAnswered, locationLabels.contains(location.label),
                notifications.label == "Notifications, On" {
-                if expectingLocationPrompt {
-                    assertLocationPromptsCameFirst(in: answers, alwaysAnswer: alwaysAnswer)
-                }
-                Self.permissionsAreSettled = true
-                scrollToTop(of: app)
-                return
+                return true
             }
             if mayResetLocation, location.label == "Location, Off" {
                 mayResetLocation = false
-                resetLocationAuthorization(of: app)
+                self.resetLocationAuthorization(of: app)
                 app.launch()
-                continue
             }
-            _ = springboard.alerts.firstMatch.waitForExistence(timeout: 1)
+            return false
         }
-        XCTFail("The location and notification permissions did not settle")
+        XCTAssertTrue(settled, "The location and notification permissions did not settle: \(answers)")
+        if expectingLocationPrompt {
+            assertLocationPromptsCameFirst(in: answers, alwaysAnswer: alwaysAnswer)
+        }
+        Self.permissionsAreSettled = true
+        scrollToTop(of: app)
     }
 
     @MainActor
@@ -169,14 +167,17 @@ class E2ETestCase: XCTestCase {
 
     @MainActor
     func waitForFirst(of elements: [XCUIElement]) -> XCUIElement? {
-        let deadline = Date().addingTimeInterval(UITestTimeout.element)
-        repeat {
-            if let element = elements.first(where: \.exists) {
-                return element
-            }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
-        } while Date() < deadline
-        return nil
+        _ = waitUntil { elements.contains(where: \.exists) }
+        return elements.first(where: \.exists)
+    }
+
+    /// Waits until `holds` is true, with the waiter of XCTest, which asks about once a second; `holds` may take one
+    /// step toward it each time (a tap). For one element, use `waitFor(_:)`; for a signal of the app, an expectation.
+    @MainActor
+    func waitUntil(_ holds: @escaping @MainActor () -> Bool) -> Bool {
+        let predicate = NSPredicate { _, _ in MainActor.assumeIsolated { holds() } }
+        let holdsNow = XCTNSPredicateExpectation(predicate: predicate, object: nil)
+        return holds() || XCTWaiter().wait(for: [holdsNow], timeout: UITestTimeout.element) == .completed
     }
 
     @MainActor

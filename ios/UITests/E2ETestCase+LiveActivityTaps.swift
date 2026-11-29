@@ -40,20 +40,17 @@ extension E2ETestCase {
             .withOffset(CGVector(dx: 0, dy: pointsBelowItsTop))
     }
 
+    /// The same point on the card at two looks in a row: the card no longer moves.
     @MainActor
     private func waitUntilStillOnTheCard(_ point: XCUICoordinate) -> (still: TapTarget?, lastSeen: TapTarget?) {
-        let deadline = Date().addingTimeInterval(UITestTimeout.element)
         var previous: TapTarget?
         var lastSeen: TapTarget?
-        repeat {
-            let target = (try? liveActivity.snapshot().frame).map { TapTarget(point: point.screenPoint, card: $0) }
-            if let target, target.isOnTheCard, target == previous {
-                return (target, target)
-            }
-            previous = target
+        let isStill = waitUntil {
+            let target = (try? self.liveActivity.snapshot().frame).map { TapTarget(point: point.screenPoint, card: $0) }
+            defer { previous = target }
             lastSeen = target ?? lastSeen
-            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
-        } while Date() < deadline
-        return (nil, lastSeen)
+            return target.map { $0.isOnTheCard && $0 == previous } ?? false
+        }
+        return (isStill ? lastSeen : nil, lastSeen)
     }
 }

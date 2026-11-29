@@ -69,7 +69,7 @@ public struct AutoLiveActivityRules: Sendable {
     public static let defaultMaximumDuration: TimeInterval = 45 * 60
     static let systemMaximumDuration: TimeInterval = 8 * 60 * 60
     static let maximumAccuracyMeters = 100.0
-    static let maximumPositionAge: TimeInterval = 15
+    public static let maximumPositionAge: TimeInterval = 15
     static let maximumMonitoredPositionAge: TimeInterval = 120
 
     public enum ArrivalResponse: Equatable, Sendable {
@@ -110,13 +110,17 @@ public struct AutoLiveActivityRules: Sendable {
 
     public let maximumDuration: TimeInterval
     public let exampleDuration: TimeInterval
+    /// How old a held position may be for a resume to use it with no ask to iOS.
+    public let resumePositionTrust: TimeInterval
 
     public init(
         maximumDuration: TimeInterval = Self.defaultMaximumDuration,
-        exampleDuration: TimeInterval = Self.defaultExampleDuration
+        exampleDuration: TimeInterval = Self.defaultExampleDuration,
+        resumePositionTrust: TimeInterval = Self.maximumPositionAge
     ) {
         self.maximumDuration = maximumDuration
         self.exampleDuration = exampleDuration
+        self.resumePositionTrust = resumePositionTrust
     }
 
     static func trusts(

@@ -48,7 +48,7 @@ extension AutoLiveActivityModel {
             return await freshPosition()
         }
         let heldAt = configuration.now()
-        if ResumePositionRules.usesWithoutWaiting(held, now: heldAt) {
+        if ResumePositionRules.usesWithoutWaiting(held, now: heldAt, trust: configuration.rules.resumePositionTrust) {
             Self.logPause("resume: the held position is \(describe(held, now: heldAt)), it uses it with no wait")
             return held
         }

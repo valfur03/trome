@@ -10,10 +10,16 @@ extension E2ETestCase {
     private enum LocationEndSignal {
         static let end = "TROME.UITests.location.end"
         static let ended = "TROME.UITests.location.ended"
+        static let streamStopped = "TROME.UITests.location.streamStopped"
     }
 
-    @MainActor private static var locationEnded = false
-    @MainActor private static var listensToTheApp = false
+    /// Fulfilled when the position stream of the app gives no more positions: the app ended it, or iOS stopped it for
+    /// an app no longer in use (debug builds). Make it before the Home press, and wait for it in the pocket.
+    func positionStreamStopped() -> XCTestExpectation {
+        let stopped = XCTDarwinNotificationExpectation(notificationName: LocationEndSignal.streamStopped)
+        stopped.expectationDescription = "The position stream of the app stopped in the background"
+        return stopped
+    }
 
     @MainActor
     func endTheLocationWork(of app: XCUIApplication) {
@@ -25,8 +31,7 @@ extension E2ETestCase {
         }
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: UITestTimeout.element))
-        listenToTheApp()
-        Self.locationEnded = false
+        let ended = XCTDarwinNotificationExpectation(notificationName: LocationEndSignal.ended)
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(),
             CFNotificationName(LocationEndSignal.end as CFString),
@@ -34,30 +39,11 @@ extension E2ETestCase {
             nil,
             true
         )
-        let deadline = Date().addingTimeInterval(UITestTimeout.element)
-        while !Self.locationEnded, Date() < deadline {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
-        }
-        XCTAssertTrue(
-            Self.locationEnded,
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [ended], timeout: UITestTimeout.element),
+            .completed,
             "The app did not confirm the end of its location work, so a kill could leave a position stream "
                 + "that starts the app again"
-        )
-    }
-
-    @MainActor
-    private func listenToTheApp() {
-        guard !Self.listensToTheApp else { return }
-        Self.listensToTheApp = true
-        CFNotificationCenterAddObserver(
-            CFNotificationCenterGetDarwinNotifyCenter(),
-            nil,
-            { _, _, _, _, _ in
-                Task { @MainActor in E2ETestCase.locationEnded = true }
-            },
-            LocationEndSignal.ended as CFString,
-            nil,
-            .deliverImmediately
         )
     }
 }

@@ -152,7 +152,8 @@ struct TROMEApp: App {
                 store: AutoLiveActivityStore(storage: UserDefaults.standard),
                 rules: AutoLiveActivityRules(
                     maximumDuration: liveActivityMaximumDuration(),
-                    exampleDuration: exampleDuration()
+                    exampleDuration: exampleDuration(),
+                    resumePositionTrust: resumePositionTrust()
                 )
             )
         )
@@ -261,6 +262,16 @@ struct TROMEApp: App {
         }
         #endif
         return AutoLiveActivityRules.defaultMaximumDuration
+    }
+
+    /// `-resumePositionTrust 0` lets an E2E test resume with no wait for the held position to get old.
+    private static func resumePositionTrust() -> TimeInterval {
+        #if DEBUG
+        if UserDefaults.standard.object(forKey: "resumePositionTrust") != nil {
+            return UserDefaults.standard.double(forKey: "resumePositionTrust")
+        }
+        #endif
+        return AutoLiveActivityRules.maximumPositionAge
     }
 
     private static func exampleDuration() -> TimeInterval {

@@ -20,6 +20,11 @@ struct ResumePositionRulesTests {
         #expect(!ResumePositionRules.usesWithoutWaiting(fix(age: age), now: now))
     }
 
+    /// The E2E test of a resume after standing still sets the trust to 0 (`-resumePositionTrust`), with no wait.
+    @Test func asksIOSForAnyHeldPositionOlderThanAShorterTrust() {
+        #expect(!ResumePositionRules.usesWithoutWaiting(fix(age: 1), now: now, trust: 0))
+    }
+
     @Test func asksIOSWhenTheHeldPositionIsImprecise() {
         #expect(!ResumePositionRules.usesWithoutWaiting(fix(age: 0, accuracy: 300), now: now))
     }
