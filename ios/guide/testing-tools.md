@@ -260,6 +260,7 @@ With the switch on, each launch holds the session again at once, as iOS asks of 
 
 A launch that names no trigger ("iOS ran the app", not "iOS ran the app for a region" or "for a visit") with "(held session on)", after a swipe and with no coarse move line, is the one that the session may have brought back.
 The regions, the coarse moves and the visits stay on with the switch, so read their lines as above.
+With the switch on, "nothing keeps the app awake" in an "iOS holds" line speaks only of the position updates: the session itself can keep the app running.
 With the switch off, nothing changes: no session, no indicator, and the same lines.
 
 ### Record a walk with a TestFlight build

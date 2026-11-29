@@ -22,12 +22,18 @@ struct HeldSessionRow: View {
         .accessibilityIdentifier("heldSession")
     }
 
-    /// "On 29 Nov 18:42 · Off 29 Nov 18:50", the last of each.
+    /// "On 18:42 · Off 18:50", the last of each, with its day when it is not today, on one line.
     private var times: String? {
         let times = [("On", arm.lastOn), ("Off", arm.lastOff)].compactMap { name, date in
-            date.map { "\(name) \($0.formatted(.dateTime.day().month(.abbreviated).hour().minute()))" }
+            date.map { "\(name) \(Self.time($0))" }
         }
         return times.isEmpty ? nil : times.joined(separator: " · ")
+    }
+
+    private static func time(_ date: Date) -> String {
+        Calendar.current.isDateInToday(date)
+            ? date.formatted(date: .omitted, time: .shortened)
+            : date.formatted(.dateTime.day().month(.abbreviated).hour().minute())
     }
 }
 #endif
