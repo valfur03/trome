@@ -50,7 +50,7 @@ The paths of this file and of `.claude/rules/` are from the root.
 
 ## Write in the repo
 
-- **Keep the docs true.** A task that makes a docs text false (a step, a `make` command, a setting, a screen) changes that text in the same task, and does not make the pictures again; `.claude/rules/writing.md` says which file to edit.
+- **Keep the docs true.** A task that makes a docs text false (a step, a `make` command, a setting, a screen) changes that text in the same task; `.claude/rules/writing.md` says which file to edit.
 - **One sentence per line** in a Markdown or MDX file, since git merges by line: break a sentence longer than 400 characters after a comma, a colon or a semicolon, and never reflow a paragraph (`make prose-check`).
 - **Public text.** The repo is public, so a file has no backlog id, no word of the team's way of working (the prompter, the factory, the manager, agents), no personal data, no local path and not the old name of the app: write the rule and its reason instead (`make public-text-check`).
   `CLAUDE.md` and `.claude/` may cite the backlog, but never personal data or a local path.
