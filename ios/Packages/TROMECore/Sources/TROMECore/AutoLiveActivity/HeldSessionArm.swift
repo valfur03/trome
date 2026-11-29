@@ -64,6 +64,10 @@ public final class HeldSessionArm {
             state.lastOff = now()
             state.lastSwipe = nil
             save()
+            // The install before may have left its session held: joining it and letting it go ends it, so that no
+            // indicator stays from it.
+            session.hold()
+            session.release()
             wakeLog?.record(.system, "Held session off: the app was installed or updated")
             return
         }

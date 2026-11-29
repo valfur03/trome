@@ -246,7 +246,7 @@ A build with no Wake log asks for neither, and stops them when a build for a wal
 A build with the Wake log has one more way to try, behind the switch **Held session** under **Test the start**: the app holds a location session (`CLBackgroundActivitySession`) and asks for no position.
 It is Core Location's lightest way to keep an app in use in the background, and Apple's engineers name it to bring an app back after it was ended; whether iOS brings back an app swiped from the App Switcher with it is what the switch tests.
 Turn it on, and the session starts at once; turn it off, and it ends at once.
-The switch is off at the first launch, and off again after each install or update, with the line "Held session off: the app was installed or updated".
+The switch is off at the first launch, and off again after each install or update, with the line "Held session off: the app was installed or updated"; that launch also ends a session that the build before left held.
 Under the switch, the times when it was last turned on and off.
 While the session is held and the app is in the background, iOS shows its location indicator in the status bar; it goes when you turn the switch off.
 Turn the switch off before you install an update: a developer reports an indicator that stays until a restart of the phone after an update with a session held.

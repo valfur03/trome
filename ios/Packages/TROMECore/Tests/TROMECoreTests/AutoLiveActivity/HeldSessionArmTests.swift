@@ -140,7 +140,8 @@ struct HeldSessionArmTests {
         #expect(lines(log) == [launchLine])
     }
 
-    @Test func isOffAgainAfterAnUpdateAndHoldsNothing() {
+    /// The update ends the session that the install before may have left held, and holds none after.
+    @Test func isOffAgainAfterAnUpdateAndEndsTheSessionLeftHeld() {
         let (arm, _) = launch(install: "install-1")
         arm.turn(on: true)
         clock.advance(by: 60)
@@ -152,7 +153,7 @@ struct HeldSessionArmTests {
 
         #expect(!updated.isOn)
         #expect(updated.lastOff == clock.now.addingTimeInterval(-5))
-        #expect(session.calls.isEmpty)
+        #expect(session.calls == [.hold, .release])
         #expect(lines(log).prefix(3) == [
             "iOS ran the app: no screen of the app came to the front in its first 5 s",
             "Held session off: the app was installed or updated",
