@@ -47,11 +47,14 @@ export default defineConfig(
       "no-restricted-syntax": [
         "error",
         {
-          selector: "CallExpression[callee.name=/^(it|test|describe)$/][arguments.length=3][arguments.2.type!=/Function/]",
+          // it(...), it.skip(...), it.each(...)(...) and it.skipIf(...)(...) take the limit as a third argument; a hook as a second one.
+          selector:
+            "CallExpression:matches([callee.name=/^(it|test|describe)$/], [callee.object.name=/^(it|test|describe)$/], [callee.callee.object.name=/^(it|test|describe)$/])[arguments.length=3][arguments.2.type!=/Function/], CallExpression[callee.name=/^(beforeAll|beforeEach|afterAll|afterEach)$/][arguments.length=2]",
           message: "A test has no time limit of its own: the hang guard of vitest.config.ts covers every test, as a busy Mac slows them all.",
         },
         {
-          selector: "CallExpression[callee.name=/^(it|test|describe)$/] > ObjectExpression > Property[key.name='timeout']",
+          selector:
+            "CallExpression:matches([callee.name=/^(it|test|describe)$/], [callee.object.name=/^(it|test|describe)$/], [callee.callee.object.name=/^(it|test|describe)$/]) > ObjectExpression > Property[key.name='timeout']",
           message: "A test has no time limit of its own: the hang guard of vitest.config.ts covers every test, as a busy Mac slows them all.",
         },
       ],
