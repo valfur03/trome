@@ -48,6 +48,8 @@ public final class WakeLog {
     @ObservationIgnored var process: WakeProcess?
     /// The trigger of the first event of a fresh launch: the launch line names it.
     @ObservationIgnored var launchTrigger: WakeTrigger?
+    /// What the lines of how this launch began add in brackets: "held session on" (`HeldSessionArm`).
+    @ObservationIgnored var launchMark: String?
 
     public init(storage: any KeyValueStore, now: @escaping @Sendable () -> Date = { Date() }) {
         self.storage = storage

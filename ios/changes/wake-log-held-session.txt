@@ -1,0 +1,2 @@
+kind: builder
+en: The Wake log has a switch, Held session, that holds a location session with no position asked, to learn whether iOS brings back an app swiped from the App Switcher; it is off by default and after each install or update, each launch with it on says so, and a store build never has it.

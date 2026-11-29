@@ -9,8 +9,9 @@ It reads what Xcode signs a Release build with (the entitlements file of each ta
 needs no team and no Apple account.
 With an archive (make release-archive-check), it also checks the archive: the group that the app and its widget read
 in their Info.plist, and the push code compiled into the app, found by the whole name of its Swift type.
-It also proves that the store build has no Wake log, the record of each wake for a walk, and no test of the start, its
-row that asks the server for a start: an archive has them only when its Release settings compile them
+It also proves that the store build has no Wake log, the record of each wake for a walk, no test of the start, its
+row that asks the server for a start, and no switch that holds a location session, nor the code that holds it:
+an archive has them only when its Release settings compile them
 (TROME_WAKE_LOG_BUILD_<n> = YES for the build number n, a TestFlight build for a walk), and then it must have them,
 with the commit that the build wrote in its Info.plist, so that the record of the walk
 names the commit that was walked.
@@ -41,12 +42,19 @@ SILENT_START_TYPE = "PushRegistrationAppDelegate"
 WAKE_LOG_TYPE = "WakeLogScreen"
 # The row of the Wake log that asks the server for a test start (inside #if WAKE_LOG too): the store build never has it.
 TEST_START_TYPE = "StartTestRow"
+# The test switch of the Wake log that holds a location session, and the type that holds it (ios/App/, inside
+# #if WAKE_LOG too): the store build never has them.
+HELD_SESSION_ROW_TYPE = "HeldSessionRow"
+HELD_SESSION_TYPE = "CoreLocationHeldSession"
+# What only a walk build has, by the name that a failure gives it.
+WALK_BUILD_TYPES = (("the Wake log", WAKE_LOG_TYPE), ("the test of the start", TEST_START_TYPE),
+                    ("the switch of the held session", HELD_SESSION_ROW_TYPE), ("the held session", HELD_SESSION_TYPE))
 # The calls that only a walk build makes (ios/App/AutoLiveActivity/CoreLocationWakeTriggers.swift, inside #if WAKE_LOG):
 # a call to a method of Core Location puts its selector in the method names of the binary.
 WAKE_TRIGGER_SELECTORS = ("startMonitoringSignificantLocationChanges", "startMonitoringVisits")
 # The types that the archive check looks for: release-archive-gate.py builds the archive in make check when a change
 # touches a Swift file that names one of them, or one of the selectors.
-ARCHIVE_TYPES = (SILENT_START_TYPE, WAKE_LOG_TYPE, TEST_START_TYPE)
+ARCHIVE_TYPES = (SILENT_START_TYPE,) + tuple(type_name for _, type_name in WALK_BUILD_TYPES)
 ARCHIVE_NAMES = ARCHIVE_TYPES + WAKE_TRIGGER_SELECTORS
 WAKE_LOG_CONDITION = "WAKE_LOG"
 WAKE_LOG_SETTING = "TROME_WAKE_LOG_BUILD_<n>"
@@ -227,7 +235,7 @@ def problems_of_the_archive(archive, group, has_wake_log):
     if SILENT_START_TYPE not in types:
         problems.append(f"in the archive, {APP} has no silent start (no type {SILENT_START_TYPE}): "
                         "the Release build must compile SILENT_START")
-    for name, type_name in (("the Wake log", WAKE_LOG_TYPE), ("the test of the start", TEST_START_TYPE)):
+    for name, type_name in WALK_BUILD_TYPES:
         if type_name in types and not has_wake_log:
             problems.append(f"in the archive, {APP} has {name} ({type_name}) while its Release settings "
                             f"do not compile it ({WAKE_LOG_SETTING}): the store build must never have it")

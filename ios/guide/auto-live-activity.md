@@ -213,6 +213,7 @@ While a Live Activity shows, the app must go on getting the position, to switch 
   While it follows the position, it also picks them again each 100 meters.
   With a fake position, the app watches no region.
   The Simulator cannot watch regions, so check this wake on an iPhone.
+  A build with the Wake log can also ask iOS for coarse moves and visits, and hold a location session behind a switch, to learn which one brings back an app swiped from the App Switcher ([Which trigger brought the app back](testing-tools.md#which-trigger-brought-the-app-back), [Hold a location session](testing-tools.md#hold-a-location-session)).
 
 **The limit.**
 The app gets new times in the background only while it runs.

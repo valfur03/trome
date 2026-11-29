@@ -51,7 +51,7 @@ extension WakeLog {
 
     private func write(_ lines: [String]) {
         for line in lines {
-            record(.launch, line)
+            record(.launch, launchMark.map { "\(line) (\($0))" } ?? line)
         }
         if !launchStart.isPending {
             storage.set(nil, forKey: Self.launchStartPendingKey)

@@ -174,8 +174,8 @@ the app keeps a fake position across launches, and with it the app watches no ar
 
 | Icon | A line for |
 |---|---|
-| Power | Each launch of the app, then the settings of the phone at that launch; each time the app comes on screen or leaves it |
-| Location | Each event that iOS sends for an area: entered, left, or a problem that iOS reports, with where the phone was for a station area, whether iOS launched the app for it, and the background time left; one line for the first state of the areas that iOS did not watch yet, but its own line for each station that the phone is inside; each coarse move and visit, and at each launch the triggers that are on ([Which trigger brought the app back](#which-trigger-brought-the-app-back)) |
+| Power | Each launch of the app, then the settings of the phone at that launch; each time the app comes on screen or leaves it; with the [held session](#hold-a-location-session) on, each end of the app that iOS announces |
+| Location | Each event that iOS sends for an area: entered, left, or a problem that iOS reports, with where the phone was for a station area, whether iOS launched the app for it, and the background time left; one line for the first state of the areas that iOS did not watch yet, but its own line for each station that the phone is inside; each coarse move and visit, and at each launch the triggers that are on ([Which trigger brought the app back](#which-trigger-brought-the-app-back)); each turn of the switch **Held session**, and each launch with it on ([Hold a location session](#hold-a-location-session)) |
 | Map | Each time the app chooses again the stations that iOS watches |
 | Branch | Each arrival that the app decides, with its reason: arrived in the background, asks iOS to show the Live Activity, switched, or why not (a reason only once while it stays the same); each start by hand from Testing tools; each tap on **Test the start**, with the station and its distance; each end of the Live Activity, with who ended it: its distance or time limit, the rider, or iOS |
 | Bell | Only in a log kept from an earlier build: each arrival notification that it handed to iOS |
@@ -241,6 +241,27 @@ So a launch that names no trigger, with no area or visit line, was for a coarse 
 To try one trigger alone, set the other one to `false` in `wakeTriggersOfThisBuild()` of [`TROMEApp.swift`](../App/TROMEApp.swift): the next launch stops it, and its line says "off in the code".
 A build with no Wake log asks for neither, and stops them when a build for a walk left them on.
 
+#### Hold a location session
+
+A build with the Wake log has one more way to try, behind the switch **Held session** under **Test the start**: the app holds a location session (`CLBackgroundActivitySession`) and asks for no position.
+It is Core Location's lightest way to keep an app in use in the background, and Apple's engineers name it to bring an app back after it was ended; whether iOS brings back an app swiped from the App Switcher with it is what the switch tests.
+Turn it on, and the session starts at once; turn it off, and it ends at once.
+The switch is off at the first launch, and off again after each install or update, with the line "Held session off: the app was installed or updated".
+Under the switch, the times when it was last turned on and off.
+While the session is held and the app is in the background, iOS shows its location indicator in the status bar; it goes when you turn the switch off.
+Turn the switch off before you install an update: a developer reports an indicator that stays until a restart of the phone after an update with a session held.
+The session asks for no position, so it should cost little battery, but it keeps the app alive in the background: leave it on only for a test, and read its cost from the battery of a day with it on.
+
+With the switch on, each launch holds the session again at once, as iOS asks of an app that it launched in the background, and the Wake log says so:
+
+- "Held session on for 12 min: held again at launch", then "swiped away 42 s before" when iOS said that it ended the app, or "no swipe seen before".
+  iOS says it only when it ends an app that runs in the background, with the line "App swiped away: iOS ends it (held session on)"; a suspended app hears nothing.
+- The line that says how the launch began ends with "(held session on)", for example "iOS ran the app: no screen of the app came to the front in its first 5 s (held session on)".
+
+A launch that names no trigger ("iOS ran the app", not "iOS ran the app for a region" or "for a visit") with "(held session on)", after a swipe and with no coarse move line, is the one that the session may have brought back.
+The regions, the coarse moves and the visits stay on with the switch, so read their lines as above.
+With the switch off, nothing changes: no session, no indicator, and the same lines.
+
 ### Record a walk with a TestFlight build
 
 A Release build archived with `TROME_WAKE_LOG_BUILD_<n> = YES` in `ios/Config/Local.xcconfig` has the Wake log, where `<n>` is its build number (`CURRENT_PROJECT_VERSION` in `ios/Config/Base.xcconfig`), for example `TROME_WAKE_LOG_BUILD_6 = YES` for build 6.
@@ -249,4 +270,5 @@ At its top, **Test the start** (**Tester le démarrage** in French) asks the ser
 It records the same lines as a debug build, on the phone only: the app sends none of them anywhere, and only **Share** gives them to someone.
 Use it for a TestFlight build that you walk with, and never submit that build for the App Store.
 The next build number turns the Wake log off by itself, so a line left in the file never reaches a store build; remove it after the walk.
+Turn **Held session** off before you install another build over it ([Hold a location session](#hold-a-location-session)).
 `make release-archive-check` fails when the archive has the Wake log while its Release settings do not compile it, or when a build for a walk names no commit (archived from a folder with no git history), and says "a TestFlight build for a walk, never for the store" when they do.
