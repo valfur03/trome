@@ -38,7 +38,7 @@ The times are rough estimates of your own work, not Apple's figures.
 | [5. Test with TestFlight: your iPhone first, then a small group](#5-test-with-testflight-your-iphone-first-then-a-small-group) | 30 minutes, then days of use | the beta review of the first external build |
 | [6. Fill in the store page](#6-fill-in-the-store-page) | 1 to 2 hours | nothing |
 | [7. Give App Review the notes, the recording and your contact](#7-give-app-review-the-notes-the-recording-and-your-contact) | 20 minutes, plus filming | nothing |
-| [8. Submit, read the status, and release](#8-submit-read-the-status-and-release) | 15 minutes | the review (Apple, 12 October 2026: at least 50% of submissions in less than 24 hours, 90% in less than 48 hours), then up to 24 hours before the app shows |
+| [8. Submit, read the status, and release](#8-submit-read-the-status-and-release) | 15 minutes | the review (Apple, 29 November 2026: at least 50% of submissions in less than 24 hours, 90% in less than 48 hours), then up to 24 hours before the app shows |
 | [9. Watch the first days](#9-watch-the-first-days) | 10 minutes a day | nothing |
 
 ## The choices that you cannot undo
@@ -722,10 +722,11 @@ So before the day, read the server's totals of the TestFlight weeks, and check t
    The status becomes **Waiting for Review**, then **In Review**.
 
 5. Wait for Apple's email.
-   Apple's [App Review page](https://developer.apple.com/distribute/app-review/), read on 12 October 2026, says that at least 50% of submissions are reviewed in less than 24 hours, and 90% in less than 48 hours.
+   Apple's [App Review page](https://developer.apple.com/distribute/app-review/), read on 29 November 2026, says that at least 50% of submissions are reviewed in less than 24 hours, and 90% in less than 48 hours.
 
 6. When the status is **Pending Developer Release**, choose the day.
-   That day, read the server's totals (`make server-counts`, as in [step 9](#9-watch-the-first-days)), and check that the server answers and that the What's new page has the 1.0 lines.
+   That day, read the server's totals (`make server-counts`, as in [step 9](#9-watch-the-first-days)): the server stops at 800 PRIM calls a day, so compare that figure with the busiest day of the TestFlight weeks.
+   Check also that the server answers and that the What's new page has the 1.0 lines.
    Then click **Release This Version** at the top right, and **Confirm** in the dialog.
    TROME can take up to 24 hours to show on the App Store.
    When it shows, write App Store, with no date, in the **Where** cell of the row of the build in [the builds that riders may hold](#the-builds-that-riders-may-hold).
