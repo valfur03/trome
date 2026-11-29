@@ -2,7 +2,7 @@
 
 Some files show the app outside the app: the docs site, the store page and the store video.
 A rider reads them before the install, and App Review refuses a store page that does not show the app.
-So when a change makes one of them false, the same change makes it again, except the video (see [The store video](#the-store-video)).
+So when a change makes a page or the store text false, the same change edits it; the pictures wait for the next release ([Make the pictures again](../../docs/README.md#make-the-pictures-again)), and the video for a big change ([The store video](#the-store-video)).
 
 ## What each one shows
 

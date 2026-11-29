@@ -58,7 +58,7 @@ The rules for every file (keep the docs true, one sentence per line, public text
   | The internals of a type | the doc comment on the type |
   | A new feature folder | a new guide file, a line in `ios/README.md`, a line in `ARCHITECTURE.md` |
   | Structure or dependency direction | `ARCHITECTURE.md` |
-  | A screen that the docs site shows | the page of the site, and its screenshots |
+  | A screen that the docs site or the store shows | the text that it makes false; never the pictures: `make docs-screenshots` and `make store-screenshots` make them again when the roadmap (doc-5) asks, for a release or a store listing |
   | A rule for Claude Code | the file of its topic in `.claude/rules/`, with the `paths:` or `commands:` that bring it to the jobs that need it; `CLAUDE.md` only for a rule that every job needs |
   | A product rule | the decision in the backlog, outside the repo; the repo states the behaviour and its reason |
   | The notes of a version | a note file in `ios/changes/`, in the same change, or none (`ios/changes/README.md` gives its format and kinds); a change of the app code with no note ends a commit title with "(no rider change)", or `make check` fails. The reviewer of the change confirms a headline, never the author alone: it reads the kind against the test "a rider would tell a friend about it, a one-line story", and the line against the diff. A detail that a rider sees, finer but not new (a number drawn better), is an item, never a headline. A fix of a pending note edits that note, and adds no second line. "What's new" and `CHANGELOG.md` are made from the notes at each release (decision-109) |

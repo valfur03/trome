@@ -113,8 +113,8 @@ import appMainScreen from '../../../../assets/screenshots/app-main-screen.png';
 
 ## Make the pictures again
 
-The pictures of the app come from a test that runs the app in the iPhone Simulator, so you can make them again each time the app changes.
-When a change alters a screen that a page shows, make the pictures again, and commit the new files:
+The pictures of the app come from a test that runs the app in the iPhone Simulator.
+A change of the app edits the text that it makes false, but not the pictures: they are made again before a release, by their own command, and the new files are committed:
 
 ```sh
 make docs-screenshots
@@ -128,7 +128,6 @@ So the command boots the Simulator again when it sees that clock, and it reads t
 The pictures of the app screens are in English.
 The pictures of the Live Activity use the fake trains of the app, at three stations (a metro line with one end in each direction, a metro line with a branch, and an RER line), and exist in English and in French: `live-activity-<case>-en.png` and `live-activity-<case>-fr.png`.
 A French page shows the French picture, and an English page the English one.
-A change of text alone needs no new pictures.
 
 The pictures follow three rules:
 
@@ -471,12 +470,12 @@ For example: "A builder who has never used Terminal stops at step 7: it does not
    One person speaks: where the maker speaks, the page says "I" ("je" in French), and has no "we", "us" or "our" ("nous", "notre"), and his name never speaks about him in the third person.
 9. **True.** Each command was run, each link was opened, and the steps were followed as the reader follows them.
    What could not be checked is said once.
-10. **Pictures.** They show the current app, and each alt text says what the picture shows, in the language of the page.
+10. **Pictures.** Each alt text says what the picture shows, in the language of the page.
 11. **One home for each fact.** A fact is on one page, and the other pages link to it.
 12. **French.** A riders' page reads as French that a Paris rider would write, and the French and English pages say the same facts.
 13. **On a phone first.** Most riders read the site on an iPhone, so read each riders' page at phone width (390 pixels) before you read it on a computer.
     Check that its language menu, its menu and its tables work there.
 14. **No sideways scroll.** At the width of its reader (1280 pixels for a maintainer on a laptop, 390 for a rider on a phone), `document.documentElement.scrollWidth` equals `clientWidth`: measure the page, not only its code blocks.
     A table can push the whole page sideways while every block wraps, and a text to paste is then cut at the right.
-15. **The checks pass.** `make check` checks the length of the lines, the public text, the internal links of the site, the two languages of each riders' page and the draft notices, and `make docs-screenshots` checks the pictures.
+15. **The checks pass.** `make check` checks the length of the lines, the public text, the internal links of the site, the two languages of each riders' page and the draft notices.
     A change to a page with a date line, such as the privacy page, sets that date to the day of the change in each language, and `make check` fails when it does not.
