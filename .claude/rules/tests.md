@@ -85,3 +85,6 @@ A test that fails twice is red.
 A test that passes only on its retry is a pass, but the run names it (`E2E flaky:` in the log, and the merge or full-run output), writes `flaky` in its line of the check ledger, and keeps its evidence as for a failure.
 The manager then creates or updates its `flaky` bug task ("Flaky tests" in `CLAUDE.md`): no script writes to the backlog.
 `make e2e` alone never retries, so the implementer sees each failure; there, a failing test may be rerun once by hand, to know if it is flaky.
+**A test that fails during an update of the wallpapers of iOS.** Every `make e2e` (also alone) runs it once more after the end of the update, when it is the only kind of failure of the run (`ios/scripts/e2e-failures.py`).
+The first line of its failure report says `E2E next to an iOS update:` with the update and its times; when it then passes, the run passes and names it as above (`E2E flaky: ... failed during ...`).
+Why: the wait before the tests has a limit, and after a cold boot iOS held a prewarm back past it, then ran it in the middle of the tests (TASK-562, 2026-11-29); no wait can prevent that, and a red run that a rerun clears costs a merge round.

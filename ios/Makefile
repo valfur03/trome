@@ -12,7 +12,9 @@ XCODEGEN_CACHE := $(BUILD_DIR)/xcodegen-cache
 E2E_TARGET := TROMEUITests
 E2E_ONLY := $(foreach test,$(ONLY),-only-testing:$(E2E_TARGET)/$(test))
 # make merge and make full-run set E2E_RETRY=1: the runner runs a failed test once more, and a test that passes only then
-# is reported as flaky (scripts/e2e-failures.py). make e2e alone never retries, so the implementer sees each failure.
+# is reported as flaky (scripts/e2e-failures.py). make e2e alone never retries, so the implementer sees each failure,
+# but for one: each make e2e runs a test that failed during an update of the wallpapers of iOS once more after its end,
+# and names it as flaky when it then passes.
 E2E_RETRY_FLAGS := $(if $(filter 1,$(E2E_RETRY)),-retry-tests-on-failure -test-iterations 2)
 DOCS_SCHEME := TROMEDocsScreenshots
 DOCS_SCREENSHOTS_RESULT := $(BUILD_DIR)/docs-screenshots.xcresult
@@ -277,8 +279,8 @@ e2e: project
 	@rm -rf $(E2E_RESULT)
 	$(call UNLESS_BUILT,$(E2E_BUILD))
 	@RATP_SIM_KIND=e2e RATP_SIM_DETAIL="$(ONLY)" $(SIM_LOCK) job $(TEST_RUN_GATE) $(SIMULATOR) reset $(SIMULATOR) wait-for-wallpaper-update $(SIMULATOR) wait-for-widget-host $(SIMULATOR) grant-location "$(APP_PATH)" \
-		$(SIMULATOR) wait-for-wallpaper-prewarm $(SIMULATOR) with-destination $(QUIET) $(LOGS)/e2e.log '^E2E (tests|flaky): ' \
-		sh -c './scripts/mac-load-log.sh $(LOGS)/mac-load.log & load_log=$$!; "$$@"; status=$$?; kill $$load_log 2>/dev/null; ./scripts/e2e-failures.py $(E2E_RESULT); flaky=$$?; [ $$status -eq 0 ] && [ $$flaky -ne 3 ] || ./scripts/e2e-keep.py $(E2E_RESULT) $(LOGS)/e2e.log "$(APP_PATH)"; exit $$status' e2e \
+		$(SIMULATOR) wait-for-wallpaper-prewarm $(SIMULATOR) with-destination $(QUIET) $(LOGS)/e2e.log '^E2E (tests|flaky|next to an iOS update): ' \
+		sh -c './scripts/mac-load-log.sh $(LOGS)/mac-load.log & load_log=$$!; "$$@"; status=$$?; ./scripts/e2e-failures.py $(E2E_RESULT) --wait $(SIMULATOR) wait-for-wallpaper-update --rerun "$$@"; flaky=$$?; kill $$load_log 2>/dev/null; [ $$flaky -ne 4 ] || { status=0; flaky=3; }; [ $$status -eq 0 ] && [ $$flaky -ne 3 ] || ./scripts/e2e-keep.py $(E2E_RESULT) $(LOGS)/e2e.log "$(APP_PATH)"; exit $$status' e2e \
 		$(XCODEBUILD) $(NO_KEY) -scheme $(E2E_SCHEME) \
 		-parallel-testing-enabled NO -collect-test-diagnostics never \
 		-test-timeouts-enabled YES -default-test-execution-time-allowance 300 $(E2E_RETRY_FLAGS) \

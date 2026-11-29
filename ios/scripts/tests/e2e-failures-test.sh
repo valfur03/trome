@@ -9,8 +9,25 @@ trap 'rm -rf "$state"' EXIT
 mkdir "$state/bin" "$state/e2e.xcresult"
 cat > "$state/bin/xcrun" << 'EOF'
 #!/bin/sh
-[ "$1 $2 $3 $5" = "xcresulttool get test-results --path" ] || exit 1
-cat "$FAKE_STATE/$4.json"
+case "$1 $2 $3" in
+    "xcresulttool get test-results")
+        [ "$5" = --path ] || exit 1
+        case $6 in *-again.xcresult) again=again- ;; *) again= ;; esac
+        if [ "$4" = activities ]; then
+            [ "$7" = --test-id ] && cat "$FAKE_STATE/activities/$(echo "$8" | tr / _)"
+        else
+            cat "$FAKE_STATE/$again$4.json"
+        fi
+        ;;
+    "simctl list devices")
+        echo "    RATP-Shared (11111111-2222-3333-4444-555555555555) (Booted) "
+        ;;
+    "simctl spawn 11111111-2222-3333-4444-555555555555")
+        echo "$*" > "$FAKE_STATE/log-show-args"
+        cat "$FAKE_STATE/dasd.log"
+        ;;
+    *) exit 1 ;;
+esac
 EOF
 cat > "$state/bin/pmset" << 'EOF'
 #!/bin/sh
@@ -20,7 +37,8 @@ cat "$FAKE_STATE/power.log"
 EOF
 chmod +x "$state/bin/xcrun" "$state/bin/pmset"
 export FAKE_STATE="$state" PATH="$state/bin:$PATH"
-unset TROME_E2E_FLAKY TROME_CHECK_RESULT || true
+unset TROME_E2E_FLAKY TROME_CHECK_RESULT RATP_SIM_SLOT RATP_SIM_SIZE || true
+mkdir "$state/activities"
 
 cat > "$state/tests.json" << 'EOF'
 {"testNodes": [{"nodeType": "Test Plan", "children": [{"nodeType": "Test Case", "nodeIdentifier": "SnoozeTests/testSnooze()", "children": [
@@ -190,6 +208,110 @@ expect "a test that fails twice is a failure: both runs are printed, and it is n
     "SnoozeTests.swift:42: SnoozeTests/testSnooze(): The next lines did not show.
 SnoozeTests.swift:50: SnoozeTests/testSnooze(): The Live Activity did not show."
 expect "it writes no flaky test" "$(noted)" "|"
+unset TROME_E2E_FLAKY TROME_CHECK_RESULT
+
+# A test that failed during an update of the wallpapers of iOS. The lines of the scheduler of iOS are those of
+# 2026-11-29: after a cold boot, it held the prewarm back past the wait before the tests (submitted at 16:01:19), then
+# ran it during the test of the launch of a tap (16:12:45 to 16:12:59).
+cat > "$state/bin/fake-wait" << 'EOF'
+#!/bin/sh
+echo "wait $*" >> "$FAKE_STATE/calls"
+EOF
+cat > "$state/bin/fake-xcodebuild" << 'EOF'
+#!/bin/sh
+echo "test $*" >> "$FAKE_STATE/calls"
+EOF
+chmod +x "$state/bin/fake-wait" "$state/bin/fake-xcodebuild"
+cat > "$state/dasd.log" << 'EOF'
+Timestamp               Ty Process[PID:TID]
+2026-11-29 16:01:19.568 Df dasd[55846:30a7a9] [com.apple.duetactivityscheduler:lifecycle] SUBMITTED com.apple.springboard.posterboardupdate.prewarm:845F2D at priority 30 (Sun Nov 29 16:01:19 2026 - Sun Nov 29 16:06:19 2026)
+2026-11-29 16:12:52.586 Df dasd[55846:4c7dd1] [com.apple.duetactivityscheduler:lifecycle] STARTED <_DASActivity: "com.apple.springboard.posterboardupdate.prewarm:845F2D", Utility, 60s, [11/29/26, 4:01:19 PM - 11/29/26, 4:06:19 PM], Started at 11/29/26, 4:12:52 PM, Group: com.apple.dasd.defaultIntensive
+2026-11-29 16:12:53.684 Df dasd[55846:4c8265] [com.apple.duetactivityscheduler:lifecycle] COMPLETED <_DASActivity: "com.apple.springboard.posterboardupdate.prewarm:845F2D", Utility, 60s, [11/29/26, 4:01:19 PM - 11/29/26, 4:06:19 PM], Started at 11/29/26, 4:12:52 PM, Group: com.apple.dasd.defaultIntensive
+EOF
+local_epoch() {
+    date -j -f "%Y-%m-%d %H:%M:%S" "$1" +%s
+}
+# A test that ran from $2 to $3 (local times), with one step in its middle.
+test_ran() {
+    printf '{"testRuns": [{"activities": [{"title": "Start Test", "startTime": %s.187, "childActivities": [{"startTime": %s.5}]}, {"startTime": %s.9}]}]}\n' \
+        "$(local_epoch "$2")" "$(($(local_epoch "$2") + 3))" "$(local_epoch "$3")" > "$state/activities/$(echo "$1" | tr / _)"
+}
+failed_case() {
+    printf '{"nodeType": "Test Case", "nodeIdentifier": "%s()", "nodeIdentifierURL": "test://com.apple.xcode/TROME/TROMEUITests/%s", "result": "Failed", "children": [{"nodeType": "Failure Message", "name": "%s", "sourceLocation": {"filePath": "/x/UITests/%s.swift", "lineNumber": 42}}]}' \
+        "$1" "$1" "$2" "${1%%/*}"
+}
+run_failed() {
+    rm -f "$state/calls" "$state/log-show-args" "$TROME_E2E_FLAKY" "$TROME_CHECK_RESULT" "$state/again-summary.json"
+    printf '{"result": "Failed", "totalTestCount": %s, "passedTests": 0, "failedTests": %s, "skippedTests": 0}\n' "$#" "$#" > "$state/summary.json"
+    cases=
+    for test in "$@"; do
+        cases="$cases${cases:+, }$(failed_case "$test" "The screen did not show.")"
+    done
+    printf '{"testNodes": [{"nodeType": "Test Plan", "result": "Failed", "children": [%s]}]}\n' "$cases" > "$state/tests.json"
+}
+again_result() {
+    printf '{"result": "%s"}\n' "$1" > "$state/again-summary.json"
+    if [ "$1" = Passed ]; then
+        echo '{"testNodes": []}' > "$state/again-tests.json"
+    else
+        printf '{"testNodes": [{"nodeType": "Test Plan", "children": [%s]}]}\n' "$(failed_case "$2" "The screen did not show again.")" > "$state/again-tests.json"
+    fi
+}
+explain_again() {
+    FAKE_PMSET_FAILS=1 "$scripts/e2e-failures.py" "$state/e2e.xcresult" --wait fake-wait wait-for-wallpaper-update \
+        --rerun fake-xcodebuild -scheme UITests -only-testing:TROMEUITests/WakeLogClearTests -resultBundlePath "$state/e2e.xcresult" test-without-building \
+        > "$state/out" 2>&1 && echo "exit 0" || echo "exit $?"
+}
+export TROME_E2E_FLAKY="$state/flaky" TROME_CHECK_RESULT="$state/check-result"
+tap=WakeLogClearTests/testTheLaunchOfATap
+trash=WakeLogClearTests/testTheTrash
+prewarm="the wallpaper prewarm of iOS from 16:12:52 to 16:12:53"
+
+run_failed "$tap"
+test_ran "$tap()" "2026-11-29 16:12:45" "2026-11-29 16:12:58"
+again_result Passed
+expect "a run whose only failed test ran during a wallpaper update, then passed after its end, exits 4: the run passes, and its evidence is kept" "$(explain_again)" "exit 4"
+expect "the first line of the failure report of the test says which update ran during it, and that it runs once more" "$(sed -n 2p "$state/out")" \
+    "E2E next to an iOS update: $tap() ran during $prewarm; it runs once more after its end"
+expect "its failure still follows" "$(sed -n 3p "$state/out")" "WakeLogClearTests.swift:42: $tap(): The screen did not show."
+expect "it reads the log of the scheduler of iOS from 15 minutes before the test, for an update that started before it" "$(grep -c -- "--start 2026-11-29 15:57:45 " "$state/log-show-args")" "1"
+expect "it waits for the updates of the wallpapers, then runs only that test again, into its own result bundle" "$(cat "$state/calls")" \
+    "wait wait-for-wallpaper-update
+test -scheme UITests test-without-building -only-testing:TROMEUITests/$tap -resultBundlePath $state/e2e-again.xcresult"
+expect "it names the test as flaky, with the update" "$(tail -1 "$state/out")" \
+    "E2E flaky: $tap() failed during $prewarm, then passed when run again after its end"
+expect "it writes the name for make merge and make full-run, and 'flaky' for the ledger line" "$(noted)" "$tap() |flaky"
+
+run_failed "$tap"
+again_result Failed "$tap"
+expect "when the test fails again after the end of the update, the run stays red (the status of the test command)" "$(explain_again)" "exit 0"
+expect "it says so, with the new failure" "$(tail -2 "$state/out")" \
+    "E2E next to an iOS update: run again after its end, $tap() failed again:
+WakeLogClearTests.swift:42: $tap(): The screen did not show again."
+expect "it writes no flaky test" "$(noted)" "|"
+
+run_failed "$tap"
+FAKE_PMSET_FAILS=1 explain > /dev/null
+expect "with no test command (the run of the Release app), the update is named, with no new run" "$(sed -n 2p "$state/out")" "E2E next to an iOS update: $tap() ran during $prewarm"
+expect "and nothing runs again" "$(cat "$state/calls" 2> /dev/null || echo none)" "none"
+
+run_failed "$trash"
+test_ran "$trash()" "2026-11-29 16:12:59" "2026-11-29 16:13:13"
+expect "a test that started 6 s after the end of the update is not next to it: the run stays red" "$(explain_again)" "exit 0"
+expect "it prints only its failure, and runs nothing again" "$(sed 1d "$state/out") $(cat "$state/calls" 2> /dev/null || echo none)" \
+    "WakeLogClearTests.swift:42: $trash(): The screen did not show. none"
+
+run_failed "$tap" "$trash"
+again_result Passed
+expect "a run where another test failed too stays red" "$(explain_again)" "exit 0"
+expect "it names the test next to the update, with no new run" "$(grep -c "^E2E next to an iOS update: $tap() ran during $prewarm\$" "$state/out") $(cat "$state/calls" 2> /dev/null || echo none)" "1 none"
+
+grep -v COMPLETED "$state/dasd.log" > "$state/dasd-running.log" && mv "$state/dasd-running.log" "$state/dasd.log"
+run_failed "$tap"
+again_result Passed
+explain_again > /dev/null
+expect "an update that still runs is named up to now" "$(sed -n 2p "$state/out")" \
+    "E2E next to an iOS update: $tap() ran during the wallpaper prewarm of iOS from 16:12:52 to now; it runs once more after its end"
 unset TROME_E2E_FLAKY TROME_CHECK_RESULT
 
 rm -r "$state/e2e.xcresult"
