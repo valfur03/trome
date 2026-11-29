@@ -1,7 +1,7 @@
 // Seam: the positions that iOS gives reach the app in the background only while the app follows the position.
-// A rider who opened the app once and left it, with no Live Activity, must cost no battery: the phone that rides
-// through a station at the speed of a train gives the app no position, so the app does no work for it.
-// The proof: the stream of the app stops once it leaves the screen (the app signals it in debug builds, and an app
+// A rider who opened the app once and left it, with no Live Activity, must cost no battery: the phone that goes
+// through a station gives the app no position, so the app does no work for it.
+// The proof: the app ends its position stream once it leaves the screen (it signals it in debug builds, and an app
 // that still followed the position fails there); an app that still got the positions would then decide an arrival
 // at the station, and write in the wake log why no Live Activity started there (a build of the Simulator has no
 // silent start). The app sends no notification, so the wake log of the Testing tools is the one place that shows a

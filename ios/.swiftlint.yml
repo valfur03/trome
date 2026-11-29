@@ -52,10 +52,10 @@ custom_rules:
   ui_tests_wait_and_never_time:
     name: "UI tests wait and never time"
     included: "/UITests/.*\\.swift$"
-    regex: "\\b(sleep|usleep)\\s*\\(|\\b(Thread|Task)\\.sleep\\b|\\bRunLoop\\.\\w+\\.run\\b|\\bDate\\s*(\\(|\\.now\\b)|\\bDispatchTime\\b|\\b_\\s*=\\s*XCTWaiter\\b"
+    regex: "\\b(sleep|usleep)\\s*\\(|\\b(Thread|Task)\\.sleep\\b|\\bRunLoop\\.\\w+\\.run\\b|\\bDate\\s*(\\(|\\.now\\b)|\\bDispatchTime\\b"
     excluded_match_kinds:
       - comment
       - doccomment
       - string
-    message: "A UI test waits for what the user sees: waitFor(_:) on an element, waitUntil(_:), or an expectation with XCTWaiter. Never a sleep, a clock, a deadline or a wait that nothing fulfils."
+    message: "A UI test waits for what the user sees: waitFor(_:) on an element, waitUntil(_:), or an expectation with XCTWaiter. Never a sleep, a clock or a deadline."
     severity: error

@@ -13,11 +13,11 @@ extension E2ETestCase {
         static let streamStopped = "TROME.UITests.location.streamStopped"
     }
 
-    /// Fulfilled when the position stream of the app gives no more positions: the app ended it, or iOS stopped it for
-    /// an app no longer in use (debug builds). Make it before the Home press, and wait for it in the pocket.
+    /// Fulfilled when the app ends its position stream (debug builds), as it does off screen with no Live Activity.
+    /// Make it before the Home press, and wait for it in the background.
     func positionStreamStopped() -> XCTestExpectation {
         let stopped = XCTDarwinNotificationExpectation(notificationName: LocationEndSignal.streamStopped)
-        stopped.expectationDescription = "The position stream of the app stopped in the background"
+        stopped.expectationDescription = "The app ended its position stream in the background"
         return stopped
     }
 

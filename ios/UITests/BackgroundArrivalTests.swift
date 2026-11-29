@@ -2,7 +2,7 @@
 // the area of the station: the app decides the arrival from the background, and iOS shows no notification of the
 // app. The rider then opens the app at the station, and sees the real Live Activity of that station.
 // The app runs as on a rider's phone: the location "Always", its second process since the grant, and in the
-// background until its position stream stops (the app signals it in debug builds), so no position reaches it before
+// background until it ends its position stream (it signals it in debug builds), so no position reaches it before
 // the report. No launch argument keeps it awake or following the position.
 // The Simulator cannot watch areas (in the iOS 27 Simulator, `isMonitoringAvailable` is false), so the test posts
 // the report in place of iOS (`UITestRegionWake`, debug builds only): the app runs its own handler of a report,

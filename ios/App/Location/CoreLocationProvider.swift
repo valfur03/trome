@@ -8,11 +8,6 @@ struct CoreLocationProvider: LocationProvider {
                 let session = CLServiceSession(authorization: .whenInUse)
                 do {
                     for try await update in CLLocationUpdate.liveUpdates() {
-                        #if DEBUG
-                        if update.insufficientlyInUse {
-                            UITestPositionStream.postStopped()
-                        }
-                        #endif
                         if let event = Self.event(from: update) {
                             continuation.yield(event)
                         }
