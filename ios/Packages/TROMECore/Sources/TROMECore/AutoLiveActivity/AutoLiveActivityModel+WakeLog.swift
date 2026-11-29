@@ -70,6 +70,13 @@ extension AutoLiveActivityModel {
         wakeLog.record(.decision, "No decision and no new areas: the last position is \(age) s old")
     }
 
+    func logKeptPlan(distanceMeters: Double) {
+        services.wakeLog?.record(.regions, """
+            No new areas: the position is \(Int(distanceMeters)) m from where the last ones were chosen \
+            (needs \(Int(StationRegionPlan.replanDistanceMeters)) m)
+            """)
+    }
+
     func logPositionBeforeLeaving() {
         services.wakeLog?.record(.decision, "No decision: the last position is inside the area that the phone left")
     }

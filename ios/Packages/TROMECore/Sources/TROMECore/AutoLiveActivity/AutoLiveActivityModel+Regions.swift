@@ -47,7 +47,9 @@ extension AutoLiveActivityModel {
         return fix.coordinate.distance(to: station.coordinate) <= AutoLiveActivityRules.stopRadiusMeters
     }
 
-    func refreshRegions(around position: Coordinate?) async {
+    /// With `logsAKeptPlan`, a wake that plans no new areas because the phone is too near the last plan says so:
+    /// underground, iOS can give the last place it saw with a rough accuracy, and that position plans nothing.
+    func refreshRegions(around position: Coordinate?, logsAKeptPlan: Bool = false) async {
         guard inputs.locationService.source == .realGPS else {
             guard plannedRegions != nil || !hasClearedRegions else { return }
             plannedRegions = nil
@@ -61,6 +63,9 @@ extension AutoLiveActivityModel {
         let stopStationId = state.shown?.stationId ?? state.arrivalStationId
         if let plannedRegions, plannedRegions.stopStationId == stopStationId,
            plannedRegions.center.distance(to: position) < StationRegionPlan.replanDistanceMeters {
+            if logsAKeptPlan {
+                logKeptPlan(distanceMeters: plannedRegions.center.distance(to: position))
+            }
             return
         }
         plannedRegions = RegionPlanKey(center: position, stopStationId: stopStationId)

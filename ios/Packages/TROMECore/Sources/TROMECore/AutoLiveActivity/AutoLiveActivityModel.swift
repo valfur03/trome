@@ -365,7 +365,7 @@ extension AutoLiveActivityModel {
         from origin: PositionOrigin? = nil
     ) async {
         await evaluate(position: position, asAResume: asAResume, logsEveryOutcome: logsEveryOutcome, from: origin)
-        await refreshRegions(around: position)
+        await refreshRegions(around: position, logsAKeptPlan: logsEveryOutcome)
     }
 
     func handle(
@@ -378,7 +378,7 @@ extension AutoLiveActivityModel {
             if logsEveryOutcome {
                 logUntrusted(fix, maximumAge: maximumAge)
             }
-            await refreshRegions(around: fix.coordinate)
+            await refreshRegions(around: fix.coordinate, logsAKeptPlan: logsEveryOutcome)
             return
         }
         cannotFindPosition = false

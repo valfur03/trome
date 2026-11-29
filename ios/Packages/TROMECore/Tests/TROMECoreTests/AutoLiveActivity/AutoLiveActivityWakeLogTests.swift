@@ -45,6 +45,35 @@ extension AutoLiveActivityModelTests {
         #expect(arrivalsWithNoStart.isEmpty)
     }
 
+    /// After a ride underground, iOS gave the exit of the area around the rider with the last place it saw (±2000 m):
+    /// the record must say why no new stations are watched, not stay silent.
+    @Test func logsWhyAWakeNearTheLastPlanWatchesNoNewAreas() async {
+        let model = makeModel()
+        let firstRough = PositionFix(coordinate: Places.stationA.coordinate, accuracyMeters: 2000, timestamp: clock.now)
+        await model.handleRegionEvent(.left(regionId: "refresh"), lastKnownFix: firstRough)
+        let nearby = PositionFix(coordinate: Places.fiftyMetersFromA, accuracyMeters: 2000, timestamp: clock.now)
+
+        await model.handleRegionEvent(.left(regionId: "refresh"), lastKnownFix: nearby)
+
+        let regionLines = wakeLog.entries.filter { $0.kind == .regions }.map(\.text)
+        #expect(regionLines.first == """
+            No new areas: the position is 50 m from where the last ones were chosen (needs 100 m)
+            """)
+        #expect(regionLines.dropFirst().first?.hasPrefix("Watching") == true)
+    }
+
+    /// The keeper gives a position each second while a Live Activity shows: only a wake writes the line.
+    @Test func writesNoKeptPlanLineForEachPositionOfTheStream() async {
+        let model = makeModel()
+        await wake(model, at: Places.twoHundredMetersFromA)
+        let count = wakeLog.entries.count
+        let samePlace = PositionFix(coordinate: Places.twoHundredMetersFromA, accuracyMeters: 10, timestamp: clock.now)
+
+        await model.handle(samePlace)
+
+        #expect(!wakeLog.entries.dropLast(count).contains { $0.text.hasPrefix("No new areas") })
+    }
+
     @Test func logsThatAFakePositionMakesTheAppIgnoreAWake() async {
         let model = makeModel()
         locationService.use(.fake(Places.stationB.fakePosition))

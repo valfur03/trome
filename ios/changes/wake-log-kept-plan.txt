@@ -1,0 +1,2 @@
+kind: builder
+en: The Wake log says why a wake chose no new stations to watch when the phone was less than 100 m from where it chose the last ones, as after a ride underground.
