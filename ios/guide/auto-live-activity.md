@@ -180,7 +180,8 @@ Each row opens the page of the language of the app, French or English, on the do
 
 The screen has one look, a night page, in the light and the dark mode of the phone, as the Live Activity is dark on the lock screen.
 Each state is a filled pill: green when it is fine, orange with an "Open Settings" button when you must act.
-The colours, the type and the shapes of this look are in `ios/App/NightLook/NightLook.swift`, so that a change of colour is a change in one place.
+The colours, the fonts, the spacings and the shapes of this look are the tokens of `ios/App/NightLook/NightLook.swift`, the one place to change them.
+`make lint` refuses a number or a colour written in a view of `ios/App/`, so the look cannot drift.
 
 The server line states a fact and never a fault of the rider, and it never says "soon": the next hour can be out too.
 
