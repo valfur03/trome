@@ -522,7 +522,7 @@ Steps 6 to 8 fill in these fields, in the order of the screens of App Store Conn
 | | Data collection | "No, we do not collect data from this app", as the [privacy page](/en/privacy/) says: [compared below](#the-privacy-answer-compared-with-what-trome-keeps) |
 | **Pricing and Availability** | Price | Free, with France as the base country |
 | | App Availability | All Countries or Regions |
-| | iPhone and iPad apps on Macs with Apple silicon, and on Apple Vision Pro | No value yet: App Store Connect offers TROME there unless you turn it off, and neither device shows the Live Activity on a lock screen |
+| | iPhone and iPad apps on Macs with Apple silicon, and on Apple Vision Pro | No value yet: App Store Connect offers TROME there unless you turn it off |
 | **iOS App 1.0** (the version) | Version Number | `1.0.0` |
 | | Screenshots, in French and English | `make store-screenshots`: four pictures per language, at 1320 × 2868 pixels, made from the code of the build that you submit |
 | | Promotional Text, Description, Keywords | [The store text](/en/maintain/store-text/) |
@@ -703,7 +703,7 @@ Apple's help, read on 29 November 2026: [Choose a build to submit](https://devel
 [Create a new version](https://developer.apple.com/help/app-store-connect/update-your-app/create-a-new-version/), [Release a version update in phases](https://developer.apple.com/help/app-store-connect/update-your-app/release-a-version-update-in-phases/).
 
 Choose to release the version yourself: then an approval does not publish TROME, and you pick the day.
-The store has no tester limit, and the PRIM quota is raised only after the release: until then, the daily cap of the server holds the calls, and when the riders need more, the Live Activity says "No live times until around" the hour when the server asks again.
+The store has no tester limit, and the PRIM quota is raised only after the release: until then, the daily cap of the server holds the calls, and when the riders need more, the Live Activity says "Times unavailable", and the app says "No live times until around" the hour when it asks again.
 So before the day, read the server's totals of the TestFlight weeks, and check that the day holds.
 
 <Checklist id="release-submit">
