@@ -7,7 +7,7 @@ help::
 
 # The tests of the picture tools run only with make pictures-test: the pictures are made by their own command when the
 # product needs them, not by each change.
-PICTURE_TESTS := $(patsubst %,./scripts/tests/%-test.sh,store-screenshots status-bar wallpaper lock-screen-clock-check)
+PICTURE_TESTS := $(patsubst %,./scripts/tests/%-test.sh,store-screenshots)
 SCRIPT_TESTS = $(filter-out $(PICTURE_TESTS),$(wildcard ./scripts/tests/*-test.sh))
 
 # A script test that compiles runs itself through the build gate; the guard, first on PATH, fails a swift, swiftc or xcodebuild (also through xcrun) outside it.
