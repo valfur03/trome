@@ -20,6 +20,7 @@ What can be prepared without your account is in [Have these ready](#have-these-r
   The archive and the upload of step 4 were followed on a paid account, for the first three builds, in October 2026.
   Steps 2 and 3 were needed to archive them.
   The other steps come from Apple's help pages, read on 3 October 2026, and each step names the pages that it follows.
+  Steps 6, 7 and 8 were read again against Apple's pages on 29 November 2026, and their names follow those pages.
   Each step that was not tried on an account is marked <Badge text="Not checked on an account" variant="caution" />.
   When a screen differs from the page, trust the screen, note the difference, and see [Fix this page](#fix-this-page).
 </Aside>
@@ -80,9 +81,9 @@ Check that each one is ready before you start the step that needs it, so that yo
 - **For steps 4 and 5: the privacy page and the help page online,** with the name and the contact address that they hold: [Confidentialité](/fr/privacy/), [Privacy](/en/privacy/), [Aide](/fr/support/) and [Help](/en/support/).
   The app opens the same two pages from its screen, and the build of step 4 must already have these addresses.
 - **For step 5: the beta app description and what to test,** a few lines for the testers, in French and in English: [the store text page](/en/maintain/store-text/#testflight-what-the-testers-read) holds the description, and `make release-notes` prints the What to Test, also when it answers `no release`.
-- **For step 6: the App Privacy answers,** written from the privacy page, so that the store and the page say the same thing.
-- **For step 6: the screenshots,** in French and in English, at the 6.9-inch size of App Store Connect (for example 1260 × 2736 pixels), made by one command in the repo.
-- **For steps 5 and 7: the review notes,** in English and under 4,000 bytes ([in the store text page](/en/maintain/store-text/#what-app-review-reads-the-contact-and-the-notes)), and **the recording script**: you film the recording yourself, on your iPhone, at a real station, with the final build.
+- **For steps 6 to 8: every field of the submission,** with where its value is: [Every field of the first submission](#every-field-of-the-first-submission).
+- **For step 6: the screenshots,** in French and in English, at 1320 × 2868 pixels, a size of the large display with Dynamic Island, made by `make store-screenshots`.
+- **For steps 5 and 7: the review notes,** in English and under 4,000 bytes ([in the store text page](/en/maintain/store-text/#what-app-review-reads-the-contact-and-the-notes)), and **the recording**: you film it yourself, on your iPhone, at a real station, with the final build.
 - **For step 8: the notes of the version,** made from the notes that each change of the app writes in [`ios/changes/`](https://github.com/valfur03/trome/tree/main/ios/changes), in French and in English.
   `make release-notes` prints them: the What's New of the store and the What to Test of TestFlight, in each language, and the entry of `CHANGELOG.md`.
   It counts the notes that the build on the App Store does not hold, so it reads [the table of builds](#the-builds-that-riders-may-hold) and the tag of that build.
@@ -464,7 +465,7 @@ A TestFlight build works for 90 days.
 ### With a small group of riders
 
 The server shares one daily budget of train data calls between all riders, and today it serves about 40 riders well.
-So the group stays small until the quota of the PRIM account is raised.
+So the group stays small: the quota of the PRIM account is raised only after the release ([step 8](#8-submit-read-the-status-and-release)).
 
 <Aside type="danger" title="Always a tester limit">
   Set the **Tester Limit** of the public link to 40, or invite at most 40 people by email.
@@ -497,22 +498,99 @@ So the group stays small until the quota of the PRIM account is raised.
    Or click the **+** button next to **Testers**, and invite people by email.
 
 7. Each day, read the counts of the server, as in [step 9](#9-watch-the-first-days).
-   After about two weeks of real use, ask PRIM for a higher quota: on your PRIM account, the page **Ma consommation API** has a button **Augmenter vos quotas**.
-   The counts show how many calls a rider really uses, which is the figure that you need.
+   They show how many calls a rider really uses: you read them before the release, and the quota request after the release needs them ([step 8](#8-submit-read-the-status-and-release)).
 
 </Steps>
 
 </Checklist>
 
+## Every field of the first submission
+
+Steps 6 to 8 fill in these fields, in the order of the screens of App Store Connect, as Apple's pages of 29 November 2026 name them.
+**Only you** marks a value that no file of the repo holds, and **No value yet** a choice to make before you submit.
+
+| Screen | Field | The value, or where it is |
+|---|---|---|
+| **Business > Agreements**, section **Compliance** | Digital Services Act: trader or not | Only you: your legal call ([step 1](#1-join-the-apple-developer-program)). A non-trader gives no contact details. |
+| **App Information** | Name, in French and English | [The store title](/en/maintain/store-text/#the-store-title-three-to-try-in-order): the first of the three that App Store Connect accepts |
+| | Subtitle, in French and English | [The subtitle](/en/maintain/store-text/#the-subtitle-and-the-promotional-text-the-first-screen-of-the-page) |
+| | Primary and secondary category | [Navigation, then Travel](/en/maintain/store-text/#category-age-rating-price-and-territories) |
+| | Content Rights | Third-party content, with the rights ([step 6](#6-fill-in-the-store-page), item 3) |
+| | Age rating: in-app controls and capabilities, then each section of questions | [The age rating answers](/en/maintain/store-text/#category-age-rating-price-and-territories), and **Not Applicable** under **Age Categories and Override** |
+| **App Compliance** | Digital Services Act, for this app | The answer of the account. **Regulated Medical Devices** is not asked: Apple asks it only of an app in the Health & Fitness or Medical category. |
+| **App Privacy** | Privacy Policy, in French and English | [The addresses](/en/maintain/store-text/#the-addresses) |
+| | Data collection | **No, we do not collect data from this app**, as the [privacy page](/en/privacy/) says: [compared below](#the-privacy-answer-compared-with-what-trome-keeps) |
+| **Pricing and Availability** | Price | Free, with France as the base country |
+| | App Availability | All Countries or Regions |
+| | iPhone and iPad apps on Macs with Apple silicon, and on Apple Vision Pro | No value yet: App Store Connect offers TROME there unless you turn it off, and neither device shows the Live Activity on a lock screen |
+| **iOS App 1.0** (the version) | Version Number | `1.0.0` |
+| | Screenshots, in French and English | `make store-screenshots`: four pictures per language, at 1320 × 2868 pixels, made from the code of the build that you submit |
+| | Promotional Text, Description, Keywords | [The store text](/en/maintain/store-text/) |
+| | Support URL, and the optional Marketing URL | [The addresses](/en/maintain/store-text/#the-addresses) |
+| | Copyright | Only you: the year and your legal name |
+| | What's New | None: the first version has no such field |
+| | Build | The build that you tested with TestFlight; it answers the encryption question itself (`ITSAppUsesNonExemptEncryption` in `ios/project.yml`) |
+| | App Review Information: Sign-in required | Off: TROME has no account |
+| | Contact: first name, last name, phone | Only you, never in a file of the repo |
+| | Contact: email | [The addresses](/en/maintain/store-text/#the-addresses) |
+| | Notes | [The review notes](/en/maintain/store-text/#what-app-review-reads-the-contact-and-the-notes) |
+| | Attachment: the recording | Only you: you film it with the build that you submit, and no file of the repo holds it |
+| | App Store Version Release | **Manually release this version** |
+| | Phased Release for Automatic Updates | Not offered for a first version |
+| **App Accessibility** | Accessibility Nutrition Labels | Not for the first submission: Apple publishes them only for a version that is on the store |
+
+### Your part, before and after the build is chosen
+
+Each field can change until you submit, so the first six lines can be done before the build to submit is chosen.
+
+<Checklist id="release-your-part">
+
+1. In **Business**, answer the trader question, if it is not done yet: 2 minutes.
+2. Fill in **App Information** and the age rating: 20 minutes.
+3. Fill in **App Privacy**: the two addresses and the answer: 10 minutes.
+4. Fill in **Pricing and Availability**: 10 minutes.
+5. In the version, paste the texts, the URLs and the copyright, in each language: 20 minutes.
+6. In the version, fill in the review contact and the notes, and choose **Manually release this version**: 10 minutes.
+7. When the build is chosen, upload its pictures in each language: 10 minutes.
+8. Film the recording at a station with that build, and attach it: 45 minutes.
+9. Add the build, then click **Add for Review** and **Submit for Review**: 10 minutes.
+10. On the day that you pick, read the server's totals, then click **Release This Version**: 10 minutes.
+11. After the release, ask PRIM for a higher quota: 10 minutes.
+
+</Checklist>
+
+### The privacy answer, compared with what TROME keeps
+
+Apple counts data as collected when it leaves the iPhone and someone can read it for longer than the request needs ([App privacy details on the App Store](https://developer.apple.com/app-store/app-privacy-details/), read on 29 November 2026).
+
+| What | Where it goes, and for how long | Collected, by Apple's definition |
+|---|---|---|
+| The position | It stays on the iPhone. | No |
+| The station identifier, and the IP address that comes with it | The server and Cloudflare, for the length of the request; neither is written down. | No: sent and not kept |
+| The start token | The server passes it once to Apple, and keeps it nowhere. | No |
+| A keyed hash of the start token and the station | The memory of the server, for 45 minutes, so that one arrival reported twice starts one Live Activity. | The one to weigh, below |
+| The server's totals, and their copy | Kept, with no station and no person. | No: they say nothing of a rider |
+| The Wake log | Only in a build for a walk, on the iPhone; it leaves only by **Share**. | No, and a store build has none |
+| Crash reports and usage numbers | Apple, for the riders who share them. | No: Apple says that a developer does not declare what Apple collects |
+| A message to the contact address | Your mailbox, from the Help page in Safari, not from the app. | No |
+
+Two differences remain:
+
+- The hash is kept longer than one request.
+  The answer rests on this reading: it serves only the same arrival, it cannot give the token back, and its key is made at random in memory.
+  If App Review counts it as collected, the answer and the privacy page change together.
+- The privacy page does not name the Wake log of a build for a walk, which keeps where the phone was at each station on the iPhone of its tester.
+
 ## 6. Fill in the store page
 
-<Badge text="Not checked on an account" variant="caution" />
+<Badge text="Not checked on an account: read against the pages below on 29 November 2026" variant="caution" />
 
-Apple's help, read on 3 October 2026: [Platform version information](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/), [App information](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/),
-[Localize app information](https://developer.apple.com/help/app-store-connect/manage-app-information/localize-app-information/), [Upload app previews and screenshots](https://developer.apple.com/help/app-store-connect/manage-app-information/upload-app-previews-and-screenshots/),
+Apple's help, read on 29 November 2026: [Platform version information](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/), [App information](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/),
+[Localize app information](https://developer.apple.com/help/app-store-connect/manage-app-information/localize-app-information/), [Manage your App Store assets](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-your-app-store-assets/),
 [Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/), [Manage app privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/),
-[Set an app age rating](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/), [Set a price](https://developer.apple.com/help/app-store-connect/manage-app-pricing/set-a-price/),
-[Manage availability](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-for-your-app-on-the-app-store/).
+[Set an app age rating](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/), [Age ratings values and definitions](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/),
+[Set a price](https://developer.apple.com/help/app-store-connect/manage-app-pricing/set-a-price/), [Manage availability](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-for-your-app-on-the-app-store/),
+[EU Digital Services Act trader requirements](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/), [Release notes](https://developer.apple.com/help/app-store-connect/release-notes/).
 
 Paste the store text, in French first, then in English: choose the language at the top right of each page.
 Apple counts the limits in characters, except the keywords, which it counts in bytes, and an accented letter such as é takes two bytes.
@@ -521,7 +599,7 @@ Apple counts the limits in characters, except the keywords, which it counts in b
 
 <Steps>
 
-1. Open **App Information**, and fill in the **Name** and the **Subtitle** in French, at most 30 characters each.
+1. In the sidebar, under **General**, open **App Information**, and fill in the **Name** and the **Subtitle** in French, at most 30 characters each.
    Then set the **Category**.
 
 2. Add English: at the top right, click the primary language, **French (France)**, scroll down to **Not Localized**, hold the pointer over **English (U.S.)**, and click the **+** button that appears next to it.
@@ -530,8 +608,11 @@ Apple counts the limits in characters, except the keywords, which it counts in b
 3. Still in **App Information**, answer **Content Rights**: TROME shows train data of Île-de-France Mobilités, so say that it shows third-party content and that you have the rights.
    The licence of the data, the [Licence Mobilités](https://prim.iledefrance-mobilites.fr/en/licences), allows its reuse in an app, commercial use included, when the app names the source, which TROME does.
 
-4. Still in **App Information**, click **Set Up Age Ratings**, and give the answers of the store text.
+4. Still in **App Information**, below **Age Ratings**, click **Set Up Age Ratings**.
+   The first list is of in-app controls and capabilities: select none, as the store text says, and click **Next**.
+   Then answer each section of the bar with the answers of the store text, and click **Next**.
    Under **Age Categories and Override**, choose **Not Applicable**: once App Review approves **Made for Kids**, it can never be removed.
+   Leave **Age Suitability URL** empty, and click **Save**.
 
 5. Open **App Privacy**, click **Edit** next to **Privacy Policy**, and enter the address of the privacy page in each language, the French one for French:
 
@@ -540,13 +621,14 @@ Apple counts the limits in characters, except the keywords, which it counts in b
    https://trome.valfur.fr/en/privacy/
    ```
 
-   Then click **Get Started**, and give the App Privacy answers.
-   Check the preview, then click **Publish**: you confirm that the answers are true, and you must update them if the app changes.
-   They show on the store page once the app is live.
+   Click **Save**.
+   Then click **Get Started**, select **No, we do not collect data from this app**, and click **Save** ([the reason](#the-privacy-answer-compared-with-what-trome-keeps)).
+   Click **Publish** at the top right, and **Publish** again in the dialog: you confirm that the answer is true, and you must update it if the app changes.
+   It shows on the store page once the app is live.
 
 6. Open the version under **iOS App**: App Store Connect created it as **1.0**.
    Set its **Version Number** to `1.0.0`, the version of the build, because Apple says that the two [should match](https://developer.apple.com/help/glossary/version-number/).
-   Then fill in for each language: the **Promotional Text** (at most 170 characters), the **Description** (at most 4,000 characters), the **Keywords** (at most 100 bytes, with no name of another app or company), the **Support URL** (the help page of that language, below) and the **Copyright** (the year and your legal name, without the © sign, which Apple adds):
+   Then fill in for each language: the **Promotional Text** (at most 170 characters), the **Description** (at most 4,000 characters), the **Keywords** (at most 100 bytes, with no name of another app or company), the **Support URL** (the help page of that language, below), the optional **Marketing URL**, and the **Copyright** (the year and your legal name, without the © sign, which Apple adds):
 
    ```text
    https://trome.valfur.fr/fr/support/
@@ -556,13 +638,18 @@ Apple counts the limits in characters, except the keywords, which it counts in b
    The first version has no **What's New** field.
    From the next version on, paste in it the What's New of that language that `make release-notes` prints.
 
-7. Under **Previews and Screenshots**, choose the **iPhone** tab, and drag the screenshots of that language, in their order, into the 6.9-inch well.
-   Apple scales them down for the smaller iPhones.
+7. Under **Product Page Information**, click the **App Previews and Screenshots** tab, and under **Previews and Screenshots**, choose the iPhone tab.
+   Click **Upload**, or drag the pictures of that language, in the order of their names, into the well of the iPhone with Dynamic Island (large display): 1320 × 2868 pixels is one of its sizes.
+   Apple's page names the medium display with Dynamic Island as the required size, and says that a size with no pictures uses the scaled pictures of a larger one.
+   So, before you submit, click **View All Sizes in Media Manager**, and check that the medium display shows the pictures.
+   From April 2027, an app built with the iOS 27.1 SDK or later also needs pictures for iPhone Duo, and the repo makes none yet.
 
-8. Open **Pricing and Availability**, click **Add Pricing**, choose **France** as the base country and the free price, and confirm.
+8. In the sidebar, under **Monetization**, open **Pricing and Availability**.
+   In **Price Schedule**, click **Add Pricing**, choose **France** as the base country and the free price, click **Next** twice, and **Confirm**.
 
-9. In the same page, click **Set Up Availability**, choose **All Countries or Regions**, and confirm.
-   China mainland then shows **ICP Filing Number Missing**: that number is a filing with the Chinese government that TROME does not have, so the app stays unavailable there, and that is expected.
+9. In the same page, scroll to **App Availability**, click **Set Up Availability**, choose **All Countries or Regions**, click **Next**, and **Confirm**.
+   If China mainland then shows that an ICP filing number is missing, that is expected: it is a filing with the Chinese government that TROME does not have, so the app stays unavailable there.
+   The same page offers TROME on Macs with Apple silicon and on Apple Vision Pro: see [Every field of the first submission](#every-field-of-the-first-submission).
 
 </Steps>
 
@@ -570,9 +657,9 @@ Apple counts the limits in characters, except the keywords, which it counts in b
 
 ## 7. Give App Review the notes, the recording and your contact
 
-<Badge text="Not checked on an account" variant="caution" />
+<Badge text="Not checked on an account: read against the pages below on 29 November 2026" variant="caution" />
 
-Apple's help, read on 3 October 2026: [Platform version information, section App Review information](https://developer.apple.com/help/app-store-connect/reference/app-review-information/), [App Review](https://developer.apple.com/distribute/app-review/).
+Apple's help, read on 29 November 2026: [Platform version information, section App Review information](https://developer.apple.com/help/app-store-connect/reference/app-review-information/), [App Review](https://developer.apple.com/distribute/app-review/).
 
 App Review is rarely in Paris, so a reviewer cannot see a station arrive.
 The notes tell them how to see the Live Activity from anywhere, and the recording shows it at a real station.
@@ -582,7 +669,7 @@ Only App Review sees this part, and you can edit it at any time.
 
 <Steps>
 
-1. Film the recording on your iPhone, at a real station, with the build that you will submit, as the recording script says.
+1. Film the recording on your iPhone, at a real station, with the build that you will submit: it shows what the review notes tell under HOW IT WORKS IN REAL USE.
 
 2. In the version **1.0.0**, scroll to **App Review Information**.
    Leave **Sign-in required** off: TROME has no account.
@@ -594,6 +681,7 @@ Only App Review sees this part, and you can edit it at any time.
    The field holds 4,000 bytes at most.
 
 5. Attach the recording.
+   Apple's help page does not describe this field, so follow the screen.
 
 6. Click **Save** at the top right.
 
@@ -603,26 +691,28 @@ Only App Review sees this part, and you can edit it at any time.
 
 ## 8. Submit, read the status, and release
 
-<Badge text="Not checked on an account" variant="caution" />
+<Badge text="Not checked on an account: read against the pages below on 29 November 2026" variant="caution" />
 
-Apple's help, read on 3 October 2026: [Choose a build to submit](https://developer.apple.com/help/app-store-connect/manage-builds/choose-a-build-to-submit/), [Select a release option](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/select-an-app-store-version-release-option/),
+Apple's help, read on 29 November 2026: [Choose a build to submit](https://developer.apple.com/help/app-store-connect/manage-builds/choose-a-build-to-submit/), [Select a release option](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/select-an-app-store-version-release-option/),
 [Submit an app](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app/), [App and submission statuses](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-submission-statuses/),
 [Reply to App Review messages](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/reply-to-app-review-messages/), [Manage a submission with unresolved issues](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/manage-a-submission-with-unresolved-issues/),
-[Create a new version](https://developer.apple.com/help/app-store-connect/update-your-app/create-a-new-version/).
+[Create a new version](https://developer.apple.com/help/app-store-connect/update-your-app/create-a-new-version/), [Release a version update in phases](https://developer.apple.com/help/app-store-connect/update-your-app/release-a-version-update-in-phases/).
 
 Choose to release the version yourself: then an approval does not publish TROME, and you pick the day.
-The store has no tester limit, so release only when the PRIM quota has been raised and the server is ready for everyone.
+The store has no tester limit, and the PRIM quota is raised only after the release: until then, the daily cap of the server holds the calls, and when the riders need more, the Live Activity says "No live times until around" the hour when the server asks again.
+So before the day, read the server's totals of the TestFlight weeks, and check that the day holds.
 
 <Checklist id="release-submit">
 
 <Steps>
 
-1. In the version **1.0.0**, scroll to **Build**, click the **+** button, choose the build that you tested with TestFlight, and click **Done**.
+1. In the version **1.0.0**, scroll to **Build**, click the **+** button, choose the build that you tested with TestFlight in **Add Build**, and click **Done**.
+   If the build shows **Missing Compliance**, click **Manage** and answer as in [step 4](#4-build-upload-and-check-the-first-build).
 
 2. In **App Store Version Release**, select **Manually release this version**.
 
-3. Click **Save**, then **Add for Review** at the top right.
-   The status becomes **Ready for Review**.
+3. Click **Save**, then **Add for Review** at the top right, and choose to create a new submission.
+   The status becomes **Ready for Review**: nothing is sent yet.
 
 4. Click **Submit for Review**.
    The status becomes **Waiting for Review**, then **In Review**.
@@ -630,11 +720,14 @@ The store has no tester limit, so release only when the PRIM quota has been rais
 5. Wait for Apple's email.
    Apple's [App Review page](https://developer.apple.com/distribute/app-review/), read on 12 October 2026, says that at least 50% of submissions are reviewed in less than 24 hours, and 90% in less than 48 hours.
 
-6. When the status is **Pending Developer Release**, check that the PRIM quota has been raised, that the server answers, and that the What's new page has the 1.0 lines.
-   Then click **Release This Version**, and **Confirm**.
+6. When the status is **Pending Developer Release**, choose the day.
+   That day, read the server's totals (`make server-counts`, as in [step 9](#9-watch-the-first-days)), and check that the server answers and that the What's new page has the 1.0 lines.
+   Then click **Release This Version** at the top right, and **Confirm** in the dialog.
    TROME can take up to 24 hours to show on the App Store.
    When it shows, write App Store, with no date, in the **Where** cell of the row of the build in [the builds that riders may hold](#the-builds-that-riders-may-hold).
    From then on, `make release-notes` counts the notes of the next version from this build.
+
+7. After the release, ask PRIM for a higher quota, with the totals of the TestFlight weeks and of the first days: on your PRIM account, the page **Ma consommation API** has a button **Augmenter vos quotas**.
 
 </Steps>
 
@@ -643,7 +736,7 @@ The store has no tester limit, so release only when the PRIM quota has been rais
 <Aside type="caution" title="No way back to an earlier version">
   Once a version is on the store, you cannot go back to the one before it.
   To fix it, you send a new version.
-  To take TROME off the store at once, open **Pricing and Availability**, and click **Remove App From Sale** at the bottom of the page.
+  To take TROME off the store at once, open **Pricing and Availability**, click **Remove App From Sale** at the bottom of the page, and **Remove** in the dialog.
 </Aside>
 
 ### What the statuses mean
@@ -654,6 +747,7 @@ The store has no tester limit, so release only when the PRIM quota has been rais
 | Ready for Review | Everything is filled in, but nothing is sent yet. | Click **Submit for Review**. |
 | Waiting for Review | Apple has your submission, but nobody has opened it yet. | Wait. You cannot change the screenshots now. |
 | In Review | A reviewer is testing TROME. | Wait, and keep the server running. |
+| Accepted | Apple accepted the version, but refused another item of the same submission. | Read the message of that item. |
 | Rejected | App Review refused the build. | Read the message, as below. |
 | Metadata Rejected | App Review refused a text or a picture of the store page, not the build. | Fix the text or the picture, and reply to the message. |
 | Invalid Binary | The build does not meet Apple's current requirements. | Upload a new build. |
@@ -670,11 +764,11 @@ A refusal is a message, not a penalty, and each round usually costs one or two d
 
 <Steps>
 
-1. In App Store Connect, click the link at the top of the TROME page that says there are unresolved issues, then **Resolve** next to the submission.
+1. In App Store Connect, click the link at the top of the TROME page that says there are unresolved issues, then, in the **In Progress** section, **Resolve** next to the submission.
 
 2. Read the message: it names the rule of the [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) and what the reviewer saw.
 
-3. If the reviewer misunderstood the app, click **Reply to App Review**, explain it, and attach a screenshot or a video if it helps.
+3. If the reviewer misunderstood the app, click **Reply to App Review**, explain it, click **Attach File** for a screenshot or a video if it helps, and click **Reply**.
 
 4. If only the store page is wrong, fix the text or the picture, and resubmit the same build.
 
