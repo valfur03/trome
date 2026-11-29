@@ -160,7 +160,7 @@ describe("Relay: the daily cap of PRIM calls", () => {
     expect(harness.prim.calls).toHaveLength(800);
     const [budget] = harness.database.all<{ calls: number }>("SELECT calls FROM prim_budget WHERE paris_day = '2026-10-02'");
     expect(budget?.calls).toBe(800);
-  }, 20_000);
+  });
 
   it("keeps the count of the day when the server restarts", async () => {
     const harness = relayHarness({ now: lateInTheParisDay });

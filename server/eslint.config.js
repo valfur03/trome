@@ -36,6 +36,28 @@ export default defineConfig(
     },
   },
   {
+    // The time limit of a test is one hang guard for the whole suite (vitest.config.ts): a limit of its own measures the Mac.
+    files: ["test/**/*.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        { object: "vi", property: "waitUntil", message: "It gives up after a real time, which a busy Mac can pass: wait for the condition with no time limit of its own, as FakePrim.reach does." },
+        { object: "vi", property: "waitFor", message: "It gives up after a real time, which a busy Mac can pass: wait for the condition with no time limit of its own, as FakePrim.reach does." },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.name=/^(it|test|describe)$/][arguments.length=3][arguments.2.type!=/Function/]",
+          message: "A test has no time limit of its own: the hang guard of vitest.config.ts covers every test, as a busy Mac slows them all.",
+        },
+        {
+          selector: "CallExpression[callee.name=/^(it|test|describe)$/] > ObjectExpression > Property[key.name='timeout']",
+          message: "A test has no time limit of its own: the hang guard of vitest.config.ts covers every test, as a busy Mac slows them all.",
+        },
+      ],
+    },
+  },
+  {
     files: ["eslint.config.js"],
     extends: [tseslint.configs.disableTypeChecked],
   },

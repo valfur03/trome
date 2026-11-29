@@ -63,7 +63,7 @@ describe("RelayObject", () => {
     const prim = fakePrim(undefined, { wait: true });
 
     const answers = Array.from({ length: 20 }, () => departures(abbesses));
-    await vi.waitUntil(() => prim.calls.length === 1);
+    await prim.reach(1);
     prim.release();
     const responses = await Promise.all(answers);
     const later = await departures(abbesses);
@@ -79,7 +79,7 @@ describe("RelayObject", () => {
     const prim = fakePrim(undefined, { wait: true });
 
     const answers = Array.from({ length: 900 }, (_, index) => departures(stop(index)));
-    await vi.waitUntil(() => prim.calls.length === 800, { timeout: 20_000 });
+    await prim.reach(800);
     prim.release();
     const statuses = (await Promise.all(answers)).map((response) => response.status);
     expect(statuses.filter((status) => status === 200)).toHaveLength(800);
@@ -91,7 +91,7 @@ describe("RelayObject", () => {
     expect(afterRestart.map((response) => response.status)).toEqual(Array.from({ length: 50 }, () => 503));
     expect(prim.calls).toHaveLength(800);
     expect(await listDurableObjectIds(env.RELAY)).toHaveLength(1);
-  }, 60_000);
+  });
 
   it("keeps its pause after a 429 when it restarts", async () => {
     useFakeTime();

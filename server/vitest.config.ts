@@ -1,4 +1,5 @@
 import { generateKeyPairSync } from "node:crypto";
+import { availableParallelism } from "node:os";
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 
@@ -21,11 +22,23 @@ const withPushKey = "test/cloudflare/**/*-with-push-key.test.ts";
 /** Fails a test in which workerd ran an alarm of the server object on its own, where its error fails nothing. */
 const alarmGuard = "test/cloudflare/alarm-guard.ts";
 
+/**
+ * No server test waits for the real clock: each wait is on a fake clock or on a condition, so a test takes only CPU.
+ * On a busy Mac, a test gets a small share of a core (35 times slower than on an idle Mac in a failed merge),
+ * so a limit near the time of a test measures the Mac, not the server.
+ * So the limit of every test and hook only catches a hang: the heaviest test, under 1 s on an idle Mac, took up to 66 s when the run had a fiftieth of the CPU of a busy Mac.
+ */
+const hangGuard = { testTimeout: 120_000, hookTimeout: 120_000 };
+
 export default defineConfig({
   test: {
+    // With a worker per core, the suite's own workers took the CPU from each other: on a slow Mac, its imports took 20 times longer and its tests twice as long.
+    // A quarter of the cores runs the suite as fast on an idle Mac, so at most that many test files run at once.
+    maxWorkers: Math.max(2, Math.floor(availableParallelism() / 4)),
     projects: [
       {
         test: {
+          ...hangGuard,
           name: "core",
           environment: "node",
           include: ["test/core/**/*.test.ts"],
@@ -39,6 +52,7 @@ export default defineConfig({
           }),
         ],
         test: {
+          ...hangGuard,
           name: "cloudflare",
           setupFiles: [alarmGuard],
           include: ["test/cloudflare/**/*.test.ts"],
@@ -53,6 +67,7 @@ export default defineConfig({
           }),
         ],
         test: {
+          ...hangGuard,
           name: "cloudflare-push",
           setupFiles: [alarmGuard],
           include: [withPushKey],

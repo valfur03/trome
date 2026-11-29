@@ -19,6 +19,8 @@ export interface FakePrim {
   calls: URL[];
   keys: (string | null)[];
   release(): void;
+  /** Resolves once PRIM has had this many calls, with no time limit of its own: a slow Mac only makes it later, and the hang guard of the suite catches a count that never comes. */
+  reach(count: number): Promise<void>;
 }
 
 export function fakePrim(reply: () => Response = () => new Response(recordedAnswer("stop-monitoring-abbesses-stop-area.json")), { wait = false } = {}): FakePrim {
@@ -46,6 +48,14 @@ export function fakePrim(reply: () => Response = () => new Response(recordedAnsw
     release: () => {
       open();
       gate = Promise.resolve();
+    },
+    // It looks at the count again and again, as the calls come in the requests of the server object:
+    // a promise that one of them resolves, awaited by the test, crashes workerd ("Promise callback destroyed itself").
+    // scheduler.wait runs on the real clock, which the fake timers of a test leave alone.
+    reach: async (count) => {
+      while (calls.length < count) {
+        await scheduler.wait(10);
+      }
     },
   };
 }
