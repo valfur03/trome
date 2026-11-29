@@ -9,23 +9,20 @@ paths:
 
 These rules are for a change to the scripts or the `Makefile` files of the app.
 
-## Setup standard: v2
+## Setup standard: v3
 
-The setup standard of the factory (v2, 2026-11-04), one line per item: the command or file of this repo that meets it.
+The factory's setup standard (v3, 2026-11-09), one line per item: what meets it in this repo.
 
-- **One quiet gate:** `make check` (the files of `ios/checks/`, through `ios/scripts/quiet.sh`); it ends with the line `check: OK (...)`.
-- **E2E on the platform's runner:** XCUITest (`ios/UITests/`, `xcodebuild test-without-building`), on the one shared Simulator that each job resets.
-- **No live service in the gate:** the unit tests replay `contracts/prim/`, the E2E tests use `--fake-trains`, and only QA uses `LIVE=1` (`.claude/rules/live-data.md`); no scheduled live run, since the PRIM key never leaves the main folder.
+- **One quiet gate:** `make check` (the files of `ios/checks/`, through `ios/scripts/quiet.sh`), which ends with `check: OK (...)`.
+- **E2E on the platform's runner:** XCUITest (`ios/UITests/`) on the one shared Simulator that each job resets, retried once in `make merge` and `make full-run` with a flaky report (`.claude/rules/tests.md`); a custom rule of `ios/.swiftlint.yml` refuses a fixed wait or a timing in `ios/UITests/`.
+- **No live service in the gate:** the unit tests replay `contracts/prim/`, the E2E tests use `--fake-trains`, and only QA uses `LIVE=1`; no scheduled live run, since the PRIM key never leaves the main folder (`.claude/rules/live-data.md`).
 - **Few heavy tests, one per seam:** the seams of `.claude/rules/tests.md` and decision-9.
-- **The full run:** `make full-run` (`ios/scripts/full-run.sh`) runs every check of the app on the head of `main` in a temporary worktree, with `FACTORY_CHECK_WHERE=main`.
-- **Merge checks by changed paths, and the core checks:** `make merge` runs the core classes (`core_e2e_classes` in `ios/scripts/code-paths.sh`), `make release-run-check`, and the classes that `ios/scripts/e2e-paths.txt` gives to the changed files; an unmapped file of app code runs the full suite (`.claude/rules/tests.md`).
-- **E2E retries set to 1, with a flaky report:** `make merge` and `make full-run` run `make e2e E2E_RETRY=1` (`-retry-tests-on-failure -test-iterations 2`); `ios/scripts/e2e-failures.py` names a test that passed only on its retry and writes `flaky` in the file `$TROME_CHECK_RESULT`, which the ledger reads.
-- **The check ledger:** `<git common dir>/factory-checks.jsonl`, one line per check that runs through `ios/scripts/sim-lock.sh job` (not `make run`, `make simulator-wallpaper`, `make simulator-delete-old`), also for each check inside `make merge`, and one per `make server-check` (`ios/scripts/check-record.sh`, none on a CI runner); a write that fails never changes the job.
-  Each line has the highest load and the lowest idle CPU of the Mac during the check (`ios/scripts/check-ledger.sh`, a sample of `iostat` every 10 s), passed or failed, so the load of the runs that pass can be compared with the load of the runs that fail.
-- **One lane, with a status line:** the Simulator lock (`ios/scripts/sim-lock.sh`) and `make lane`.
-  It is a `mkdir` lock, not `flock`: macOS has no `flock` command, and the PID check of the holder frees the lock of a job that died, which is what the standard wants from `flock`.
-- **`factory.json`:** in the backlog's repo, with `merge`, `fast_test`, `full_run` (`make full-run`), `lane` (`make lane`) and `heavy` (the patterns of the commands that take the Simulator).
-- **Backlog conventions** (labels, feedback by month): the Product Owner's side.
+- **Merge checks and the full run:** `make merge` and `make full-run` (`.claude/rules/tests.md`, "Which E2E tests to run"); no picture is a check: the picture tests run only in `make pictures-test`, and the render check runs at a merge as a report that never fails it (decision-126).
+- **The check ledger:** `<git common dir>/factory-checks.jsonl`, written by `ios/scripts/check-ledger.sh` and `ios/scripts/check-record.sh` (`.claude/rules/simulator.md`, "The records of the Simulator time").
+- **One lane, with a status line:** the Simulator lock (`ios/scripts/sim-lock.sh`) and `make lane`; a `mkdir` lock whose PID check frees it as `flock` would, since macOS has no `flock`.
+- **`factory.json`:** in the backlog's repo.
+- **A design scale:** `ios/App/NightLook/NightLook.swift`, and the `night_look_` rules of `ios/.swiftlint.yml` (`make lint`); the Live Activity keeps its measured sizes (decision-130).
+- **Backlog conventions:** the Product Owner's side.
 
 ## The shared build cache
 
