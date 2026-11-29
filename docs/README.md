@@ -20,12 +20,13 @@ Run the docs commands from the root of the repo:
 | `make docs-dev` | Serves the site at http://localhost:4321/, and reloads the page each time you save a file. The search box does not work here. |
 | `make docs` | Builds the site as it is published, and serves it at http://localhost:4321/, with the search. |
 | `make docs-stop` | Stops the server when it runs in the background, which Astro does when the command does not run in a terminal. In a terminal, press Ctrl + C instead. |
-| `make docs-check` | Runs the tests of the components, checks the pages, builds the site, and fails on a broken internal link or a warning. |
+| `make docs-check` | Runs the tests of the components, checks the pages, builds the site, and fails on a broken internal link, a warning or a page wider than a phone. |
 
 To use another port, add `PORT=<n>`, for example `make docs-dev PORT=4400`.
 The first docs command installs the packages in `docs/node_modules`, about 300 MB.
 [`.npmrc`](.npmrc) turns off `legacy-peer-deps`, even when your own npm config turns it on: with it, npm skips `@emnapi/runtime`, a peer dependency that `astro check` needs.
 `make check`, the quality gate of the repo, runs `make docs-check` when your branch changes a file in `docs/`.
+`make docs-check` also opens each built page at the width of a phone in [Google Chrome](https://www.google.com/chrome/), with no window, so install Chrome first.
 
 The build must print no warning, so `make docs` and `make docs-check` stop on one: fix its cause, and never hide it.
 The only exception is a bug of a tool that no version fixes yet: [`scripts/known-build-warnings.ts`](scripts/known-build-warnings.ts) lists each one, with its reason and the link of its upstream issue.
@@ -346,6 +347,7 @@ This page holds no no-break space to copy: the test below tells you whether your
 The test reads every page, skips code and the row under the head of a table, and names each line that has a plain space where a no-break space belongs.
 It prints the line with `⍽` in the place of each such space: replace each `⍽` with a no-break space.
 It knows the units that `src/typography.ts` lists: add a unit there when a page needs it, with a test.
+`make docs-check` also reads each built French page at 390 pixels, and fails when a line starts with `»`, `:`, `;`, `?` or `!`, or ends with a lone `«`.
 The French texts of `maintain/store-text` get the French marks too, from their own test (`src/store-text.test.ts`): they sit in code blocks of an English page, which the test above skips.
 
 ### Choose the right shape
@@ -475,7 +477,7 @@ For example: "A builder who has never used Terminal stops at step 7: it does not
 12. **French.** A riders' page reads as French that a Paris rider would write, and the French and English pages say the same facts.
 13. **On a phone first.** Most riders read the site on an iPhone, so read each riders' page at phone width (390 pixels) before you read it on a computer.
     Check that its language menu, its menu and its tables work there.
-14. **No sideways scroll.** At the width of its reader (1280 pixels for a maintainer on a laptop, 390 for a rider on a phone), `document.documentElement.scrollWidth` equals `clientWidth`: measure the page, not only its code blocks.
-    A table can push the whole page sideways while every block wraps, and a text to paste is then cut at the right.
+14. **No sideways scroll.** `make docs-check` fails when a page, in English or French, is wider than a phone screen of 375 or 390 pixels or a laptop screen of 1280, and names the element that pushes it.
+    Look by eye for what fits and is still cut: a table whose last column has no room, a picture or a code block cut at the right with its own scroll bar.
 15. **The checks pass.** `make check` checks the length of the lines, the public text, the internal links of the site, the two languages of each riders' page and the draft notices.
     A change to a page with a date line, such as the privacy page, sets that date to the day of the change in each language, and `make check` fails when it does not.

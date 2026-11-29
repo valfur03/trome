@@ -9,7 +9,7 @@ help:
 	@echo "make docs                Build the docs site (stops on a new warning) and serve it at http://localhost:4321/ (PORT=<n> for another port)"
 	@echo "make docs-dev            Serve the docs with live reload, no search (PORT=<n> for another port)"
 	@echo "make docs-stop           Stop the docs server of this folder (when it runs in the background)"
-	@echo "make docs-check          Docs quality gate: unit tests + astro check + build + internal link check, and no warning"
+	@echo "make docs-check          Docs quality gate: unit tests + astro check + build + internal link check, and no warning + each page at phone width (needs Google Chrome)"
 
 node-check:
 	@./scripts/node-check.sh
@@ -34,6 +34,7 @@ docs-check: docs-install
 	@$(QUIET) $(LOGS)/docs-unit-tests.log '^ℹ (tests|fail) ' npm test
 	@$(QUIET) $(LOGS)/astro-check.log '^- [0-9]+ (errors|warnings)' npm run check
 	@$(QUIET) $(LOGS)/docs-build.log '\[build\] [0-9]+ page|^The docs build printed' node scripts/build-check.ts
+	@$(QUIET) $(LOGS)/docs-phone-width.log '^Phone width' node scripts/phone-width-check.ts
 
 docs-check-if-changed:
 	@if ./scripts/docs-changed.sh $(DOCS_BASE); then \
