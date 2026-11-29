@@ -83,7 +83,7 @@ Check that each one is ready before you start the step that needs it, so that yo
 - **For step 5: the beta app description and what to test,** a few lines for the testers, in French and in English: [the store text page](/en/maintain/store-text/#testflight-what-the-testers-read) holds the description, and `make release-notes` prints the What to Test, also when it answers `no release`.
 - **For steps 6 to 8: every field of the submission,** with where its value is: [Every field of the first submission](#every-field-of-the-first-submission).
 - **For step 6: the screenshots,** in French and in English, at 1320 × 2868 pixels, a size of the large display with Dynamic Island, made by `make store-screenshots`.
-- **For steps 5 and 7: the review notes,** in English and under 4,000 bytes ([in the store text page](/en/maintain/store-text/#what-app-review-reads-the-contact-and-the-notes)), and **the recording**: you film it yourself, on your iPhone, at a real station, with the final build.
+- **For steps 5 and 7: the review notes,** in English and under 4,000 bytes ([in the store text page](/en/maintain/store-text/#what-app-review-reads-the-contact-and-the-notes)), and **the recording**: you film it yourself, on your iPhone, at real stations, with the final build, as [its shot list](/en/maintain/store-text/#the-recording-for-app-review) says.
 - **For step 8: the notes of the version,** made from the notes that each change of the app writes in [`ios/changes/`](https://github.com/valfur03/trome/tree/main/ios/changes), in French and in English.
   `make release-notes` prints them: the What's New of the store and the What to Test of TestFlight, in each language, and the entry of `CHANGELOG.md`.
   It counts the notes that the build on the App Store does not hold, so it reads [the table of builds](#the-builds-that-riders-may-hold) and the tag of that build.
@@ -519,7 +519,7 @@ So the group stays small: the quota of the PRIM account is raised only after the
 ## Every field of the first submission
 
 Steps 6 to 8 fill in these fields, in the order of the screens of App Store Connect, as Apple's pages of 29 November 2026 name them.
-**Only you** marks a value that no file of the repo holds, and **No value yet** a choice to make before you submit.
+**Only you** marks a value that no file of the repo holds.
 
 | Screen | Field | The value, or where it is |
 |---|---|---|
@@ -534,7 +534,7 @@ Steps 6 to 8 fill in these fields, in the order of the screens of App Store Conn
 | | Data collection | "No, we do not collect data from this app", as the [privacy page](/en/privacy/) says: [compared below](#the-privacy-answer-compared-with-what-trome-keeps) |
 | **Pricing and Availability** | Price | Free, with France as the base country |
 | | App Availability | All Countries or Regions |
-| | iPhone and iPad apps on Macs with Apple silicon, and on Apple Vision Pro | No value yet: App Store Connect offers TROME there unless you turn it off |
+| | iPhone and iPad apps on Macs with Apple silicon, and on Apple Vision Pro | Off for both: TROME serves a phone that a rider carries to a station, and was never run on these devices ([step 6](#6-fill-in-the-store-page), item 9) |
 | **iOS App 1.0** (the version) | Version Number | `1.0.0` |
 | | Screenshots, in French and English | `make store-screenshots`: four pictures per language, at 1320 × 2868 pixels, made from the code of the build that you submit |
 | | Promotional Text, Description, Keywords | [The store text](/en/maintain/store-text/) |
@@ -546,7 +546,7 @@ Steps 6 to 8 fill in these fields, in the order of the screens of App Store Conn
 | | Contact: first name, last name, phone | Only you, never in a file of the repo |
 | | Contact: email | [The addresses](/en/maintain/store-text/#the-addresses) |
 | | Notes | [The review notes](/en/maintain/store-text/#what-app-review-reads-the-contact-and-the-notes) |
-| | Attachment: the recording | Only you: you film it with the build that you submit, and no file of the repo holds it |
+| | Attachment: the recording | Only you: you film it with the build that you submit, as [its shot list](/en/maintain/store-text/#the-recording-for-app-review) says |
 | | App Store Version Release | **Manually release this version** |
 | | Phased Release for Automatic Updates | Not offered for a first version |
 | **App Accessibility** | Accessibility Nutrition Labels | Not for the first submission: Apple publishes them only for a version that is on the store |
@@ -562,11 +562,11 @@ Each field can change until you submit, so the first six lines can be done befor
 1. In **Business**, answer the trader question, if it is not done yet: 2 minutes.
 2. Fill in **App Information** and the age rating: 20 minutes.
 3. Fill in **App Privacy**: the two addresses and the answer: 10 minutes.
-4. Fill in **Pricing and Availability**: 10 minutes.
+4. Fill in **Pricing and Availability**, with the Mac and Apple Vision Pro off: 10 minutes.
 5. In the version, paste the texts, the URLs and the copyright, in each language: 20 minutes.
 6. In the version, fill in the review contact and the notes, and choose **Manually release this version**: 10 minutes.
 7. When the build is chosen, upload its pictures in each language: 10 minutes.
-8. Film the recording at a station with that build, and attach it: 45 minutes.
+8. Film the recording with that build, as [its shot list](/en/maintain/store-text/#the-recording-for-app-review) says, and attach it: 45 minutes.
 9. Add the build, then click **Add for Review** and **Submit for Review**: 10 minutes.
 10. On the day that you pick, read the server's totals, then click **Release This Version**: 10 minutes.
 11. After the release, ask PRIM for a higher quota: 10 minutes.
@@ -606,6 +606,7 @@ Apple's help, read on 29 November 2026: [Platform version information](https://d
 [Screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/), [Manage app privacy](https://developer.apple.com/help/app-store-connect/manage-app-information/manage-app-privacy/),
 [Set an app age rating](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/), [Age ratings values and definitions](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/),
 [Set a price](https://developer.apple.com/help/app-store-connect/manage-app-pricing/set-a-price/), [Manage availability](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-for-your-app-on-the-app-store/),
+[Manage availability of iPhone and iPad apps on Macs with Apple silicon](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-of-iphone-and-ipad-apps-on-macs-with-apple-silicon/), [on Apple Vision Pro](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/manage-availability-of-iphone-and-ipad-apps-on-apple-vision-pro/),
 [EU Digital Services Act trader requirements](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/), [Release notes](https://developer.apple.com/help/app-store-connect/release-notes/).
 
 Paste the store text, in French first, then in English: choose the language at the top right of each page.
@@ -665,7 +666,7 @@ Apple counts the limits in characters, except the keywords, which it counts in b
 
 9. In the same page, scroll to **App Availability**, click **Set Up Availability**, choose **All Countries or Regions**, click **Next**, and **Confirm**.
    If China mainland then shows that an ICP filing number is missing, that is expected: it is a filing with the Chinese government that TROME does not have, so the app stays unavailable there.
-   The same page offers TROME on Macs with Apple silicon and on Apple Vision Pro: see [Every field of the first submission](#every-field-of-the-first-submission).
+   In the same page, under **Apple Silicon Mac Availability**, deselect **Make this app available**, and under **Apple Vision Pro Availability**, deselect **Make this app available on Apple Vision Pro**, then click **Save**: TROME is offered on iPhone only, and you can turn them on in a later version.
 
 </Steps>
 
@@ -685,7 +686,7 @@ Only App Review sees this part, and you can edit it at any time.
 
 <Steps>
 
-1. Film the recording on your iPhone, at a real station, with the build that you will submit: it shows what the review notes tell under HOW IT WORKS IN REAL USE.
+1. Film the recording on your iPhone, with the build that you will submit, as [its shot list](/en/maintain/store-text/#the-recording-for-app-review) says: it shows what the review notes tell under HOW IT WORKS IN REAL USE.
 
 2. In the version **1.0.0**, scroll to **App Review Information**.
    Leave **Sign-in required** off: TROME has no account.

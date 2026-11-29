@@ -227,7 +227,7 @@ App Review rarely sits in Paris, so the notes tell the reviewer how to see the L
 | Contact first name, last name and phone | Yours, given at the submission. Never write them in a file of the repo: the phone goes in the international format, with a plus sign and the country code. |
 | Contact email | <Contact /> |
 | Notes | The English text below (3734 of 4000 bytes). Apple accepts any language, and English is the one that every reviewer reads. |
-| Attachment | The recording of the real station: you film it with the build that you submit, and it shows what the notes tell under HOW IT WORKS IN REAL USE. |
+| Attachment | The recording of real stations: you film it with the build that you submit, as [its shot list](#the-recording-for-app-review) says, and it shows what the notes tell under HOW IT WORKS IN REAL USE. |
 
 ```text wrap
 I make TROME alone. It shows the next metro and RER trains at the station where you are, as a Live Activity on the lock screen. It works in Paris and Île-de-France only, so review it from anywhere with the example row below, which starts the Live Activity by hand; the attached video shows the start with the app closed, at a real station. No account, no sign-in, no purchase, no ads, no tracking. iPhone only, iOS 18 or later.
@@ -249,8 +249,33 @@ TRAIN DATA: real times come from the PRIM service of Île-de-France Mobilités, 
 ```
 
 Check each line of these notes against the build that you submit: `make run RELEASE=1` runs the app as the store ships it in the Simulator, with no Testing tools.
-The bullets about the closed app are true only if the Live Activity starts by itself with the build that you submit: see it on your iPhone at a station first.
+The bullet about the closed app is true only if the Live Activity starts by itself with the build that you submit: [the recording](#the-recording-for-app-review) says what to cut when it does not.
 Keep the sentence about the video only when the video is attached, and keep the sentence about the server only while it runs.
+
+## The recording for App Review
+
+You film it once, in one take, on your iPhone, with the build that you submit, and attach it at [step 7 of the release guide](/en/maintain/release-on-the-app-store/#7-give-app-review-the-notes-the-recording-and-your-contact).
+
+- **Length:** 60 to 90 seconds: cut the walks out before you attach it, for example in iMovie on the iPhone.
+- **How:** a screen recording of the iPhone, in portrait, with the iPhone in English, no voice and no hands.
+  Only if the recording goes black on the lock screen, film the screen with a second phone.
+- **Before:** delete TROME, then install the build from TestFlight, so that iOS asks its questions again.
+
+The viewer sees, in this order:
+
+1. **The first launch.** Within 150 meters of a metro or RER station with two lines or more, open TROME, then tap **Allow While Using App**, **Change to Always Allow**, and **Allow** for notifications.
+2. **The Live Activity at the station.** The main screen says "On the lock screen:" and the station.
+   Lock the iPhone: the lock screen shows the Live Activity with its real times.
+   If iOS asks "Allow Live Activities from TROME?", tap **Allow**, then **Always Allow** if it asks again.
+   Unlock, and go to the Home Screen: the Dynamic Island shows the next train.
+3. **The next line.** Lock the iPhone, and tap the station name: the Live Activity shows the next line of the station.
+4. **The start with the app closed,** only if the build does it: see it at a station before you film.
+   Swipe the Live Activity away, keep TROME in the app switcher, and walk to another station with the iPhone locked.
+   Within 150 meters of it, the Live Activity shows on the lock screen with no tap.
+
+If the build does not do shot 4, cut it, and cut in the notes the bullet that starts "With the app closed" and, in their first paragraph, the words from "; the attached video" to the end of that sentence.
+
+No shot shows a notification, a snooze or the example: the notes ask the reviewer to try the example.
 
 ## TestFlight: what the testers read
 
