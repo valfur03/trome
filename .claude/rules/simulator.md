@@ -35,7 +35,6 @@ All worktrees use one shared Simulator, named `RATP-Shared`.
   It is short enough to give the Mac back soon when the factory stops.
   A small background process (`ios/scripts/sim-lock.sh watch`) does this.
   It uses no Simulator and almost no CPU, and it stops by itself.
-  With the second slot on, it does the same for each slot, with the same delay.
 - **The wallpaper updates of iOS.** Before its tests, each test run waits while iOS has a wallpaper update due or running (`ios/scripts/simulator.sh`, `wait_for_wallpaper_update`), and checks once more just before the tests.
   Why: the update takes the Mac to a load above 200 for minutes, and iOS then stops the widget process at its watchdog, so a Live Activity test fails (TASK-562).
   A due update that iOS holds back past 10 minutes is not waited for again; one that runs is always waited for to its end.
@@ -49,11 +48,9 @@ All worktrees use one shared Simulator, named `RATP-Shared`.
   When it cannot shut it down, it stops, and it does not boot a second one.
   `make simulator-shutdown` removes the app from `RATP-Shared-Small` and keeps it booted, alone.
   The watcher shuts it down after 5 minutes with no job.
-  So each size switch (`make run`, then `make run SMALL=1`, then back) waits for a cold boot of the other size (about 125 of load, and the job takes about 4 times longer than on a warm Simulator, TASK-84).
+  So each size switch (`make run`, then `make run SMALL=1`, then back) waits for a cold boot of the other size (the job takes about 4 times longer than on a warm Simulator).
   This cost is accepted, and it is not a bug.
-  Why: on 2026-09-28, the prompter decided that no design may boot or keep a second Simulator running for speed (doc-3, "no second Simulator on this Mac"; doc-1, section "Testing").
-  From 2026-09-27 (TASK-92) to 2026-09-28, the scripts kept the other size booted, so that a size switch did not wait for a cold boot.
-  That kept a second Simulator running next to a job, for speed, so TASK-119 removed it.
+  Why: no design may boot or keep a second Simulator running for speed (doc-3, "no second Simulator on this Mac").
   Never boot another Simulator by hand to check a screen size.
 - **A Simulator that something else boots.** While a job or a `make run` holds the lock, the watcher (`ios/scripts/sim-lock.sh watch`) checks every 10 seconds that no other shared Simulator of its slot boots during the job.
   It shuts down a shared Simulator of the slot that the job does not use, also one that was already booted when the job took the lock (for example, left by a worktree with older scripts).
@@ -110,13 +107,7 @@ A job reset keeps the wallpaper; a new or erased Simulator does not, so run `mak
 So is `make live-activity-render` (the render check of the Live Activity views, see `.claude/rules/render-check.md`).
 So is `make release-run-check`, which starts the app as the store ships it (`make merge` runs it after the E2E tests).
 
-A `make merge` of app code holds the lock only for its test runs: the E2E tests, the Release app run and the render check (see `.claude/rules/merge.md`).
-It rebases, runs `make check` and builds the tests first, with no Simulator lock, and frees the lock when the test runs end, before the fast-forward.
-Why: the rebase, the gate and the builds use no Simulator, and held it for about 9.5 minutes of each merge, while QA, reviews and E2E runs waited (TASK-489).
-Before all that, it takes a merge lock (`/tmp/ratp-merge.lock`, with `lockf`), so only one merge runs at a time, and it keeps that lock while it waits for the Simulator, so `main` cannot move between its gate and its tests.
-A merge goes first in the line from the moment it asks for the Simulator, before the jobs that came first, except a job that one merge has already passed; the job that holds the lock keeps it to its end, and the merge says which job it waits for.
-A merge that rebases, runs its gate or waits in the queue does not ask yet, so a job may take the free Simulator then, and the merge waits for it.
-A merge with no app code takes no Simulator lock.
+A `make merge` of app code holds the lock only for its test runs, and goes first in the line (`.claude/rules/merge.md`); a merge with no app code takes no Simulator lock.
 A `ios/scripts/sim-lock.sh job` that starts inside a job that holds the lock runs at once, in that job's slot: so the `make e2e` of `make merge` does not wait for its own lock.
 It does not free the lock when it ends: the outer job does.
 It writes its own line in the check ledger (below), and the outer job then writes none.
@@ -133,7 +124,7 @@ Each Simulator job adds one line to `~/Library/Logs/TROME/simulator-jobs.tsv` wh
 A `make run` adds its line at `make simulator-shutdown`, so its hold counts the whole session.
 Each wait of the build gate adds a line to `~/Library/Logs/TROME/build-waits.tsv`.
 `make simulator-times` sums them up by kind (`SINCE=2026-10-08` for a part).
-Each check that runs through `sim-lock.sh job` also adds one JSON line to the check ledger, `<git common dir>/factory-checks.jsonl` (`.claude/rules/tooling.md`, "Setup standard: v2"): its kind, its result, its time and wait, where it ran (`FACTORY_CHECK_WHERE`), its commit, its task,
+Each check that runs through `sim-lock.sh job` also adds one JSON line to the check ledger, `<git common dir>/factory-checks.jsonl` (`.claude/rules/tooling.md`, "Setup standard: v3"): its kind, its result, its time and wait, where it ran (`FACTORY_CHECK_WHERE`), its commit, its task,
 and the highest load and lowest idle CPU of the Mac during the check (`load_max`, `idle_min`; null when the check ended before the first sample of 10 s).
 A job stopped by a signal adds no line, and a write that fails never changes the end of the job.
 Never delete or edit these files: they compare the Simulator time across weeks.
@@ -152,7 +143,6 @@ Every job that uses the Simulator (`make run`, `make e2e`, `make docs-screenshot
 
 ## When your job ends
 
-Free the Simulator right after your last check, not later (see "Hold the Simulator only while you use it").
 Before your job ends, run this again in your worktree, to be sure.
 It removes your app from the Simulator and frees the lock (needed after `make run`, and harmless after `make e2e`):
 
