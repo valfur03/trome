@@ -101,6 +101,9 @@ const { id, kind = 'steps' } = Astro.props;
     position: relative;
     float: inline-end;
     margin-inline-start: 0.5rem;
+    /* The site gives the last child of a short list item a bottom margin: on the float, it
+       hangs into the next item, whose box then sits to its left, off the column. */
+    margin-block: 0;
   }
 
   docs-checklist :global(.checklist-tick::before) {
