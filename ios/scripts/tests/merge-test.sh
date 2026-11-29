@@ -181,6 +181,8 @@ lock_state() {
 }
 
 git init -q -b main "$repo"
+# make merge refuses a repo with no email of its own (see the test of that below).
+git -C "$repo" config user.email test@example.com
 commit "$repo" base base
 cat > "$repo/.git/hooks/reference-transaction" << 'EOF'
 #!/bin/sh
@@ -952,6 +954,35 @@ echo release > "$state/release-merge-lock"
 wait "$merge_lock_holder"
 expect "a task that got a new commit while its make merge waited does not land" "$(finish_merge waited) $(rev main)" "1 $before"
 expect "that task keeps its new commit" "$(rev task/waited)" "$waited_head"
+
+# With no email in the repo config, a commit takes the one of the global config, which may be an address that must not be public.
+# The task runs in a worktree, which shares the repo config: the check reads that one.
+printf '[user]\n\temail = global-only@example.com\n' > "$state/global-config"
+export GIT_CONFIG_GLOBAL="$state/global-config"
+git -C "$repo" config --unset user.email
+lockf -k "$RATP_MERGE_LOCK" sh -c 'read -r line < "$0"' "$state/release-merge-lock" &
+merge_lock_holder=$!
+until ! lockf -s -k -t 0 "$RATP_MERGE_LOCK" true 2> /dev/null; do sleep 0.1; done
+app_task noemail
+before=$(rev main)
+merge noemail
+echo release > "$state/release-merge-lock"
+wait "$merge_lock_holder"
+expect "with no email in the repo config, make merge fails, and main does not move" "$status $(rev main)" "1 $before"
+expect "it fails before it waits for a lock, and runs no gate" "$(contains "$state/noemail.log" "waiting for the merge") $(cat "$state/steps")" "no "
+expect "it says what is wrong, who fixes it, and the command" \
+    "$(contains "$state/noemail.log" "this repo has no email of its own in its git config, so each commit takes the email of the global git config. The owner of the repo sets it one time, in the main folder: git config user.email <address>. Do not run it yourself")" "yes"
+expect "it names no address, not even the global one" "$(grep -c "@" "$state/noemail.log")" "0"
+
+# The repo config may set the email through a file that it includes.
+printf '[user]\n\temail = included@example.com\n' > "$state/included-config"
+git -C "$repo" config include.path "$state/included-config"
+app_task includedemail
+merge includedemail
+expect "with the email in a file that the repo config includes, make merge lands the task" "$status $(rev main)" "0 $(rev task/includedemail)"
+git -C "$repo" config --unset include.path
+git -C "$repo" config user.email test@example.com
+export GIT_CONFIG_GLOBAL=/dev/null
 
 fake_node() {
     mkdir -p "$1"

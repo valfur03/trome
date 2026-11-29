@@ -38,6 +38,7 @@ Run it through fnm whatever the branch changes: the shell of an agent loads no N
 `make merge` uses the Node of its caller and calls no Node manager, so it works with any of them.
 When that Node is older than the one of `.nvmrc` and the branch changes `docs/`, `server/`, `contracts/` or `video/`, `make merge` refuses at once, before it waits for a lock, and says what to run.
 Why: twice (2026-10-04 and 2026-10-07), a merge waited for the lock, then failed in the gate because the shell had the old default Node and the branch changed a docs page.
+`make merge` also refuses at once while the repo's own git config (shared by all the worktrees) has no `user.email`, since each commit would then take the global email of the Mac, which must not be public (decision-58): only the prompter sets it, once, in his folder; no agent runs that command.
 Run it in the background: it can wait long for the Simulator lock.
 
 **A merge goes first, but passes a job only once.** The Simulator jobs that wait stand in a line (`.claude/rules/simulator.md`).

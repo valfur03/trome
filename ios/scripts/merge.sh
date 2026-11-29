@@ -108,6 +108,14 @@ check_node() {
     fail "'$branch' changes docs/, server/, contracts/ or video/, so the gate needs Node $required (see .nvmrc), but the active Node is $active. Run make merge again with that Node, for example: fnm exec --using=.nvmrc -- make merge (run 'fnm install' once before)."
 }
 
+# A commit takes the email of the global git config when the repo sets none, and that can be an address that must not be
+# public. The repo config is shared by all the worktrees, so one setting covers them all. The check reads only whether
+# the email is set, and never prints it. It runs at once, before a lock.
+check_email() {
+    [ -z "$(git config --local --includes user.email 2> /dev/null)" ] || return 0
+    fail "this repo has no email of its own in its git config, so each commit takes the email of the global git config. The owner of the repo sets it one time, in the main folder: git config user.email <address>. Do not run it yourself: ask the owner, then run make merge again."
+}
+
 # The gate of a train needs the Node that each of its tasks needs: when the Node of this process is too old,
 # it takes the Node that the make merge of another task of the train found.
 use_node_of() {
@@ -645,6 +653,7 @@ case "${1:-}" in
         [ -z "$problem" ] || fail "$problem"
         problem=$(target_folder_problem "$root")
         [ -z "$problem" ] || fail "$problem"
+        check_email
         check_node
         enqueue
         lockf -s -k -t 0 "$merge_lock" true || step "waiting for the merge of another worktree to end; this task may go in its train"
