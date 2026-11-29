@@ -420,8 +420,8 @@ So right after each upload, you raise `CURRENT_PROJECT_VERSION` by 1 and commit 
     Never edit an older set: `make server-check` fails on it, and fails too when a build of the table has no set.
     The same commit records the phone set of the build, next to its promises: run `make phone-set-record BUILD=1.0.0-6`, which refuses when the app code is not the code of the tag.
     It writes in `contracts/phone/1.0.0-6/` the exact values that this build keeps on the phone for each state of a rider (Automatic mode, the Live Activity that it follows, its last times), and the content of its Live Activity for each case of `contracts/live-activity/cases/`.
-    It refuses with `is not the code of builds/1.0.0/6: record from the commit of the build` when a change of the app code reached `main` after the build, for example while Apple processed it.
-    Then record the set in a second folder of the repo that holds the commit of the tag, copy the set into your folder, and remove the second folder:
+    That refusal happens when a change of the app code reached `main` after the build, for example while Apple processed it, and its message ends with `record from the commit of the build`.
+    Then record the set in a second checkout of the repo, at the tag, copy the set into your folder, and remove the second checkout:
 
     ```sh
     git worktree add --detach ../trome-1.0.0-6 builds/1.0.0/6
@@ -430,7 +430,8 @@ So right after each upload, you raise `CURRENT_PROJECT_VERSION` by 1 and commit 
     git worktree remove --force ../trome-1.0.0-6
     ```
 
-    Its set is not in git, so `git worktree remove` needs `--force`, and your copy keeps the set for the commit of this item.
+    The recorded set is a new file that git does not track, so `git worktree remove` needs `--force`.
+    The copy in `contracts/phone/` is the one that you commit with this item.
     `make test` reads every recorded set with the code of today, and fails when an update would forget what a rider set.
     Never edit a recorded phone set while its build is in the field: `make check` fails when one of its files changes, moves or goes, or when a file joins it, until the row of its build is retired.
     And the job **Phone set** of the release checks prints `Phone set of 1.0.0 (6): found` or `missing` for the newest build in the field, and fails when it is missing.
