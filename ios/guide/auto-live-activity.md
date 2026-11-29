@@ -208,7 +208,7 @@ While a Live Activity shows, the app must go on getting the position, to switch 
 - **A closed app.**
   iOS wakes it with region monitoring (`CLMonitor`), at most 20 regions for each app.
   The app watches the 18 nearest stations (150 meters), the stop area of the shown or last station (250 meters), and one larger area around the rider.
-  When the rider leaves that area, it picks the nearest stations again, from the position of iOS, or from a new one that it asks for when that one is older than 2 minutes.
+  When the rider leaves that area, it picks the nearest stations again, from the position of iOS, or from a new one that it asks for when that one is older than 2 minutes; it keeps the old ones when that position is less than 100 meters from where it picked them, as after a ride underground, when iOS can give the last place where it saw the phone.
   While it follows the position, it also picks them again each 100 meters.
   With a fake position, the app watches no region.
   The Simulator cannot watch regions, so check this wake on an iPhone.
