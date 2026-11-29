@@ -158,6 +158,6 @@ expect "every rule file has front matter that YAML reads, with a paths list (wit
     "$(cat "$state/yaml")" "valid"
 
 expect "CLAUDE.md, which every session loads, stays at 200 lines at most" "$([ "$(wc -l < "$root/CLAUDE.md")" -le 200 ] && echo yes || echo no)" "yes"
-expect "CLAUDE.md stays at 12,000 bytes at most" "$([ "$(wc -c < "$root/CLAUDE.md")" -le 12000 ] && echo yes || echo no)" "yes"
+expect "CLAUDE.md stays at 6,000 bytes at most" "$([ "$(wc -c < "$root/CLAUDE.md")" -le 6000 ] && echo yes || echo no)" "yes"
 
 [ "$failures" -eq 0 ]

@@ -12,6 +12,7 @@ The rules themselves, each with its reason in one sentence, are in those two fil
 
 ## Why one Simulator job, and never a second Simulator
 
+On 2026-09-26, each worktree booted its own Simulator: seven ran at once on the 8-core Mac, the load average went above 600, and the prompter could not work, so the lock lets one Simulator job run at a time.
 The boot of a second Simulator next to a booted one, even with no job running, takes the Mac to an unsafe load (234 to 333, TASK-106, below).
 A boot with no other Simulator booted measured lower (about 125 to 157, TASK-84 and the QA of TASK-92).
 
