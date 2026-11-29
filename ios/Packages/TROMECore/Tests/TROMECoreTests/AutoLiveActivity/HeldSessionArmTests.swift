@@ -92,7 +92,7 @@ struct HeldSessionArmTests {
         #expect(lines(log).prefix(3) == [
             "iOS ran the app for a region: no screen of the app came to the front in its first 5 s (held session on)",
             "Held session on for 10 min: held again at launch; no swipe seen before",
-            launchLine,
+            launchLine
         ])
     }
 
@@ -156,7 +156,7 @@ struct HeldSessionArmTests {
         #expect(lines(log).prefix(3) == [
             "iOS ran the app: no screen of the app came to the front in its first 5 s",
             "Held session off: the app was installed or updated",
-            launchLine,
+            launchLine
         ])
     }
 }

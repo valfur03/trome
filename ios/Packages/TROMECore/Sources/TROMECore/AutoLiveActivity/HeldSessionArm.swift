@@ -77,10 +77,10 @@ public final class HeldSessionArm {
     }
 
     /// The switch of the Wake log. On holds the session at once, off lets it go at once.
-    public func turn(on: Bool) {
-        guard on != state.isOn else { return }
-        state.isOn = on
-        if on {
+    public func turn(on wanted: Bool) {
+        guard wanted != state.isOn else { return }
+        state.isOn = wanted
+        if wanted {
             state.lastOn = now()
             state.install = install
             session.hold()

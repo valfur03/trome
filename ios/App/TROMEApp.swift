@@ -33,9 +33,6 @@ struct TROMEApp: App {
             store: CurrentStationStore(storage: UserDefaults.standard)
         )
         let regionWatcher = Self.makeRegionWatcher(catalog: stationCatalog, locationService: locationService)
-        #if WAKE_LOG
-        let heldSessionArm = Self.makeHeldSessionArm(wakeLog: regionWatcher.wakeLog)
-        #endif
         let departuresProvider = Self.departuresProvider(primConfiguration, walkRecord: regionWatcher.wakeLog)
         let nextTrainsModel = NextTrainsModel(provider: departuresProvider, catalog: stationCatalog)
         let liveActivityClient = ActivityKitStationLiveActivityClient()
@@ -65,20 +62,16 @@ struct TROMEApp: App {
         _permissionsModel = State(initialValue: PermissionsModel(locationPermission: permission))
         self.regionWatcher = regionWatcher
         _locationService = State(initialValue: locationService)
-        _nearestStationModel = State(
-            initialValue: NearestStationModel(
-                permission: permission,
-                locationService: locationService,
-                catalog: stationCatalog
-            )
-        )
+        _nearestStationModel = State(initialValue: NearestStationModel(
+            permission: permission, locationService: locationService, catalog: stationCatalog
+        ))
         _currentStationModel = State(initialValue: currentStationModel)
         _nextTrainsModel = State(initialValue: nextTrainsModel)
         _liveActivityModel = State(initialValue: liveActivityModel)
         _autoLiveActivityModel = State(initialValue: autoLiveActivityModel)
         _automaticModeModel = State(initialValue: automaticModeModel)
         #if WAKE_LOG
-        _heldSessionArm = State(initialValue: heldSessionArm)
+        _heldSessionArm = State(initialValue: CoreLocationHeldSession.makeArm(wakeLog: regionWatcher.wakeLog))
         #endif
     }
 
@@ -191,28 +184,6 @@ struct TROMEApp: App {
         #endif
         return regionWatcher
     }
-
-    #if WAKE_LOG
-    /// The test switch that holds a location session (`ios/guide/testing-tools.md`): made at the start of each launch,
-    /// so that a launch that iOS made in the background holds the session again at once, as Apple asks.
-    private static func makeHeldSessionArm(wakeLog: WakeLog?) -> HeldSessionArm {
-        let arm = HeldSessionArm(
-            storage: UserDefaults.standard,
-            session: CoreLocationHeldSession(),
-            wakeLog: wakeLog,
-            install: CoreLocationHeldSession.install()
-        )
-        arm.launch()
-        NotificationCenter.default.addObserver(
-            forName: UIApplication.willTerminateNotification, object: nil, queue: .main
-        ) { [weak arm] _ in
-            MainActor.assumeIsolated {
-                arm?.appWillTerminate()
-            }
-        }
-        return arm
-    }
-    #endif
 
     private static func primConfigurationOfThisBuild() -> PRIMConfiguration? {
         #if DEBUG
