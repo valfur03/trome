@@ -39,6 +39,8 @@ All worktrees use one shared Simulator, named `RATP-Shared`.
 - **The wallpaper updates of iOS.** Before its tests, each test run waits while iOS has a wallpaper update due or running (`ios/scripts/simulator.sh`, `wait_for_wallpaper_update`), and checks once more just before the tests.
   Why: the update takes the Mac to a load above 200 for minutes, and iOS then stops the widget process at its watchdog, so a Live Activity test fails (TASK-562).
   A due update that iOS holds back past 10 minutes is not waited for again; one that runs is always waited for to its end.
+  `make e2e` does not wait for a prewarm that iOS holds back (due for 30 s with no start), since a test that fails next to it runs once more: after a cold boot, iOS held one for 11.5 minutes, so the job held the lock for its whole limit, and the prewarm still ran in its tests (TASK-575).
+  The picture and film runs have no rerun, so they still wait.
   iOS can still run a held update during the tests: a test that fails next to it runs once more after its end (`.claude/rules/tests.md`).
 - **The smallest iPhone.** To check a screen on the smallest supported iPhone (375 x 667 pt), run `make run SMALL=1`.
   It uses a second shared Simulator, `RATP-Shared-Small` (an iPhone SE), through the same lock.

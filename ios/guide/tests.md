@@ -69,6 +69,7 @@ make e2e ONLY="SnoozeTests LiveActivityTests"
 It builds the tests first, then waits for the shared Simulator only to run them: `make e2e-build` does only the build, and `make e2e NO_BUILD=1` then runs the tests of that build.
 A run may first wait for iOS to update its wallpapers, which keeps the Simulator so busy that a test next to it can fail: usually a few seconds after the Simulator restarts its home screen, a few minutes after the Simulator boots, and once a day a few minutes.
 iOS can hold an update back for minutes, so the wait can reach 10 minutes, and an update that has started is always waited for to its end; the run checks once more just before its tests.
+`make e2e` does not wait for the update that iOS makes at each restart of the home screen when iOS holds it back (due for 30 s with no start): after a cold boot, iOS held it for 11 minutes, and a wait costs more than the rerun below.
 iOS can still run a held update during the tests: a test that fails next to it runs once more after its end, and `make e2e` names it as flaky when it then passes.
 The tests have no train data key, so the Live Activity says "Times unavailable" unless a test asks for fake trains.
 On a pass, `make e2e` prints the counts of the tests and their time.

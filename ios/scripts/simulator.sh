@@ -7,6 +7,7 @@ springboard_wait_seconds=${TROME_SPRINGBOARD_WAIT_SECONDS:-60}
 widget_host_wait_seconds=${TROME_WIDGET_HOST_WAIT_SECONDS:-240}
 widget_host_log_seconds=60
 wallpaper_update_wait_seconds=${TROME_WALLPAPER_UPDATE_WAIT_SECONDS:-600}
+wallpaper_prewarm_held_seconds=${TROME_WALLPAPER_PREWARM_HELD_SECONDS:-}
 wallpaper_update_run_seconds=600
 wallpaper_update_submit_seconds=300
 wallpaper_update_task_prefix=com.apple.springboard.posterboardupdate.
@@ -336,6 +337,13 @@ wait_for_wallpaper_prewarm() {
 # update: iOS once ran the daily one 31 minutes after it was due, and a newer iOS may never run it on an idle Simulator.
 # The limit never cuts a task that runs: it ends within minutes (2.2 minutes on 2026-11-07, after iOS held it back for
 # 8 minutes), a test next to it fails, and the state turns idle 10 minutes after its start anyway.
+# A job whose tests run once more after an update that they failed next to (make e2e sets
+# TROME_WALLPAPER_PREWARM_HELD_SECONDS) does not wait for a prewarm that iOS holds back: one due for that many seconds
+# with no start. iOS started 28 of 32 prewarms within 3 s of their due time (2026-11-19 to 2026-11-29), but after a
+# cold boot it gave both of its slots for heavy tasks to Spotlight and held one for 11.5 minutes (2026-11-29: due
+# 16:01:19, run at 16:12:52 for 1 s, in the middle of the tests, which passed): the job waited its whole limit with the
+# Simulator lock held, and the prewarm still ran in its tests. A rerun of a failed test costs less than that wait.
+# The other jobs (the pictures, the film) have no rerun, so they still wait up to the limit.
 wait_for_wallpaper_task() {
     udid=$1
     task=$2
@@ -347,6 +355,13 @@ wait_for_wallpaper_task() {
     while state=$(wallpaper_update_state "$udid" "$task" "$@") && [ "$state" != idle ]; do
         if [ "$udid $task $state" = "$(cat "$wallpaper_update_gave_up" 2> /dev/null)" ]; then
             echo "A job already waited $wallpaper_update_wait_seconds s for $label ($state); going on" >&2
+            return 0
+        fi
+        if [ -n "$wallpaper_prewarm_held_seconds" ] && [ "$task" = "$wallpaper_update_task_of_each_start" ] \
+            && [ "$state" != "${state#due from }" ] \
+            && due=$(LC_ALL=C date -j -f '%a %b %d %H:%M:%S %Y' "${state#due from }" +%s 2> /dev/null) \
+            && [ $(($(date +%s) - due)) -ge "$wallpaper_prewarm_held_seconds" ]; then
+            echo "iOS holds back $label ($state); going on, as a test that fails next to it runs once more" >&2
             return 0
         fi
         if [ -z "$waited" ]; then

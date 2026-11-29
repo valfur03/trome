@@ -403,7 +403,7 @@ daily_update_reads() {
     sed -n 's/^overnight //p' "$state/dasd-reads.$default" 2> /dev/null | paste -s -d ' ' -
 }
 wallpaper_update_message() {
-    sed -n -E 's/.*(Waiting for the daily update|Waiting for the wallpaper prewarm|still [a-z]+|has ended|already waited).*/\1/p' "$state/wallpaper-update.err" | paste -s -d ' ' -
+    sed -n -E 's/.*(Waiting for the daily update|Waiting for the wallpaper prewarm|still [a-z]+|has ended|already waited|holds back).*/\1/p' "$state/wallpaper-update.err" | paste -s -d ' ' -
 }
 expect "a job runs at once when the scheduler of iOS logs nothing of the daily wallpaper update" "$(wait_for_wallpaper_update) $(wallpaper_update_message)" "ran "
 wallpaper_update_submitted "Sun Oct 18 05:38:47 2099" > "$state/dasd-log.$default"
@@ -491,6 +491,32 @@ prewarm_of_2026_11_07 run > "$state/dasd-log.$default.next"
 "$scripts/sim-lock.sh" job "$scripts/simulator.sh" wait-for-wallpaper-prewarm sh -c 'echo ran > "$FAKE_SIM_STATE/after-wallpaper-update"' 2> "$state/wallpaper-update.err" > /dev/null
 expect "the last read before the tests waits for a due wallpaper prewarm, then runs the tests" "$(cat "$state/after-wallpaper-update" 2> /dev/null || echo "did not run") $(wallpaper_update_message)" "ran Waiting for the wallpaper prewarm has ended"
 rm -f "$state/after-wallpaper-update" "$state/dasd-log.$default" "$state/dasd-log.$default.next"
+# A make e2e runs a test that fails next to a wallpaper update once more (TROME_WALLPAPER_PREWARM_HELD_SECONDS), so it
+# does not wait for a prewarm that iOS holds back. The lines of the run of 2026-11-29 (shortened): after a cold boot,
+# dasd held the prewarm from 16:01:19 to 16:12:52, as Spotlight had both of its slots for heavy tasks, and the job
+# waited its whole limit of 600 s for it.
+prewarm_of_2026_11_29() {
+    echo '2026-11-29 16:00:22.781 Df SpringBoard[55819:30721e] [com.apple.FrontBoard:Process] Bootstrapping osservice<com.apple.SpringBoard>'
+    echo '2026-11-29 16:00:54.346 Df SpringBoard[61599:30c3df] [com.apple.FrontBoard:Process] Bootstrapping osservice<com.apple.SpringBoard>'
+    echo '2026-11-29 16:01:19.568 Df dasd[55846:30a7a9] [com.apple.duetactivityscheduler:lifecycle] SUBMITTED com.apple.springboard.posterboardupdate.prewarm:845F2D at priority 30 (Sun Nov 29 16:01:19 2026 - Sun Nov 29 16:06:19 2026)'
+}
+prewarm_of_2026_11_29 > "$state/dasd-log.$default"
+expect "a job of make e2e goes on at once when iOS holds the wallpaper prewarm back (the run of 2026-11-29)" "$(TROME_WALLPAPER_PREWARM_HELD_SECONDS=30 TROME_WALLPAPER_UPDATE_WAIT_SECONDS=0 wait_for_wallpaper_update) $(wallpaper_update_message)" "ran holds back"
+rm -f "$TROME_LOGS/wallpaper-update-gave-up"
+prewarm_of_2026_11_29 > "$state/dasd-log.$default"
+"$scripts/sim-lock.sh" job env TROME_WALLPAPER_PREWARM_HELD_SECONDS=30 TROME_WALLPAPER_UPDATE_WAIT_SECONDS=0 "$scripts/simulator.sh" wait-for-wallpaper-prewarm sh -c 'echo ran > "$FAKE_SIM_STATE/after-wallpaper-update"' 2> "$state/wallpaper-update.err" > /dev/null
+expect "the last read of make e2e before the tests goes on at once when iOS holds the wallpaper prewarm back" "$(cat "$state/after-wallpaper-update" 2> /dev/null || echo "did not run") $(wallpaper_update_message)" "ran holds back"
+rm -f "$state/after-wallpaper-update" "$state/dasd-log.$default" "$TROME_LOGS/wallpaper-update-gave-up" "$TROME_LOGS/wallpaper-update-read.$default".*
+prewarm_of_2026_11_29 > "$state/dasd-log.$default"
+expect "a job with no rerun (the pictures, the film) still waits up to its limit for a wallpaper prewarm that iOS holds back" "$(TROME_WALLPAPER_UPDATE_WAIT_SECONDS=0 wait_for_wallpaper_update) $(wallpaper_update_message)" "ran Waiting for the wallpaper prewarm still due"
+rm -f "$TROME_LOGS/wallpaper-update-gave-up"
+# iOS starts a prewarm that it does not hold within 3 s of its due time: a make e2e still waits for it.
+(dasd_time=$(date '+%Y-%m-%d %H:%M:%S'); wallpaper_prewarm_submitted "$(date '+%a %b %e %H:%M:%S %Y')") > "$state/dasd-log.$default"
+{ cat "$state/dasd-log.$default"; wallpaper_prewarm_started; wallpaper_prewarm_completed; } > "$state/dasd-log.$default.next"
+expect "a job of make e2e waits for a wallpaper prewarm that has just become due, until iOS has run it, then runs" "$(TROME_WALLPAPER_PREWARM_HELD_SECONDS=30 wait_for_wallpaper_update) $(wallpaper_update_message)" "ran Waiting for the wallpaper prewarm has ended"
+wallpaper_update_submitted "Sat Oct  3 05:35:18 2026" > "$state/dasd-log.$default"
+expect "a job of make e2e still waits up to its limit for a due daily wallpaper update, which runs for minutes" "$(TROME_WALLPAPER_PREWARM_HELD_SECONDS=30 TROME_WALLPAPER_UPDATE_WAIT_SECONDS=0 wait_for_wallpaper_update) $(wallpaper_update_message)" "ran Waiting for the daily update still due"
+rm -f "$TROME_LOGS/wallpaper-update-gave-up" "$state/dasd-log.$default" "$state/dasd-log.$default.next"
 
 language_at_restart() {
     cat "$state/language-at-springboard-restart.$default" 2> /dev/null || echo "no restart"
