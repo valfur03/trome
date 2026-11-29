@@ -96,7 +96,8 @@ Add one only where the app meets iOS and no unit test can see the bug; a new ste
 - Start the file with a comment that says what it checks on the real iOS, and why a unit test cannot.
 - Look at what the rider sees, such as the Live Activity, not at a label of the app, which only repeats what the app believes.
 - Set the scene with iOS (`moveThePhone(to:)`) or a launch argument, not by tapping through the app or the Testing tools.
-- Give each test its own stations, and wait for what the app or iOS shows, never for a fixed time.
+- Give each test its own stations, and wait for what the app or iOS shows, never for a fixed time, and check no duration: `make lint` refuses a sleep, a clock or a deadline in `ios/UITests/`.
+- When the flow needs a timer of the app to run out, start the app with a short one (the launch arguments below), and wait for what it changes.
 - When a test changes the Simulator position, wait for what the new position changes before the next step (the position reaches the app some time later): the Live Activity in the Notification Center, or the app label "On the lock screen: <station>" before the test leaves the app.
 
 Each class inherits from `E2ETestCase` ([`ios/UITests/E2ETestCase.swift`](../UITests/E2ETestCase.swift)):
@@ -106,6 +107,8 @@ Each class inherits from `E2ETestCase` ([`ios/UITests/E2ETestCase.swift`](../UIT
 | `makeApp()`, `launch(_:)` | Make the app with a clean state, launch it, and answer the permission popups. Use them, not `app.launch()`. |
 | `resetLocationAuthorization(of:)` | Resets the location permission, so that the next launch shows the real popups. Use it, not `app.resetAuthorizationStatus(for: .location)`: on the reset, iOS may start the app in the background, and a launch at that moment fails with "No such process". |
 | `waitFor(_:)`, `waitForNo(_:)`, `tap(_:)` | Wait up to 30 seconds for an element to show or to go, or before a tap. |
+| `waitUntil(_:)` | Waits up to 30 seconds, with the waiter of XCTest, until a condition on several elements holds; the condition may take one step each time it is asked (a tap on a popup). |
+| `positionStreamStopped()` | An expectation, made before the Home press, that the position stream of the app stopped in the background (debug builds): the app ended it, or iOS stopped it for an app no longer in use. A test of the pocket waits for it, in place of a wait for the 10 s of iOS. |
 | `moveThePhone(to:)` | Sets the position of the Simulator, which the app reads through its real Core Location code. |
 | `openNotificationCenter(over:)`, `liveActivityStation(_:)` | Open the Notification Center, where the Live Activity shows as on the lock screen, and find a station in it. |
 | `bringToFront(_:)` | Opens the app again, and waits until the Notification Center no longer covers it and iOS has made the app active (the invisible mark `uiTestScenePhase` of a debug build). Use it before a tap, even when the app shows, not `app.activate()`: iOS drops a tap until the end of its own animation, up to a second after the Notification Center leaves the screen. |
@@ -131,6 +134,7 @@ Why: a launch argument, since removed, once kept the app following the position 
 | A fake position (Testing tools) | Always trusted; iOS never sees it, and the app watches no area. | None: `--reset-location-source` (every class) puts back the real GPS. | Every class: the Simulator position, read through Core Location. |
 | A Live Activity shown by hand (Testing tools) | It starts far from its station, and ends at 250 m only after the phone came near. | None. | `AutoLiveActivityTests`. |
 | `-liveActivityMaximumDuration`, `-exampleDuration` | Shorter limits than the 45 minutes and the 10 minutes of the example. | None. | No test waits 45 minutes: the unit tests of the rules check the end. |
+| `-resumePositionTrust <seconds>` | How old a held position may be for a resume (a cancel of a pause or a snooze) to use it with no ask to iOS, in place of 15 s; 0 always asks iOS. | `SwipeAwayTests`, so that it asks iOS for a fresh position with no wait of 15 s. | `SnoozeTests` cancels its snooze with the 15 s; `ResumePositionRulesTests` checks both sides of the 15 s. |
 | A Debug build | No [silent start](auto-live-activity.md#the-silent-start): a Simulator build does not ask the server, and a real server pushes only to the Release build. | Every class. | None in the Simulator: `AutoLiveActivitySilentStartTests`, the server tests, and a [walk with a TestFlight build](testing-tools.md#record-a-walk-with-a-testflight-build). |
 | The Wake log (a Debug build, or a build for a walk) | It also asks iOS for coarse moves and visits ([Which trigger brought the app back](testing-tools.md#which-trigger-brought-the-app-back)), which a store build does not; the app decides nothing on them. | Every class. | `make release-run-check` starts the store app, which asks for neither; `AutoLiveActivityWakeTriggersTests` shows that the areas, the decisions and the asks to the server are the same with the triggers on or off. |
 

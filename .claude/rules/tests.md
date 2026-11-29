@@ -31,6 +31,7 @@ For each thing that could go wrong, ask: what could a rider lose, and what is th
 - **E2E test** (the shared Simulator, the factory's bottleneck).
   Only for a seam where the app's code meets iOS and a fake would lie: ActivityKit starts, switches and ends a real Live Activity; the widget process draws the app's ContentState; iOS runs the intents of the Live Activity buttons; iOS shows no notification of the app; the position from iOS reaches the rules; the permission popups come in order.
   Assert on what the rider or iOS shows (the Live Activity in the Notification Center, the notification, the popup), not on an app label.
+  Wait for what the rider or iOS shows, or for a signal of the app, never for a time, and assert no duration: a timer of the app gets a short launch argument; the lint `ui_tests_wait_and_never_time` (`ios/.swiftlint.yml`) refuses a sleep, a clock or a deadline in `ios/UITests/`.
   Set up the state with a platform hook (`XCUIDevice.location`) or a launch argument, not through the app screen or the Testing tools.
   Fake only what is not the seam under test (`--fake-trains` replaces PRIM).
   A new launch argument or Testing tool that changes a rider's path goes in the list of `ios/guide/tests.md` ("The test flags and a rider's path"), with the test that runs that path without it, or why the Simulator cannot (TASK-513: a keep-awake flag hid a pocket switch that never came).
