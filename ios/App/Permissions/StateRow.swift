@@ -7,12 +7,12 @@ struct StateRow<Title: View>: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 8) {
+            HStack(alignment: .center, spacing: NightLook.Spacing.medium) {
                 title
                 Spacer(minLength: 0)
                 pill
             }
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: NightLook.Spacing.small) {
                 title
                 pill
             }

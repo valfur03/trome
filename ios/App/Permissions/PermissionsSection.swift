@@ -101,16 +101,16 @@ private struct PermissionRow: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: NightLook.Spacing.medium) {
             StateRow(state: state, kind: pill) {
                 Text(title)
-                    .font(.headline)
+                    .font(NightLook.Fonts.rowTitle)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("\(kind.rawValue)PermissionStatus")
             if let hint {
                 Text(hint)
-                    .font(.footnote)
+                    .font(NightLook.Fonts.explanation)
                     .foregroundStyle(NightLook.secondaryText)
                     .accessibilityIdentifier("\(kind.rawValue)PermissionHint")
             }

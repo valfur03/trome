@@ -10,7 +10,7 @@ struct LiveActivityControls: View {
     @Environment(AutoLiveActivityModel.self) private var autoLiveActivity
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: NightLook.Spacing.medium) {
             if liveActivity.isShowing {
                 ShownLiveActivityControls()
             } else if let station {

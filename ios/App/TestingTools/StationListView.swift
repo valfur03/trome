@@ -14,7 +14,7 @@ struct StationListView: View {
                     VStack(alignment: .leading) {
                         Text(station.name)
                         Text(station.lines.map(\.displayName).joined(separator: " · "))
-                            .font(.caption)
+                            .font(NightLook.Fonts.toolCaption)
                             .foregroundStyle(.secondary)
                     }
                     .accessibilityElement(children: .combine)

@@ -5,17 +5,17 @@ struct NightPlate<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NightLook.Spacing.large) {
             content
         }
         .padding(NightLook.platePadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .foregroundStyle(.white)
+        .foregroundStyle(NightLook.textOnFill)
         .background(NightLook.plate, in: shape)
         .overlay {
             shape.strokeBorder(
-                isProblem ? NightLook.problem : .white.opacity(0.12),
-                lineWidth: isProblem ? NightLook.problemBorder : 1
+                isProblem ? NightLook.problem : NightLook.plateBorder,
+                lineWidth: isProblem ? NightLook.problemBorder : NightLook.hairline
             )
         }
     }

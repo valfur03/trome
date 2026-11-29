@@ -3,14 +3,14 @@ import SwiftUI
 struct IconChip<Icon: View>: View {
     @ViewBuilder let icon: Icon
 
-    @ScaledMetric(relativeTo: .headline) private var size: CGFloat = 32
+    @ScaledMetric(relativeTo: .headline) private var size = NightLook.iconChipSize
 
     var body: some View {
         icon
-            .font(.body.weight(.semibold))
+            .font(NightLook.Fonts.chipIcon)
             .foregroundStyle(NightLook.link)
             .frame(width: size, height: size)
-            .background(NightLook.divider, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .background(NightLook.divider, in: RoundedRectangle(cornerRadius: NightLook.chipCorner, style: .continuous))
     }
 }
 

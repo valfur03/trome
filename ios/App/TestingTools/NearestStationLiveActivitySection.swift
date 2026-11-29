@@ -17,14 +17,14 @@ struct NearestStationLiveActivitySection: View {
 
     var body: some View {
         Section {
-            VStack(spacing: 12) {
+            VStack(spacing: NightLook.Spacing.large) {
                 if liveActivity.isShowing {
                     ShownLiveActivityControls()
                 } else {
                     showNearestStationButton
                     if let problem {
                         Text(message(for: problem))
-                            .font(.footnote)
+                            .font(NightLook.Fonts.explanation)
                             .multilineTextAlignment(.center)
                             .accessibilityIdentifier("nearestStationProblem")
                     }

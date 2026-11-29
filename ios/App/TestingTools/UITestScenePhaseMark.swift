@@ -7,12 +7,14 @@ import SwiftUI
 // tests the sign of iOS itself: it says "active" only once iOS has made the app active.
 struct UITestScenePhaseMark: View {
     static let identifier = "uiTestScenePhase"
+    /// Not a look: the smallest view that a UI test can find, and that no one sees.
+    private static let side: CGFloat = 1
 
     let isActive: Bool
 
     var body: some View {
         Color.clear
-            .frame(width: 1, height: 1)
+            .frame(width: Self.side, height: Self.side)
             .allowsHitTesting(false)
             .accessibilityElement()
             .accessibilityIdentifier(Self.identifier)

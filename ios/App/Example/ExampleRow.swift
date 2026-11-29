@@ -21,20 +21,20 @@ struct ExampleRow: View {
                 }
             } label: {
                 Label {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: NightLook.Spacing.xxSmall) {
                         Text("See an example")
-                            .font(.headline)
+                            .font(NightLook.Fonts.rowTitle)
                             .foregroundStyle(isDisabled ? NightLook.secondaryText : NightLook.text)
                         if isDisabled {
                             Text("Real trains already showing")
-                                .font(.footnote)
+                                .font(NightLook.Fonts.explanation)
                                 .foregroundStyle(NightLook.secondaryText)
                                 .accessibilityIdentifier("exampleExplanation")
                         }
                     }
                 } icon: {
                     IconChip(systemImage: "eye.fill")
-                        .opacity(isDisabled ? 0.5 : 1)
+                        .opacity(isDisabled ? NightLook.disabledOpacity : 1)
                 }
                 .labelStyle(.rowTitle)
                 .frame(maxWidth: .infinity, minHeight: NightLook.minimumTapHeight, alignment: .leading)

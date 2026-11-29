@@ -8,10 +8,10 @@ struct NextTrainsSection: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: NightLook.Spacing.large) {
             if let station = currentStation.station {
                 Text(station.name)
-                    .font(.title2.bold())
+                    .font(NightLook.Fonts.plateTitle)
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("currentStationName")
                 NavigationLink("Change station") {

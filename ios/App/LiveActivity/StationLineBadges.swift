@@ -5,7 +5,7 @@ struct StationLineBadges: View {
     let lines: [TransitLine]
 
     var body: some View {
-        WrappingLayout(spacing: 6) {
+        WrappingLayout(spacing: NightLook.Spacing.small) {
             ForEach(lines, id: \.self) { line in
                 LineBadge(line: line, surface: .header)
             }

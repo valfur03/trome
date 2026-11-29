@@ -19,7 +19,7 @@ struct StationPickerView: View {
                         Text(station.name)
                             .foregroundStyle(.primary)
                         Text(station.lines.map(\.displayName).joined(separator: " · "))
-                            .font(.caption)
+                            .font(NightLook.Fonts.toolCaption)
                             .foregroundStyle(.secondary)
                     }
                     Spacer()

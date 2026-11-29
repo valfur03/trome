@@ -79,7 +79,7 @@ private struct DepartureBoardView: View {
             let groups = board.groups
                 .filter { $0.isShown(at: context.date) }
                 .map { ($0, $0.upcomingTimes(after: context.date)) }
-            VStack(spacing: 8) {
+            VStack(spacing: NightLook.Spacing.medium) {
                 if groups.isEmpty {
                     ProgressView("Updating the next trains…")
                         .accessibilityIdentifier("nextTrainsLoading")
@@ -88,7 +88,7 @@ private struct DepartureBoardView: View {
                     DepartureRow(group: group, times: times, now: context.date)
                 }
                 Text("Updated at \(updatedAt.formatted(date: .omitted, time: .standard))")
-                    .font(.footnote)
+                    .font(NightLook.Fonts.explanation)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("nextTrainsUpdatedAt")
             }
@@ -112,17 +112,17 @@ private struct DepartureRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        HStack(alignment: .firstTextBaseline, spacing: NightLook.Spacing.large) {
             Text(group.line.displayName)
-                .font(.subheadline.bold())
-                .padding(.horizontal, 8)
-                .padding(.vertical, 2)
+                .font(NightLook.Fonts.toolLineName)
+                .padding(.horizontal, NightLook.Spacing.medium)
+                .padding(.vertical, NightLook.Spacing.xxSmall)
                 .background(.quaternary, in: Capsule())
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: NightLook.Spacing.xxSmall) {
                 Text(group.destination)
                 if let stationName = group.stationName {
                     Label(stationName, systemImage: "figure.walk")
-                        .font(.caption)
+                        .font(NightLook.Fonts.toolCaption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -131,8 +131,8 @@ private struct DepartureRow: View {
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
         }
-        .padding(12)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10))
+        .padding(NightLook.Spacing.large)
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: NightLook.Tools.trainRowCorner))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("departureRow")
     }

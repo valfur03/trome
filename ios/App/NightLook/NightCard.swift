@@ -5,7 +5,7 @@ struct NightCard<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: NightLook.Spacing.large) {
             content
         }
         .padding(NightLook.cardPadding)

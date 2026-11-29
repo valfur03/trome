@@ -7,10 +7,10 @@ struct NextTrainsScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 24) {
+            VStack(spacing: NightLook.Spacing.xxLarge) {
                 NextTrainsSection()
                 Text(primConfiguration == nil ? "Train data key: not set" : "Train data key: set")
-                    .font(.footnote)
+                    .font(NightLook.Fonts.explanation)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("primKeyStatus")
             }

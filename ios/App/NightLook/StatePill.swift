@@ -11,17 +11,17 @@ struct StatePill: View {
     let kind: Kind
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
+        HStack(alignment: .firstTextBaseline, spacing: NightLook.Spacing.xSmall) {
             Image(systemName: systemImage)
                 .accessibilityHidden(true)
             Text(state)
                 .textCase(.uppercase)
         }
-        .font(.caption.weight(.heavy))
-        .foregroundStyle(.white)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
-        .background(background, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .font(NightLook.Fonts.pill)
+        .foregroundStyle(NightLook.textOnFill)
+        .padding(.horizontal, NightLook.Spacing.medium)
+        .padding(.vertical, NightLook.Spacing.xSmall)
+        .background(background, in: RoundedRectangle(cornerRadius: NightLook.pillCorner, style: .continuous))
     }
 
     private var systemImage: String {

@@ -21,9 +21,9 @@ struct ButtonLabel: View {
                 Text(verbatim: " ")
                     .hidden()
                 oneLine
-                    .font(.callout)
+                    .font(NightLook.Fonts.toolButton)
             }
-            VStack(spacing: 4) {
+            VStack(spacing: NightLook.Spacing.xSmall) {
                 icon
                 title
                     .multilineTextAlignment(.center)
@@ -36,7 +36,7 @@ struct ButtonLabel: View {
     }
 
     private var oneLine: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: NightLook.Spacing.medium) {
             icon
             title
                 .lineLimit(1)

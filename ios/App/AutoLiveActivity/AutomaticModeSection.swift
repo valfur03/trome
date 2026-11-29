@@ -27,7 +27,7 @@ struct AutomaticModeSection: View {
             Toggle(isOn: isOn) {
                 Label {
                     Text("Automatic mode")
-                        .font(.headline)
+                        .font(NightLook.Fonts.rowTitle)
                 } icon: {
                     IconChip {
                         PositionWaitIcon(systemImage: "location.fill", isWaiting: isTurningOn)
@@ -80,7 +80,7 @@ struct AutomaticModeSection: View {
                 .accessibilityIdentifier("cancelStationPause")
             } else if automaticMode.mode != .turnedOff, autoLiveActivity.cannotFindPosition {
                 Label("Can’t find your position for now", systemImage: "location.slash")
-                    .font(.subheadline)
+                    .font(NightLook.Fonts.detail)
                     .accessibilityIdentifier("positionNotFound")
             }
         }
@@ -114,11 +114,11 @@ private struct SnoozeState: View {
 
     var body: some View {
         StateRow(state: "Snoozed", kind: .neutral(systemImage: "bell.slash.fill")) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: NightLook.Spacing.xxSmall) {
                 Text("Back on at \(end, style: .time)")
-                    .font(.headline)
+                    .font(NightLook.Fonts.rowTitle)
                 Text(.currentDate, format: .reference(to: end, allowedFields: [.hour, .minute]))
-                    .font(.footnote)
+                    .font(NightLook.Fonts.explanation)
                     .foregroundStyle(NightLook.secondaryText)
             }
         }
@@ -131,11 +131,11 @@ private struct PauseState: View {
     let paused: PausedStation
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: NightLook.Spacing.xxSmall) {
             Text("Paused at \(paused.station.name) until \(paused.end, style: .time)")
-                .font(.headline)
+                .font(NightLook.Fonts.rowTitle)
             Text(.currentDate, format: .reference(to: paused.end, allowedFields: [.hour, .minute]))
-                .font(.footnote)
+                .font(NightLook.Fonts.explanation)
                 .foregroundStyle(NightLook.secondaryText)
         }
         .accessibilityElement(children: .combine)

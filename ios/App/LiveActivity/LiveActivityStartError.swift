@@ -10,11 +10,11 @@ struct LiveActivityStartError: View {
         if let error = autoLiveActivity.liveActivityProblem {
             Label {
                 Text(message(for: error))
-                    .font(.subheadline.weight(.semibold))
+                    .font(NightLook.Fonts.label)
                     .accessibilityIdentifier("liveActivityError")
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.white, NightLook.problem)
+                    .foregroundStyle(NightLook.textOnFill, NightLook.problem)
                     .accessibilityHidden(true)
             }
             if error == .turnedOff {

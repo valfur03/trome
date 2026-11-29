@@ -101,7 +101,7 @@ struct TestingToolsView: View {
                 .accessibilityIdentifier("useCoordinates")
             if let coordinatesError {
                 Text(coordinatesError)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(NightLook.Tools.error)
             }
         } header: {
             Text("Coordinates")
@@ -122,7 +122,7 @@ struct TestingToolsView: View {
             .accessibilityIdentifier("findAddress")
             if let addressError {
                 Text(addressError)
-                    .foregroundStyle(.red)
+                    .foregroundStyle(NightLook.Tools.error)
             }
         }
     }
@@ -134,7 +134,7 @@ struct TestingToolsView: View {
                 Text(nearby.station.name)
                     .accessibilityIdentifier("nearestStationName")
                 Text(nearestStationDetails(nearby))
-                    .font(.caption)
+                    .font(NightLook.Fonts.toolCaption)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("nearestStationLines")
             }

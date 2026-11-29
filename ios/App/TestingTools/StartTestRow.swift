@@ -36,7 +36,7 @@ struct StartTestRow: View {
             Text(verbatim: asked ? text("Sent", "Envoyé") : text("Not sent", "Non envoyé"))
         } icon: {
             Image(systemName: asked ? "paperplane.fill" : "xmark.circle")
-                .foregroundStyle(asked ? Color.accentColor : .red)
+                .foregroundStyle(asked ? NightLook.Tools.sent : NightLook.Tools.error)
         }
         .labelStyle(StatusLabelStyle(showsTitle: asked))
         .foregroundStyle(.secondary)

@@ -3,14 +3,14 @@ import SwiftUI
 struct ProblemButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.body.bold())
+            .font(NightLook.Fonts.button)
             .multilineTextAlignment(.center)
-            .foregroundStyle(.white)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .foregroundStyle(NightLook.textOnFill)
+            .padding(.horizontal, NightLook.Spacing.xLarge)
+            .padding(.vertical, NightLook.Spacing.large)
             .frame(maxWidth: .infinity, minHeight: NightLook.buttonHeight)
-            .background(NightLook.problem, in: .rect(cornerRadius: NightLook.buttonHeight / 2, style: .continuous))
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .background(NightLook.problem, in: .rect(cornerRadius: NightLook.buttonCorner, style: .continuous))
+            .opacity(configuration.isPressed ? NightLook.pressedOpacity : 1)
             .contentShape(.rect)
     }
 }

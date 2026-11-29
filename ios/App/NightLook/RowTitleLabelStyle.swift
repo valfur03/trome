@@ -16,7 +16,7 @@ private struct RowTitle: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: NightLook.Spacing.large) {
             if !dynamicTypeSize.isAccessibilitySize {
                 configuration.icon
             }

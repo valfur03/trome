@@ -8,7 +8,7 @@ struct ShownLiveActivityControls: View {
     var body: some View {
         if let shownStation = autoLiveActivity.shownStation {
             Text(verbatim: "On the lock screen: \(shownStation.name)")
-                .font(.footnote)
+                .font(NightLook.Fonts.explanation)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("testingToolsLiveActivityStationName")

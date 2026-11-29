@@ -27,10 +27,10 @@ private struct LinkRow: View {
 
     var body: some View {
         Link(destination: destination) {
-            HStack(spacing: 12) {
+            HStack(spacing: NightLook.Spacing.large) {
                 Label {
                     Text(title)
-                        .font(.headline)
+                        .font(NightLook.Fonts.rowTitle)
                         .foregroundStyle(NightLook.text)
                 } icon: {
                     IconChip(systemImage: systemImage)
@@ -38,7 +38,7 @@ private struct LinkRow: View {
                 .labelStyle(.rowTitle)
                 Spacer(minLength: 0)
                 Image(systemName: "arrow.up.right")
-                    .font(.footnote.bold())
+                    .font(NightLook.Fonts.smallMark)
                     .foregroundStyle(NightLook.secondaryText)
                     .accessibilityHidden(true)
             }

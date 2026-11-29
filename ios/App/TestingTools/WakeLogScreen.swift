@@ -79,10 +79,10 @@ private struct WakeLogRow: View {
 
     var body: some View {
         Label {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: NightLook.Spacing.xxSmall) {
                 Text(entry.text)
                 Text(WakeLog.time(of: entry))
-                    .font(.caption)
+                    .font(NightLook.Fonts.toolCaption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
@@ -107,14 +107,14 @@ private struct WakeLogRow: View {
 
     private var colour: Color {
         switch entry.kind {
-        case .launch: .secondary
-        case .system: .blue
-        case .regions: .teal
-        case .decision: .orange
-        case .notification: .green
-        case .silentStart: .purple
-        case .trains: .indigo
-        case .prim: .pink
+        case .launch: NightLook.Tools.wakeLaunch
+        case .system: NightLook.Tools.wakeSystem
+        case .regions: NightLook.Tools.wakeRegions
+        case .decision: NightLook.Tools.wakeDecision
+        case .notification: NightLook.Tools.wakeNotification
+        case .silentStart: NightLook.Tools.wakeSilentStart
+        case .trains: NightLook.Tools.wakeTrains
+        case .prim: NightLook.Tools.wakePRIM
         }
     }
 }

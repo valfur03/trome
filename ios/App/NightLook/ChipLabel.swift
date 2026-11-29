@@ -6,12 +6,12 @@ struct ChipLabel<Icon: View>: View {
 
     var body: some View {
         Label { title } icon: { icon }
-            .font(.subheadline.weight(.semibold))
+            .font(NightLook.Fonts.label)
             .foregroundStyle(NightLook.text)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.horizontal, NightLook.Spacing.xLarge)
+            .padding(.vertical, NightLook.Spacing.medium)
             .frame(minHeight: NightLook.minimumTapHeight)
-            .background(NightLook.divider, in: .rect(cornerRadius: NightLook.minimumTapHeight / 2, style: .continuous))
+            .background(NightLook.divider, in: .rect(cornerRadius: NightLook.chipLabelCorner, style: .continuous))
             .contentShape(.rect)
     }
 }

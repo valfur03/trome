@@ -12,3 +12,39 @@ included:
 excluded:
   - .build
   - Packages/TROMECore/.build
+
+# The views of the app screen take every look value from one tokens file, so the look cannot drift.
+# The Live Activity (Widget/) keeps its own measured sizes, so these rules do not read it.
+custom_rules:
+  night_look_spacing:
+    name: "Spacing outside NightLook"
+    included: "/ios/App/.*\\.swift$"
+    excluded: "/ios/App/NightLook/NightLook\\.swift$"
+    regex: '\.padding\(\s*((\.\w+|\[[^\]]*\])\s*,\s*)?-?\d|\bspacing:\s*-?\d'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use a step of NightLook.Spacing, or add the value to ios/App/NightLook/NightLook.swift."
+    severity: error
+  night_look_size:
+    name: "Size or corner outside NightLook"
+    included: "/ios/App/.*\\.swift$"
+    excluded: "/ios/App/NightLook/NightLook\\.swift$"
+    regex: 'cornerRadius\s*[:(]\s*\d|\.frame\([^)]*\b(width|height|minWidth|minHeight|maxWidth|maxHeight|idealWidth|idealHeight):\s*\d|lineWidth:\s*\d|@ScaledMetric[^\n]*=\s*\d'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use a size or a corner of NightLook, or add the value to ios/App/NightLook/NightLook.swift."
+    severity: error
+  night_look_font:
+    name: "Font outside NightLook"
+    included: "/ios/App/.*\\.swift$"
+    excluded: "/ios/App/NightLook/NightLook\\.swift$"
+    regex: '\.font\(\s*(?!NightLook\.Fonts\.)|\.system\(\s*size:|\bFont\.\w+'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use a font of NightLook.Fonts, or add it to ios/App/NightLook/NightLook.swift."
+    severity: error
+  night_look_colour:
+    name: "Colour outside NightLook"
+    included: "/ios/App/.*\\.swift$"
+    excluded: "/ios/App/NightLook/NightLook\\.swift$"
+    regex: '\b(UI)?Color\s*\(|#colorLiteral|\b0x[0-9A-Fa-f]{6}\b|(?<![\w)\]])\.(red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|white|black|gray|accentColor)\b|\bColor\.(red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|white|black|gray|accentColor)\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use a colour of NightLook, or add it to ios/App/NightLook/NightLook.swift."
+    severity: error

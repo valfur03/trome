@@ -10,10 +10,10 @@ struct UpdateTheAppSection: View {
             NightCard(isProblem: true) {
                 Label {
                     Text("Update the app")
-                        .font(.subheadline.weight(.semibold))
+                        .font(NightLook.Fonts.label)
                 } icon: {
                     Image(systemName: "arrow.down.app.fill")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(NightLook.attention)
                         .accessibilityHidden(true)
                 }
                 .accessibilityElement(children: .combine)

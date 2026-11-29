@@ -19,11 +19,11 @@ struct ContentView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: NightLook.cardSpacing) {
                     Text(verbatim: appName)
-                        .font(.largeTitle.bold())
+                        .font(NightLook.Fonts.screenTitle)
                         .foregroundStyle(NightLook.text)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("appTitle")
-                        .padding(.horizontal, 4)
+                        .padding(.horizontal, NightLook.pageTextInset)
                     ServerOutSection()
                     UpdateTheAppSection()
                     LiveActivityStateSection()
@@ -33,21 +33,21 @@ struct ContentView: View {
                     #if DEBUG
                     if case .fake(let fakePosition) = locationService.source {
                         Label("Fake position: \(fakePosition.name)", systemImage: "location.slash.fill")
-                            .font(.footnote.bold())
-                            .foregroundStyle(.orange)
+                            .font(NightLook.Fonts.smallMark)
+                            .foregroundStyle(NightLook.attention)
                             .accessibilityIdentifier("fakePositionBanner")
-                            .padding(.horizontal, 4)
+                            .padding(.horizontal, NightLook.pageTextInset)
                     }
                     #endif
                     AboutSection()
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: NightLook.Spacing.medium) {
                         TrainDataSourceNotice()
                         StationDataSourceNotice()
                     }
-                    .font(.footnote)
+                    .font(NightLook.Fonts.explanation)
                     .foregroundStyle(NightLook.secondaryText)
                     .tint(NightLook.link)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, NightLook.pageTextInset)
                 }
                 .padding(.horizontal, NightLook.pageMargin)
                 .padding(.bottom, NightLook.pageMargin)

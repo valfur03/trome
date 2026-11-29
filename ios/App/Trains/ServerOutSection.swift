@@ -9,7 +9,7 @@ struct ServerOutSection: View {
             NightCard {
                 Label {
                     message(LiveTimesComeBack(retryAt: retryAt, now: Date()))
-                        .font(.subheadline.weight(.semibold))
+                        .font(NightLook.Fonts.label)
                 } icon: {
                     Image(systemName: "antenna.radiowaves.left.and.right.slash")
                         .foregroundStyle(NightLook.secondaryText)
