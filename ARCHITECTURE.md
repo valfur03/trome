@@ -187,19 +187,17 @@ The Testing tools are for Debug builds: each of their files is inside `#if DEBUG
 The Wake log screen and its few files are the one exception: a build for a test walk needs them in Release, and a Release build gets them only when its settings ask for them ([how](ios/guide/testing-tools.md#record-a-walk-with-a-testflight-build)).
 `make release-archive-check` proves that the build for the App Store does not have them.
 
-## Rules about files
+## Where a file goes, and what it is called
 
-[`.claude/rules/ios-code.md`](.claude/rules/ios-code.md) states each rule of the code structure with its reason, and the review checks them.
-Here are the ones that decide where a file goes.
+These facts help you find a file or place a new one.
+[`.claude/rules/ios-code.md`](.claude/rules/ios-code.md) is the one home of the rules of the code structure, with their reasons and their exceptions: read it before you add a file.
 
-- **Views hold no rules.** A view reads a model and calls it, and a rule goes in `TROMECore` with a unit test.
-- **Access control.** In `TROMECore`, only what the app or the widget uses is `public`, and the rest stays `internal`: tests use `@testable import TROMECore`.
-- **One main type for each file,** with the name of the type.
-  An extension that adds a topic is `Type+Topic.swift`.
-  A name says a role (`...View`, `...Section`, `...Screen`, `...Model`, `...Rules`, `...Store`), and an adapter starts with the name of its framework.
-- **No loose files at the top of a module.** The few exceptions, such as `TROMEApp.swift`, `ContentView.swift` and the String Catalogs, are listed in the rule file.
-- **Each text a rider sees is in English in the code and in French in the String Catalog of its target.**
-  `TROMECore` holds none: the app and the widget make the texts ([languages.md](ios/guide/languages.md)).
+- A view reads a model and calls it, and the rule that it needs is in `TROMECore`, with a unit test.
+- In `TROMECore`, only what the app or the widget uses is `public`, and tests reach the rest with `@testable import TROMECore`.
+- A file holds one main type and has its name, and an extension that adds a topic is `Type+Topic.swift`.
+  A name ends with its role (`...View`, `...Section`, `...Screen`, `...Model`, `...Rules`, `...Store`), and an adapter starts with the name of its framework.
+- A module has no loose file at its top, apart from a few that the rule file lists, such as `TROMEApp.swift`, `ContentView.swift` and the String Catalogs.
+- Each text that a rider sees is in English in the code and in French in the String Catalog of its target, and `TROMECore` holds none ([languages.md](ios/guide/languages.md)).
 
 ## Where each kind of test goes
 
