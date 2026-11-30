@@ -683,7 +683,8 @@ The notes tell them how to see the Live Activity from anywhere, and the recordin
 Only App Review sees this part, and you can edit it at any time.
 
 The notes tell that the Live Activity starts with the app closed, and the recording shows it, so 1.0 does not ship without that start.
-You name the build to submit only after a walk record shows that start with the same code: the record of a walk with a build for a walk ([how it is made](https://github.com/valfur03/trome/blob/main/ios/guide/testing-tools.md#record-a-walk-with-a-testflight-build)), a build that you never submit itself.
+You name the build to submit only after the record of a walk shows that start.
+That record comes from a build for a walk ([how it is made](https://github.com/valfur03/trome/blob/main/ios/guide/testing-tools.md#record-a-walk-with-a-testflight-build)), which you never submit itself: the build to submit is the same app code uploaded again, with the build number raised by 1 and no Wake log.
 Then you film shot 4 of the recording every time.
 When a take shows no start, film it again at another station or hour.
 When several takes show none, this build does not start with the app closed: do not submit it.
