@@ -546,7 +546,7 @@ Steps 6 to 8 fill in these fields, in the order of the screens of App Store Conn
 | | Contact: first name, last name, phone | Only you, never in a file of the repo |
 | | Contact: email | [The addresses](/en/maintain/store-text/#the-addresses) |
 | | Notes | [The review notes](/en/maintain/store-text/#what-app-review-reads-the-contact-and-the-notes) |
-| | Attachment: the recording | Only you: you film it with the build that you submit, as [its shot list](/en/maintain/store-text/#the-recording-for-app-review) says |
+| | Attachment: the recording | Only you: you film it with the build that you submit, as [its shot list](/en/maintain/store-text/#the-recording-for-app-review) says, with shot 4 (the start with the app closed) every time |
 | | App Store Version Release | **Manually release this version** |
 | | Phased Release for Automatic Updates | Not offered for a first version |
 | **App Accessibility** | Accessibility Nutrition Labels | Not for the first submission: Apple publishes them only for a version that is on the store |
@@ -566,7 +566,7 @@ Each field can change until you submit, so the first six lines can be done befor
 5. In the version, paste the texts, the URLs and the copyright, in each language: 20 minutes.
 6. In the version, fill in the review contact and the notes, and choose **Manually release this version**: 10 minutes.
 7. When the build is chosen, upload its pictures in each language: 10 minutes.
-8. Film the recording with that build, as [its shot list](/en/maintain/store-text/#the-recording-for-app-review) says, and attach it: 45 minutes.
+8. Film the recording with that build, shot 4 included, as [its shot list](/en/maintain/store-text/#the-recording-for-app-review) says, and attach it: 45 minutes.
 9. Add the build, then click **Add for Review** and **Submit for Review**: 10 minutes.
 10. On the day that you pick, read the server's totals, then click **Release This Version**: 10 minutes.
 11. After the release, ask PRIM for a higher quota: 10 minutes.
@@ -682,11 +682,17 @@ App Review is rarely in Paris, so a reviewer cannot see a station arrive.
 The notes tell them how to see the Live Activity from anywhere, and the recording shows it at a real station.
 Only App Review sees this part, and you can edit it at any time.
 
+The notes tell that the Live Activity starts with the app closed, and the recording shows it, so 1.0 does not ship without that start.
+You name the build to submit only after a walk record shows that start with the same code: the record of a walk with a build for a walk ([how it is made](https://github.com/valfur03/trome/blob/main/ios/guide/testing-tools.md#record-a-walk-with-a-testflight-build)), a build that you never submit itself.
+Then you film shot 4 of the recording every time.
+When a take shows no start, film it again at another station or hour.
+When several takes show none, this build does not start with the app closed: do not submit it.
+
 <Checklist id="release-review-info">
 
 <Steps>
 
-1. Film the recording on your iPhone, with the build that you will submit, as [its shot list](/en/maintain/store-text/#the-recording-for-app-review) says: it shows what the review notes tell under HOW IT WORKS IN REAL USE.
+1. Film the recording on your iPhone, with the build that you will submit, as [its shot list](/en/maintain/store-text/#the-recording-for-app-review) says, shot 4 (the start with the app closed) included: it shows what the review notes tell under HOW IT WORKS IN REAL USE.
 
 2. In the version **1.0.0**, scroll to **App Review Information**.
    Leave **Sign-in required** off: TROME has no account.
@@ -723,7 +729,7 @@ So before the day, read the server's totals of the TestFlight weeks, and check t
 
 <Steps>
 
-1. In the version **1.0.0**, scroll to **Build**, click the **+** button, choose the build that you tested with TestFlight in **Add Build**, and click **Done**.
+1. In the version **1.0.0**, scroll to **Build**, click the **+** button, choose the build that you tested with TestFlight and filmed in **Add Build**, and click **Done**.
    If the build shows **Missing Compliance**, click **Manage** and answer as in [step 4](#4-build-upload-and-check-the-first-build).
 
 2. In **App Store Version Release**, select **Manually release this version**.

@@ -249,7 +249,7 @@ TRAIN DATA: real times come from the PRIM service of Île-de-France Mobilités, 
 ```
 
 Check each line of these notes against the build that you submit: `make run RELEASE=1` runs the app as the store ships it in the Simulator, with no Testing tools.
-The bullet about the closed app is true only if the Live Activity starts by itself with the build that you submit: [the recording](#the-recording-for-app-review) says what to do when it does not.
+The bullet about the closed app is true because you submit only a build whose walk record shows the Live Activity starting by itself with the app closed: [step 7 of the release guide](/en/maintain/release-on-the-app-store/#7-give-app-review-the-notes-the-recording-and-your-contact) names the build only after that record, and [the recording](#the-recording-for-app-review) shows the start once more.
 Keep the sentence about the video only when the video is attached, and keep the sentence about the server only while it runs.
 
 ## The recording for App Review
@@ -269,11 +269,13 @@ The viewer sees, in this order:
    If iOS asks "Allow Live Activities from TROME?", tap **Allow**, then **Always Allow** if it asks again.
    Unlock, and go to the Home Screen: the Dynamic Island shows the next train.
 3. **The next line.** Lock the iPhone, and tap the station name: the Live Activity shows the next line of the station.
-4. **The start with the app closed,** only if the build does it: see it at a station before you film.
+4. **The start with the app closed.** Film it every time: the notes tell of it, and the video must show it.
    Swipe the Live Activity away, so that the next station starts its own, do not force-quit TROME, and walk to another station with the iPhone locked.
    Within 150 meters of it, the Live Activity shows on the lock screen with no tap.
 
-If the build does not do shot 4, stop and do not submit: the notes then tell of a start that does not come, and their reason for the location **Always** goes with it.
+When a take shows no start, film shot 4 again at another station or at another hour, because the start can miss for the network or for the push.
+Never cut the shot: the notes would tell of a start that the video does not show, and App Review can refuse a submission whose notes and video disagree, which costs days.
+When several takes show no start, the build does not do it, so do not submit it.
 
 No shot shows a notification, a snooze or the example: the notes ask the reviewer to try the example.
 
