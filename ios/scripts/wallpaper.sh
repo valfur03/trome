@@ -9,16 +9,19 @@ usage() {
     echo "Usage: $0 id                  The gallery id of the wallpaper, from ios/DocsScreenshots/Wallpaper.swift" >&2
     echo "       $0 list [udid]         The wallpapers of the lock screen on disk, one per line: <uuid> <gallery id> <in use: 1 or 0>" >&2
     echo "       $0 check [udid]        Fails, with one line, when the Simulator does not show the wallpaper of the pictures" >&2
+    echo "       $0 crash-loop <udid>   Succeeds, with the reason, when PosterBoard of the Simulator crashes at each start" >&2
     echo "       $0 set <result bundle> <xcodebuild command...>" >&2
     echo "              Sets it, when the check fails. Run it through the Simulator lock, in ios/:" >&2
     echo "              ./scripts/sim-lock.sh job ./scripts/simulator.sh reset ./scripts/simulator.sh with-destination $0 set ..." >&2
-    echo "The udid is the shared Simulator by default. TROME_SIM_DEVICES is the folder of the Simulators (for a test)." >&2
+    echo "The udid is the shared Simulator by default. TROME_SIM_DEVICES is the folder of the Simulators, and" >&2
+    echo "TROME_CRASH_REPORTS the folder of the crash reports of the Mac (for a test)." >&2
     exit 1
 }
 
 scripts=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$scripts/.." && pwd)
 devices=${TROME_SIM_DEVICES:-$HOME/Library/Developer/CoreSimulator/Devices}
+crash_reports=${TROME_CRASH_REPORTS:-$HOME/Library/Logs/DiagnosticReports}
 target=TROMEDocsScreenshots
 set_command="make simulator-wallpaper"
 role=PRPosterRoleLockScreen
@@ -74,6 +77,27 @@ check() {
     exit 1
 }
 
+# PosterBoard, the iOS process of the wallpapers, stops at its start when a wallpaper of its store has no descriptor
+# identifier, and launchd starts it again at the next ask of SpringBoard: each crash opens a dialog on the Mac, every
+# few seconds (2026-11-30: five StandBy clocks of iOS lost that file, and 38 dialogs came in 30 minutes).
+# Succeeds, with the reason, when such a wallpaper is in the store and a crash report of PosterBoard of this Simulator is
+# newer than its folder. Not on the missing file alone: iOS may be writing that folder at this moment.
+crash_loop() {
+    store=$(store_of "$1")
+    [ -n "$store" ] || return 1
+    for configuration in "$store"/Extensions/*/configurations/*/; do
+        [ -d "$configuration" ] && [ ! -e "${configuration}com.apple.posterkit.provider.descriptor.identifier" ] || continue
+        report=$(find "$crash_reports" -maxdepth 1 -name 'PosterBoard-*.ips' -newer "$configuration" \
+            -exec grep -l -F "com.apple.CoreSimulator.SimDevice.$1" {} + 2> /dev/null | head -n 1 || true)
+        [ -n "$report" ] || continue
+        wallpaper=${configuration%/}
+        extension=${wallpaper%/configurations/*}
+        echo "its wallpaper ${wallpaper##*/} (${extension##*/}) has no descriptor, and PosterBoard crashed after it was written (${report##*/})"
+        return 0
+    done
+    return 1
+}
+
 set_wallpaper() {
     result=$1
     shift
@@ -120,6 +144,10 @@ case "$command" in
         list "$udid"
         ;;
     check) check "${1:-}" ;;
+    crash-loop)
+        [ $# -eq 1 ] || usage
+        crash_loop "$1"
+        ;;
     set)
         [ $# -ge 2 ] || usage
         set_wallpaper "$@"

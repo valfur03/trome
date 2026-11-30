@@ -24,7 +24,7 @@ simulator="$scripts/simulator.sh"
 watch_seconds=${RATP_SIM_WATCH_SECONDS:-10}
 # How long a stopped job has to end (a test run cancels, a script puts the Simulator back) before it is killed.
 stop_seconds=${RATP_SIM_STOP_SECONDS:-60}
-watcher_version=4
+watcher_version=5
 held_slots=
 # Each Simulator job adds one line here when it frees the Simulator: when it asked, how long it waited, how long it held it.
 # It is outside /tmp, so a restart of the Mac keeps it; 'make simulator-times' sums it up.
@@ -581,10 +581,23 @@ shut_down_if_idle() {
     rm -rf "$lock"
 }
 
+# A PosterBoard that crashes at each start opens a dialog on the Mac at each crash, every few seconds, for as long as the
+# Simulator runs (simulator.sh, erase_if_posterboard_crashes): shut that Simulator down at once, even in the middle of a
+# job, which then fails; its next boot erases it.
+shut_down_if_posterboard_crashes() {
+    "$simulator" posterboard-crashes 2> /dev/null | while read -r crashing_udid reason; do
+        xcrun simctl shutdown "$crashing_udid" 2> /dev/null || true
+        mkdir -p "$logs"
+        printf '%s Simulator %s: shut down by the watcher, as PosterBoard crashes at each start: %s\n' \
+            "$(date '+%Y-%m-%d %H:%M:%S')" "$crashing_udid" "$reason" >> "$logs/posterboard-erase.log"
+    done
+}
+
 watch() {
     write_watcher_pid "$$"
     trap 'if [ "$(cat "$watcher" 2> /dev/null)" = "$$" ]; then rm -f "$watcher"; fi' EXIT
     while [ -e "$simulator" ]; do
+        shut_down_if_posterboard_crashes
         active=
         for candidate in $(all_slots); do
             use_slot "$candidate"

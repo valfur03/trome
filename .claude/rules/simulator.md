@@ -3,6 +3,8 @@ paths:
   - "ios/scripts/sim-lock.sh"
   - "ios/scripts/simulator.sh"
   - "ios/scripts/tests/sim-lock-test.sh"
+  - "ios/scripts/wallpaper.sh"
+  - "ios/scripts/tests/posterboard-crash-loop-test.sh"
 commands:
   - '^(\S*/)?make\b.*\s(run|e2e|docs-screenshots|store-screenshots|live-activity-render|release-run-check|switch-language|merge|simulator-delete|simulator-delete-old|simulator-wallpaper)(\s|$)'
   - '^\S*sim-lock\.sh(\s|$)'
@@ -41,6 +43,11 @@ All worktrees use one shared Simulator, named `RATP-Shared`.
   `make e2e` does not wait for a prewarm that iOS holds back (due for 30 s with no start), since a test that fails next to it runs once more: after a cold boot, iOS held one for 11.5 minutes, so the job held the lock for its whole limit, and the prewarm still ran in its tests (TASK-575).
   The picture and film runs have no rerun, so they still wait.
   iOS can still run a held update during the tests: a test that fails next to it runs once more after its end (`.claude/rules/tests.md`).
+- **A PosterBoard that crashes at each start.** PosterBoard (the iOS process of the wallpapers) can be left with a wallpaper store that makes it crash at each of its starts, and each crash opens a "quit unexpectedly" dialog on the Mac, every few seconds while the Simulator runs.
+  A boot of a job erases such a Simulator first (`ios/scripts/simulator.sh`, `erase_if_posterboard_crashes`), and the watcher shuts it down at once, even in the middle of a job, which then fails.
+  It is found on disk, with no Simulator: a wallpaper of the store has no descriptor, and a crash report of PosterBoard of that Simulator is newer than it (`ios/scripts/wallpaper.sh crash-loop`); each erase or shutdown is kept in `~/Library/Logs/TROME/posterboard-erase.log`.
+  Why: on 2026-11-30 (TASK-590), five StandBy clocks of iOS lost their descriptor during an update of the wallpapers, and 38 dialogs came in 30 minutes, through four jobs; the store stays broken across boots, and erasing is the fix that Apple's tools support.
+  Never change the crash reporter settings of macOS to hide the dialogs: the Mac is the prompter's.
 - **The smallest iPhone.** To check a screen on the smallest supported iPhone (375 x 667 pt), run `make run SMALL=1`.
   It uses a second shared Simulator, `RATP-Shared-Small` (an iPhone SE), through the same lock.
   Only one shared Simulator of a slot is booted at a time.
@@ -103,7 +110,7 @@ The wait can be long, so run these commands in the background.
 Their pictures show the wallpaper of `ios/DocsScreenshots/Wallpaper.swift`, which the shared Simulator keeps: `make simulator-wallpaper` sets it once, through the lock, and does nothing when it is already set.
 A picture command never adds or deletes a wallpaper: it checks it on disk (`ios/scripts/wallpaper.sh check`), and stops at once when it is missing.
 Why: the Simulator has no command for a wallpaper, so it is set by taps in the wallpaper editor, and the delete by taps at the end of each run failed in three runs of five and left a stray wallpaper (TASK-311, decision-76).
-A job reset keeps the wallpaper; a new or erased Simulator does not, so run `make simulator-wallpaper` again after `make simulator-delete`.
+A job reset keeps the wallpaper; a new or erased Simulator does not, so run `make simulator-wallpaper` again after `make simulator-delete`, or after a job erased the Simulator (it says so).
 So is `make live-activity-render` (the render check of the Live Activity views, see `.claude/rules/render-check.md`).
 So is `make release-run-check`, which starts the app as the store ships it (`make merge` runs it after the E2E tests).
 

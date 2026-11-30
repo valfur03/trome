@@ -89,6 +89,16 @@ case "$command" in
         mv "$state/apps.$1.new" "$state/apps.$1"
         ;;
     delete) rm "$state/device.$1" ;;
+    # simctl erases only a Simulator that is shut down.
+    erase)
+        read -r name device_state < "$state/device.$1"
+        if [ "$device_state" != Shutdown ]; then
+            echo "Unable to erase contents and settings in current state: $device_state" >&2
+            exit 149
+        fi
+        rm -rf "${TROME_SIM_DEVICES:-$state/devices}/$1/data"
+        echo "$1" >> "$state/erased"
+        ;;
     get_app_container) touch "$state/apps.$1"; grep -qxF "$2" "$state/apps.$1" ;;
     launch) echo "$2" > "$state/launched.$1" ;;
     getenv) [ "$2" = HOME ] && echo "$state/data.$1" ;;

@@ -16,6 +16,7 @@ springboard_start_message='Bootstrapping osservice<com.apple.SpringBoard>'
 trome_logs=${TROME_LOGS:-$HOME/Library/Logs/TROME}
 wallpaper_update_gave_up=$trome_logs/wallpaper-update-gave-up
 notification_reset_log=$trome_logs/notification-reset.log
+poster_store_log=$trome_logs/posterboard-erase.log
 wallpaper_update_log_overlap_seconds=600
 slot=${RATP_SIM_SLOT:-1}
 
@@ -121,9 +122,24 @@ runtime_of() {
     echo "${runtime:-$heading}"
 }
 
+# A wallpaper store that makes PosterBoard crash at each start stays broken across boots, and each crash opens a dialog on
+# the Mac (wallpaper.sh, crash_loop). Erasing the Simulator is the fix that Apple's tools support; the wallpaper of the
+# pictures goes with it, and the saved reads of the log of iOS no longer match the new log.
+erase_if_posterboard_crashes() {
+    reason=$("$scripts/wallpaper.sh" crash-loop "$1") || return 0
+    message="PosterBoard of the Simulator crashes at each start: $reason. Erasing the Simulator; make simulator-wallpaper sets the wallpaper of the pictures again"
+    echo "$message" >&2
+    mkdir -p "$trome_logs"
+    printf '%s Simulator %s: %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" "$message" >> "$poster_store_log"
+    xcrun simctl shutdown "$1" 2> /dev/null || true
+    xcrun simctl erase "$1" >&2
+    rm -f "$trome_logs/wallpaper-update-read.$1".*
+}
+
 boot_device() {
     udid=$(device_udid)
     shut_down_other_shared "$udid" || exit 1
+    erase_if_posterboard_crashes "$udid"
     xcrun simctl bootstatus "$udid" -b > /dev/null
     echo "$udid"
 }
@@ -686,6 +702,13 @@ case "$command" in
     booted)
         booted_shared_udids
         ;;
+    posterboard-crashes)
+        for booted_udid in $(booted_shared_udids); do
+            if reason=$("$scripts/wallpaper.sh" crash-loop "$booted_udid"); then
+                echo "$booted_udid $reason"
+            fi
+        done
+        ;;
     booted-others)
         udid=$(find_udid)
         if [ -n "$udid" ]; then
@@ -706,7 +729,7 @@ case "$command" in
         delete_old_devices
         ;;
     *)
-        echo "Usage: $0 [udid|find|runtime|boot|reset [command...]|wait-for-wallpaper-update [command...]|wait-for-wallpaper-prewarm [command...]|wait-for-widget-host [command...]|grant-location <app path> [command...]|launch <app path>|language|status-bar|switch-language <app path>|uninstall [udid]|booted-others|with-destination <xcodebuild command...>|booted|delete|delete-old]" >&2
+        echo "Usage: $0 [udid|find|runtime|boot|reset [command...]|wait-for-wallpaper-update [command...]|wait-for-wallpaper-prewarm [command...]|wait-for-widget-host [command...]|grant-location <app path> [command...]|launch <app path>|language|status-bar|switch-language <app path>|uninstall [udid]|booted-others|posterboard-crashes|with-destination <xcodebuild command...>|booted|delete|delete-old]" >&2
         echo "RATP_SIM_SLOT=<n> uses the shared Simulators of slot n (RATP-Shared-<n>, RATP-Shared-Small-<n>); slot 1 (the default) uses RATP-Shared and RATP-Shared-Small" >&2
         echo "RATP_SIM_LANGUAGE=fr sets the language of the Simulator to French (with 'reset', 'launch', 'language' and 'switch-language'); the default is English (en)" >&2
         echo "'status-bar' sets the status bar of the pictures (9:41, full battery and signal), and boots the Simulator again once when it booted with a 24-hour clock" >&2
