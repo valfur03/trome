@@ -26,6 +26,10 @@ echo '[]' > "$TEST_RUNNER_RENDER_OUT/texts.json"
 if [ "$TEST_RUNNER_RENDER_LANGUAGE" = fr ]; then
     echo '"Opéra",1,false,lock17,XXXL,200.0,195.0,true' >> "$TEST_RUNNER_RENDER_OUT/heights.csv"
     cp "$FAKE_TEXTS" "$TEST_RUNNER_RENDER_OUT/texts.json"
+    printf 'station,page,stale,surface,size,shown,needed\n%s\n%s\n%s\n' \
+        '"Avenue du Président Kennedy Maison de Radio France",0,false,lockSE,XXXL,37,8' \
+        '"Avenue du Président Kennedy Maison de Radio France",0,true,lockSE,XXXL,37,8' \
+        '"Saint-Rémy, made up",0,false,lock17,L,5,10' > "$TEST_RUNNER_RENDER_OUT/cut-station-names.csv"
 fi
 FAKE
 chmod +x "$state/fake-xcodebuild"
@@ -104,6 +108,14 @@ expect "the report gives the too tall renders of each language" \
 Too tall for their text size, in fr: 1 (list: OUT/fr/too-tall.csv)
 == Language: en
 Too tall for their text size, in en: 0 (list: OUT/en/too-tall.csv)"
+
+expect "the report lists the station names that the header cuts, and those cut too early to tell the station apart" \
+    "$(echo "$report" | sed -n '/^Station names cut/,/^Cut texts/p' | sed '$d' | sed "s|$out|OUT|")" \
+    "Station names cut in the header, in fr: 2 stations (list: OUT/fr/cut-station-names.csv)
+   1   lock17 L
+   2   lockSE XXXL
+Of them, cut before the characters that tell the station apart from the others: 1
+  \"Saint-Rémy, made up\",0,false,lock17,L,5,10"
 
 expect "the report counts each kind of breach of the cut rules, for each phone, surface and size, 0 included" \
     "$(echo "$report" | grep -E '^(Breaches|  iPhone)' | sed "s|$out|OUT|")" \

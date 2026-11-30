@@ -25,6 +25,8 @@ It lists the drawings that are too tall, the cut texts and the breaches of decis
   It knows which text is cut from SwiftUI's own layout of each text (`Text.LayoutKey`: cut or not, and how many characters show), and which text it is from the text recognition of the Mac on that part of the image, compared with the texts of the drawn state.
   A breach is a defect to write in the task notes: the Product Owner decides case by case (decision-15).
   "Other cut texts" (for example "Horaires indisponibles") are not breaches: a person reads them in `cut-texts.txt`.
+- **A cut station name in the header.** It also lists, for every station, the drawings whose header cuts the station name, and those that cut it before the characters that tell it apart from every other station (`StationCatalog.charactersThatTellApart`): such a cut is a defect, as the rider could take the Live Activity for another station (TASK-130).
+  Write their counts in the notes with the others.
 - **It is not a gate.** It is not part of `make check` or `make e2e`, and it fails only when it cannot run, even with breaches.
   Why: decision-15 keeps it a report until option C (decision-14) is shipped, because C redraws these views.
   Making it a gate is not for a Live Activity task to decide.

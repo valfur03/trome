@@ -36,6 +36,13 @@ report() {
     echo "Renders: $renders (every station and page). Images: $images, in $dir"
     echo "Too tall for their text size, in $2: $(($(wc -l < "$over") - 1)) (list: $over)"
     sed 1d "$over" | awk -F, '{ print "  " $(NF-4) " " $(NF-3) " (limit " $(NF-1) " pt)" }' | sort | uniq -c
+    names="$dir/cut-station-names.csv"
+    if [ -f "$names" ]; then
+        echo "Station names cut in the header, in $2: $(sed 1d "$names" | cut -d'"' -f2 | sort -u | wc -l | tr -d ' ') stations (list: $names)"
+        sed 1d "$names" | awk -F, '{ print "  " $(NF-3) " " $(NF-2) }' | sort | uniq -c
+        echo "Of them, cut before the characters that tell the station apart from the others: $(sed 1d "$names" | awk -F, '$NF + 0 > $(NF-1) + 0' | wc -l | tr -d ' ')"
+        sed 1d "$names" | awk -F, '$NF + 0 > $(NF-1) + 0 { print "  " $0 }'
+    fi
     cuts="$dir/cut-texts.txt"
     ocr="$dir/ocr.txt"
     # A failed text recognition skips the cut texts and the breaches of this language, which would be empty

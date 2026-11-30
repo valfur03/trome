@@ -50,11 +50,14 @@ final class LiveActivityRenderCheck: XCTestCase {
     private let renderer = ImageRenderer(content: AnyView(EmptyView()))
     private let recorder = DrawnTextRecorder()
     private var imageTexts: [ImageTexts] = []
+    private var headerNameCuts = ["station,page,stale,surface,size,shown,needed"]
+    private var catalog = StationCatalog(stations: [])
 
     func testRenderEveryStationPage() async throws {
         let started = Date()
         let language = try checkLanguage()
         let catalog = try StationCatalog.bundled()
+        self.catalog = catalog
         let outDir = try outputDirectory()
         let missing = Self.imageStations.filter { name in !catalog.stations.contains { $0.name == name } }
         XCTAssertEqual(missing, [], "Stations of the image set that the station list no longer has")
@@ -94,6 +97,9 @@ final class LiveActivityRenderCheck: XCTestCase {
         rows += try drawTheNoTimesStates(of: catalog, into: outDir)
         try rows.joined(separator: "\n").write(
             to: outDir.appendingPathComponent("heights.csv"), atomically: true, encoding: .utf8
+        )
+        try headerNameCuts.joined(separator: "\n").write(
+            to: outDir.appendingPathComponent("cut-station-names.csv"), atomically: true, encoding: .utf8
         )
         try JSONEncoder().encode(imageTexts).write(to: outDir.appendingPathComponent("texts.json"))
         let seconds = Int(Date().timeIntervalSince(started))
@@ -214,17 +220,13 @@ final class LiveActivityRenderCheck: XCTestCase {
         .foregroundStyle(.white)
         .environment(\.dynamicTypeSize, render.size)
         .environment(\.colorScheme, .dark)
-        if savesImage {
-            recorder.reset()
-            let recorder = recorder
-            renderer.content = AnyView(
-                content.overlayPreferenceValue(Text.LayoutKey.self) { layouts in
-                    GeometryReader { proxy in recorder.record(layouts, in: proxy) }
-                }
-            )
-        } else {
-            renderer.content = AnyView(content)
-        }
+        recorder.reset()
+        let recorder = recorder
+        renderer.content = AnyView(
+            content.overlayPreferenceValue(Text.LayoutKey.self) { layouts in
+                GeometryReader { proxy in recorder.record(layouts, in: proxy) }
+            }
+        )
         renderer.proposedSize = ProposedViewSize(
             width: render.surface.width,
             height: render.surface.heightLimit(of: render.state, at: "L")
@@ -245,11 +247,26 @@ final class LiveActivityRenderCheck: XCTestCase {
         } else {
             height = measuredHeight()
         }
+        recordAHeaderNameCut(of: render)
         let limit = render.surface.heightLimit(of: render.state, at: render.sizeName)
         let over = limit.map { height > $0 + 0.5 } ?? false
         let limitText = limit.map { "\($0)" } ?? ""
         return "\"\(render.station.name)\",\(render.page),\(render.isStale),\(render.surface.name),"
             + "\(render.sizeName),\(height),\(limitText),\(over)"
+    }
+
+    /// A page of the Dynamic Island at a station of one line has no header: its top row is a train, whose destination
+    /// may be cut. The header of a page of strips or RER rows of another station shows the name of that station.
+    private func recordAHeaderNameCut(of render: Render) {
+        let page = render.state.trains.linesPage
+        let hasAHeader = !render.surface.isIsland || page?.showsSeveralLines == true
+        guard hasAHeader, let shown = HeaderNameCut.visibleCharacters(in: recorder.texts) else { return }
+        let headerLine = render.surface.isIsland ? nil : page?.panamStripsLine ?? page?.sielRowsLine
+        let name = headerLine?.stationName ?? render.state.stationName
+        headerNameCuts.append(
+            "\"\(render.station.name)\",\(render.page),\(render.isStale),\(render.surface.name),"
+                + "\(render.sizeName),\(shown),\(catalog.charactersThatTellApart(name))"
+        )
     }
 
     private func measuredHeight() -> CGFloat {

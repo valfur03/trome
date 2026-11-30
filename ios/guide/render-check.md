@@ -29,7 +29,7 @@ It leaves its small host app on the Simulator, and the next job removes it.
 | **States** | Fresh, and stale (the "Open the app" state) |
 | **Data** | The fake trains, for each station of the list with the stations of its place, and for every page of its lines |
 | **Made-up pages** | From page 90, each state of a wait on one station: the metro strips at Lamarck - Caulaincourt, the fork group at Liège, the RER rows at Auber and Invalides. The words "Times unavailable" (the server of the app is out) are drawn as page 110 of Saint-Lazare (a hub page), page 111 of Lamarck - Caulaincourt (metro strips), page 112 of Auber (RER rows) and page 113 of Abbesses (no times at all): the stale images show them in place of "Open the app". Page 120 of Abbesses draws "Loading…", and page 121 the same station with no times while the server is up. Pages 130 to 132 of Saint-Lazare draw lines 3, 13 and E when their stops did not answer while the other stops of the place did: their boxes are empty. Pages 150 to 153 of Lamarck - Caulaincourt draw a metro train that has left while the app is suspended, at its time, then 30, 60 and 120 seconds after it: its waits read "0", never a number that goes up. |
-| **Images** | A PNG at 3x for every station that has a hub, and for the stations of `imageStations` in `ios/RenderCheck/LiveActivityRenderCheck.swift` (the longest names, the biggest hubs, forks, RER branches); the other stations are only measured |
+| **Images** | A PNG at 3x for every station that has a hub, and for the stations of `imageStations` in `ios/RenderCheck/LiveActivityRenderCheck.swift` (the longest names, the biggest hubs, forks, RER branches); the other stations are only measured, and their header read for a cut station name |
 
 The views are drawn with `ImageRenderer` in a unit test bundle, so there is no lock screen.
 The bundle runs in a small host app, `ios/RenderCheck/Host/`, that holds the String Catalog of the widget as the widget extension does, so the texts are those that a rider reads.
@@ -46,6 +46,7 @@ For each language, in its folder, and in a summary that the command prints:
 | `too-tall.csv` | The drawings taller than their limit, with their count by surface and size in the summary |
 | `cut-texts.txt` | Each text of the images that ends with "…" (the text recognition of macOS reads it as "..."). A person reads it and the images: it does not decide if a cut is a bug |
 | `breaches.csv` | The breaches of the cut rules below, with their station, page, surface, size and image |
+| `cut-station-names.csv` | Each drawing whose header cuts the station name, for every station, also those with no image: how many characters it shows, and how many tell the station apart from every other one ([below](#a-cut-station-name)) |
 | `texts.json` | The texts that the drawings hold, which the breach check compares with what it reads in the images |
 
 | Surface | Limit at Large | Limit at XXXL |
@@ -76,6 +77,14 @@ Cut texts that are none of these, for example "Horaires indisponibles", are coun
 It looks at the images only, so at the stations that have one, and the summary says how many stations that is.
 
 A breach is a defect: do not hide it, and say it in your pull request.
+
+## A cut station name
+
+The header gives its station name all the room that the badge and "+N >" leave, and shrinks it before it cuts it ([what the header shows](live-activity.md)).
+A name that is still too long ends with "…", and stays clear only while no other station starts with what it shows: "Avenue du Président Kennedy Maison de…" is clear, as no other station starts with "Avenue d".
+So the summary counts the drawings that cut a station name, by surface and size, then lists those that show fewer characters than the station needs, which is a defect.
+`StationCatalog.charactersThatTellApart` gives that count, and its unit tests hold it for the longest names, so a new station that shares their first words fails `make test`.
+The header is the top row of a drawing, and its station name the one text of that row that can be cut; the one-line pages of the Dynamic Island have no header, so they are left out.
 
 ## When to run it
 
