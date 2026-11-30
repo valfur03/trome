@@ -9,6 +9,8 @@ class E2ETestCase: XCTestCase {
     static let alwaysPromptAnswer = "Keep Only While Using"
     private static let permissionAnswers = [locationPromptAnswer, alwaysPromptAnswer, "Allow"]
     static let allowedLocationLabels = ["Location, Always", "Location, While Using the App"]
+    /// "Allow" the first time; "Always Allow" when iOS later asks whether to continue to allow them.
+    private static let liveActivitiesPromptAnswers = ["Allow", "Always Allow"]
     @MainActor static var permissionsAreSettled = false
 
     override class func setUp() {
@@ -213,14 +215,18 @@ class E2ETestCase: XCTestCase {
             )
         }
         guard expectingALiveActivity else { return }
-        let allowLiveActivities = springboard.buttons["Allow"]
+        // iOS asks its Live Activities question on the card, and draws it with the card: so the look that finds the
+        // card finds the question too, and a test never taps the question in place of a button of the card.
+        let card = liveActivity
+        let shown = waitForFirst(of: Self.liveActivitiesPromptAnswers.map { springboard.buttons[$0] } + [card])
         XCTAssertNotNil(
-            waitForFirst(of: [allowLiveActivities, liveActivity]),
+            shown,
             "No Live Activity showed in the Notification Center, or iOS renamed its SpringBoard element "
                 + "'\(Self.liveActivityIdentifier)'"
         )
-        if allowLiveActivities.exists {
-            allowLiveActivities.tap()
+        if let answer = shown, answer !== card {
+            answer.tap()
+            XCTAssertTrue(waitForNo(answer), "iOS kept its Live Activities question after '\(answer.label)'")
         }
     }
 
