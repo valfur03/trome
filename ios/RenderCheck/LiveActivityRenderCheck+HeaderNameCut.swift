@@ -10,19 +10,17 @@ enum HeaderNameCut {
 
     /// The line of `cut-station-names.csv` for a drawing whose header cuts its station name, or nil.
     ///
-    /// A page of the Dynamic Island at a station of one line has no header: its top row is a train, whose
-    /// destination may be cut. The header of a page of strips or RER rows of another station shows the name of
-    /// that station.
+    /// Every page has a header, in the Dynamic Island too, which draws the page of the lock screen. The header
+    /// of a page of strips or RER rows of another station shows the name of that station.
     @MainActor
     static func row(
         of render: LiveActivityRenderCheck.Render,
         texts: [DrawnText],
         catalog: StationCatalog
     ) -> String? {
+        guard let shown = visibleCharacters(in: texts) else { return nil }
         let page = render.state.trains.linesPage
-        let hasAHeader = !render.surface.isIsland || page?.showsSeveralLines == true
-        guard hasAHeader, let shown = visibleCharacters(in: texts) else { return nil }
-        let headerLine = render.surface.isIsland ? nil : page?.panamStripsLine ?? page?.sielRowsLine
+        let headerLine = page?.panamStripsLine ?? page?.sielRowsLine
         let name = headerLine?.stationName ?? render.state.stationName
         return "\"\(render.station.name)\",\(render.page),\(render.isStale),\(render.surface.name),"
             + "\(render.sizeName),\(shown),\(catalog.charactersThatTellApart(name))"

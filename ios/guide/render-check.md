@@ -83,7 +83,7 @@ The header gives its station name all the room that the badge and "+N >" leave, 
 A name that is still too long ends with "…", and stays clear only while no other station starts with what it shows: "Avenue du Président Kennedy Maison de…" is clear, as no other station starts with "Avenue d".
 So the summary counts the drawings that cut a station name, by surface and size, then lists those that show fewer characters than the station needs, which is a defect.
 `StationCatalog.charactersThatTellApart` gives that count, and its unit tests hold it for the longest names, so a new station that shares their first words fails `make test`.
-The header is the top row of a drawing, and its station name the one text of that row that can be cut; the one-line pages of the Dynamic Island have no header, so they are left out.
+The header is the top row of a drawing, and its station name the one text of that row that can be cut; the Dynamic Island draws the same header as the lock screen, so its drawings count too.
 
 ## When to run it
 
