@@ -80,5 +80,6 @@ PRIM also has a global query (`estimated-timetable`): the next trains of the who
 `make prim-probe` measures whether a server could serve every rider from it, instead of one call per stop.
 It makes at most 5 calls with your key, ever: the global query 3 times, 90 seconds apart, the stop of Liège once to compare, and the line query once when you give it (`LINE_QUERY=`, the part of its address after `/marketplace/`).
 A ledger in the git folder refuses a sixth call, and a run that would pass 5 does not start.
+So give `LINE_QUERY=` in the first run: a run without it spends 4 calls, and no later run fits in the one left.
 It prints and saves only a summary, in `ios/.build/prim-probe/`, never the answers and never the key.
 Run it through fnm (`fnm exec --using=.nvmrc -- make prim-probe`), so that it also measures the parse with the Node of the server.

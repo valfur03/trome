@@ -218,7 +218,7 @@ release-server-timing:
 	@./scripts/release-server-timing.sh Config/Server.xcconfig
 
 # Not in make check: it calls PRIM with the key of the main folder, as make run LIVE=1 does, but never builds it into an app.
-# The ledger is in the git folder that all the clones share, so a second clone cannot spend the calls again.
+# The ledger is in the git folder that all the worktrees share, so a second worktree cannot spend the calls again.
 PRIM_PROBE_LEDGER ?= $(shell git rev-parse --path-format=absolute --git-common-dir)/prim-probe-calls.log
 PRIM_PROBE_OUT ?= $(BUILD_DIR)/prim-probe
 prim-probe:
