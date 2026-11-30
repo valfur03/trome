@@ -172,6 +172,17 @@ uploads_page 5:COMPLETE
 expect "a builds/ tag higher than Apple's builds counts" "$(number)" 15
 expect "the version stays the one of the repo, not the one of a tag" "$(sed -n 's/^version=//p' "$state/output")" 1.0.0
 
+# The build of a version was cut from its release line, on a commit that main does not hold: its tag still counts, so
+# the next build from main never takes its number.
+reset_repo builds/1.0.0/5
+git -C "$repo" switch -q -c release/1.0
+git -C "$repo" commit -q --allow-empty -m "a fix of the line"
+git -C "$repo" tag -a builds/1.0.0/9 -m builds/1.0.0/9
+git -C "$repo" switch -q main
+builds_page 1 "" 1.0.0:5:false
+uploads_page 5:COMPLETE
+expect "a builds/ tag on a release line that main does not hold counts on main" "$(number)" 10
+
 # The first upload of the app: no build, no tag.
 reset_repo
 builds_page 1 ""
