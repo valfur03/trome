@@ -311,6 +311,7 @@ So right after each upload, you raise `CURRENT_PROJECT_VERSION` by 1 and commit 
    It must also print `Release app run: found`: on that commit, the app as the store ships it started, reached its first screen and showed no Testing tools.
    That run also proves that a part of an unfinished feature stays hidden: each one that shows on a screen has its accessibility identifier in the list of `ios/ReleaseRun/ReleaseRunTests.swift`, until the change that turns the feature on.
    `make full-run` leaves that record on `main` after both pass, because GitHub's Mac cannot run these tests: when the line says `missing`, run `make full-run`, then `make e2e-proof` again.
+   On a release line, `make full-run LINE=release/1.0` leaves it on the tip of the line ([A fix while riders test](#a-fix-while-riders-test)).
    It also prints the counts of the render check, which nothing compares with an earlier release yet.
 
 2. Make your server file from its example, then open it.
@@ -515,6 +516,48 @@ So the group stays small: the quota of the PRIM account is raised only after the
 </Steps>
 
 </Checklist>
+
+### A fix while riders test
+
+While riders test a build, `main` can take the work of the next version.
+So the build that you submit comes from a release line: the branch `release/<version>`, for example `release/1.0`, made at the commit of the build in testing and pushed to GitHub.
+It takes only the fixes that the testing asks for, so the build that ships is the code that the testers used, plus those fixes.
+
+1. Make the fix on a branch from the line, never from `main`, and rebase it onto the line, never onto `main`:
+
+   ```sh
+   git fetch origin release/1.0
+   git switch -c fix/<name> origin/release/1.0
+   ```
+
+2. Check it as any change: `make check`, and the end-to-end tests of the flows that it touches.
+   Test the build of the branch on your iPhone: it is the build in testing plus the fix.
+
+3. From a folder on `main` (the scripts of the line are older than `LINE=`), move the line to the fix, then run every check on it:
+
+   ```sh
+   git fetch origin release/1.0:release/1.0
+   git fetch . fix/<name>:release/1.0
+   make full-run LINE=release/1.0
+   ```
+
+   Both fetches only fast-forward.
+   After a pass, `make full-run` pushes the line and leaves on its tip the record that `make e2e-proof COMMIT=origin/release/1.0` reads.
+   When a check is red, the line on GitHub has not moved: put your local line back with `git branch -f release/1.0 origin/release/1.0`, and fix the branch.
+
+4. Bring the same fix to `main` with `git cherry-pick -x`, from a branch made from `main`:
+
+   ```sh
+   git switch -c fix/<name>-main main
+   git cherry-pick -x <commit of the line before the fix>..fix/<name>
+   ```
+
+   `-x` ends each copy with `(cherry picked from commit <commit of the line>)`, so `git log main --grep` finds the copy of a fix of the line.
+   When the copy conflicts with later work on `main`, keep that work and add what the fix does; never change the line to solve it.
+
+A fix that needs a server change makes it on `main` only: the server deploys from `main`.
+The workflow **Release to TestFlight** builds `main` only, so a build from the line is archived by hand, from the tip of the line.
+Its tag `builds/<version>/<build>` goes on that commit of the line, and the next build number counts every `builds/` tag, also on a commit that `main` does not hold.
 
 ## Every field of the first submission
 

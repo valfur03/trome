@@ -73,7 +73,7 @@ A task that adds an E2E test class adds its line, and a task that makes a test r
   For example, a review with no change, or a change to the docs (Markdown files included), the unit tests or the backlog files only, runs none.
   A reviewer who changes app code runs only the E2E test classes of the flows that its change touches.
 - **The manager** runs `make merge` after QA passed the task, which runs the core checks and the classes of the changed paths, none for a task with no app code (`.claude/rules/merge.md`).
-  It also runs `make full-run` each day on the head of `main`, and before a release on the commit to release.
+  It also runs `make full-run` each day on the head of `main`, and before a release on the commit to release (`make full-run LINE=release/<version>` on a release line: "A fix for a version in testing" in `.claude/rules/merge.md`).
 - **QA** runs no automated tests.
   It explores the app like a real user.
 

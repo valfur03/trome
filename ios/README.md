@@ -74,6 +74,7 @@ On GitHub, a maintainer can start the same checks by hand on GitHub's Mac, with 
 The end-to-end tests are not part of it, as GitHub's Mac is too slow for the Live Activity buttons: they run on your own Mac.
 `make merge` runs the core tests and the tests of the files that the branch changes (`scripts/e2e-paths.txt`), then starts the app as the store ships it (`make release-run-check`), and fails when the app does not reach its first screen or shows a Testing tool.
 `make full-run` runs every check on the head of `main`; after a pass, it pushes `main` and leaves a record on its commit: a status named "E2E on the Mac", which also holds the counts of the render check.
+`make full-run LINE=release/1.0` does the same on the head of the release line of a version in testing ([A fix while riders test](https://trome.valfur.fr/en/maintain/release-on-the-app-store/#a-fix-while-riders-test)).
 The workflow **E2E proof**, part of **Release checks**, fails on a commit with no such record (or none on an older commit with the same app code), and `make e2e-proof` reads it on your Mac.
 The render check of the workflow draws every view and counts the too tall ones, but it cannot read the cut texts and the breaches, as the text recognition of macOS fails on GitHub's Mac: run `make live-activity-render` on your own Mac for them.
 

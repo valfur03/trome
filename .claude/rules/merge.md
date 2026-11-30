@@ -8,14 +8,16 @@ paths:
   - "ios/scripts/full-run.sh"
   - "ios/scripts/e2e-proof.sh"
   - "ios/scripts/tests/e2e-proof-test.sh"
+  - "ios/scripts/tests/full-run-test.sh"
 commands:
-  - '^(\S*/)?make\b.*\smerge(\s|$)'
-  - '^git(\s+-[Cc]\s+\S+|\s+--?\S+)*\s+(rebase|merge|pull)(\s|$)'
+  - '^(\S*/)?make\b.*\s(merge|full-run)(\s|$)'
+  - '^git(\s+-[Cc]\s+\S+|\s+--?\S+)*\s+(rebase|merge|pull|cherry-pick)(\s|$)'
 ---
 # Merge a task into main
 
 These rules are for the manager, who rebases a branch before QA and runs `make merge`, and for the Software Engineer who solves a rebase conflict.
 A task reaches `main` only after QA passed it.
+A fix for a version in testing lands first on its release line, then on `main`: see "A fix for a version in testing: the release line" at the end of this file.
 The order is:
 
 1. The Software Engineer implements the task on its branch `task/<id>`, and another Software Engineer reviews it.
@@ -109,8 +111,11 @@ The change that turns the feature on removes it from that list, and carries the 
 **The record of the full run.** The release runs on GitHub, whose Mac cannot pass the E2E suite, so it reads the proof that the full suite passed on the Mac (decision-113).
 A merge runs only the core checks and the E2E tests of its changed paths, so it writes no record: the full run does (decision-126).
 `make full-run` runs every check on the head of `main` in a temporary worktree; the manager runs it each day, and on the commit to release before a release.
-The record is a commit status of GitHub, named `E2E on the Mac`, on the commit of `main` that the full run tested: its text names the tree of that commit, the render counts (too tall, cut texts, breaches of decision-15) or "Render: not drawn", and "Release run: passed".
-After its gate, release archive, full E2E suite and Release app run passed, `make full-run` pushes `main` (GitHub keeps a status only for a commit that it has) and writes the record with `ios/scripts/e2e-proof.sh publish`; the render check is a report, so a red one writes "not drawn".
+`make full-run LINE=release/<version>` runs the same checks on the head of a release line (below); it refuses any other branch.
+The record is a commit status of GitHub, named `E2E on the Mac`, on the commit of `main` or of the line that the full run tested: its text names the tree of that commit, the render counts (too tall, cut texts, breaches of decision-15) or "Render: not drawn", and "Release run: passed".
+After its gate, release archive, full E2E suite and Release app run passed, `make full-run` pushes its branch (GitHub keeps a status only for a commit that it has) and writes the record with `ios/scripts/e2e-proof.sh publish`; the render check is a report, so a red one writes "not drawn".
+It writes the record only when the commit is then on that branch on GitHub: a push that git refuses because the branch there went another way leaves no record, and says so.
+Why: a record on a commit of no branch would let a release cut code that neither `main` nor a line holds.
 `ios/scripts/e2e-proof.sh read` (`make e2e-proof`, and the workflow **E2E proof**, which the release checks run) reads it, prints `E2E proof: found` or `missing`, then `Release app run: found` or `missing`, and fails when either is missing:
 
 - A commit that `make full-run` tested has its own record; so has a commit that an older `make merge` tested, when it still ran the full suite.
@@ -168,3 +173,50 @@ The manager tells the prompter the folder and the files that `make merge` names,
 The task stays as it is.
 The manager runs `make merge` again when the prompter says that the folder is clear.
 The same holds when the fast-forward fails because such changes appeared during the run.
+
+## A fix for a version in testing: the release line
+
+A version in testing (TestFlight, the walks, the friends' week) is cut from a release line: the branch `release/<version>` (`release/1.0` for 1.0), made at the commit of the build in testing and pushed to GitHub.
+Only a fix that a High finding on that version asks for lands on it; every other change goes to `main`, for the next version (decision-137).
+Why: the build that ships must be the code that the testers used, and `make merge` lands a branch on the tip of `main`, which holds the work merged since.
+The build of the version is archived by hand from the tip of the line, by steps that the Product Owner writes the day the cut is named; the signed workflow (`release.yml`), its environment and its secrets do not change, and still build `main` only (`.claude/rules/github.md`).
+A fix that needs a server change makes it on `main` only: the server deploys from `main`, never from a line.
+
+The road of a fix, in order:
+
+1. **The Product Owner** files it as any bug, names the line in its description, and ranks it.
+2. **The manager** makes its worktree from the line, never from `main`: `git fetch origin release/1.0`, then `git worktree add -b task/<id> <path> origin/release/1.0`.
+   It writes in the task notes `Line base: <commit>`, the commit of the line that the branch starts from.
+3. **The Software Engineer** implements it, runs the gate and the E2E classes of its flows, and a reviewer reviews it, as any task.
+   Its note in `ios/changes/` (or its title "(no rider change)") is as on `main`; `make check` compares with `main`, whose history holds the start of the line, so it reads the commits of the line since its start.
+4. **The manager** rebases the branch onto the line before QA, never onto `main`: `git rebase origin/release/1.0`, and updates `Line base:`.
+   A rebase onto `main` would bring every later change of `main` into the build that ships.
+   QA tests the branch, which is the build in testing plus the fix, at the depth that the reviewer set.
+5. **The manager lands it on the line**, after QA passed, from a folder on `main` (the scripts of the line are older than `LINE=`), one fix at a time:
+
+   ```sh
+   git fetch origin release/1.0:release/1.0
+   git fetch . task/<id>:release/1.0
+   fnm exec --using=.nvmrc -- make full-run LINE=release/1.0
+   ```
+
+   Both fetches only fast-forward: git refuses the second when the line moved past the start of the branch (go back to step 4).
+   The full run runs every check that it runs on `main`, on the tip of the line; after a pass, it pushes the line and leaves on its tip the record that `make e2e-proof COMMIT=origin/release/1.0` reads.
+   A fix with no app code needs no new record: the reader takes the record of the commit before it, as on `main`.
+   When a check is red, the line on GitHub has not moved: put the local line back (`git branch -f release/1.0 origin/release/1.0`), and the task goes back to its Software Engineer.
+   Never run `make merge` for the branch of the line: it lands on `main`, not on the line.
+6. **The same fix on `main`**, right after: the manager makes a second worktree from `main` and copies the commits of the fix, with the commit of the line that each one copies:
+
+   ```sh
+   git worktree add -b task/<id>-main <path> main
+   git -C <path> cherry-pick -x <line base>..task/<id>
+   ```
+
+   `-x` ends each copy with `(cherry picked from commit <commit of the line>)`, so git tells that the two commits are one fix: `git log main --grep "cherry picked from commit <commit>"` finds the copy, and `git branch -r --contains <commit>` shows the line.
+   With no conflict, the copy is the change that passed review and QA: it needs neither again, and the manager runs `make merge` in that worktree, as for any task.
+7. **When the copy conflicts with work already on `main`**, the manager stops it (`git -C <path> cherry-pick --abort`), and the Software Engineer of the fix runs the same command in that worktree and solves the conflict: it keeps the later work of `main`, adds what the fix does, and keeps the `cherry picked from` line.
+   A reviewer then reviews only what differs from the commits of the line (`git range-diff <line base>..task/<id> main..task/<id>-main`), and sets the QA depth of that difference; then `make merge`, as for any task.
+   The line never takes the later work of `main` to solve a conflict: the fix of the line stays as QA passed it.
+
+The archive checks give the same answers on the tip of the line as on `main` for the same code: `make release-archive-check` and `make phone-set-check` read only the tree, and the build number counts every `builds/<version>/<n>` tag, also one on a commit of the line that `main` does not hold (`ios/scripts/release-build-number.py`; `release-build-number-test.sh` checks it).
+So the tag of a build archived from the line goes on its commit of the line, and a later build from `main` never takes its number.
