@@ -59,7 +59,9 @@ struct TROMEApp: App {
         autoLiveActivityModel.endLiveActivityIfAsked(by: ProcessInfo.processInfo.arguments)
         #endif
         self.stationCatalog = stationCatalog
-        _permissionsModel = State(initialValue: PermissionsModel(locationPermission: permission))
+        _permissionsModel = State(initialValue: PermissionsModel(
+            location: permission, notifications: UserNotificationPermission()
+        ))
         self.regionWatcher = regionWatcher
         _locationService = State(initialValue: locationService)
         _nearestStationModel = State(initialValue: NearestStationModel(

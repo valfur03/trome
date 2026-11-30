@@ -21,6 +21,7 @@ The code is in `ios/Packages/TROMECore/Sources/TROMECore/AutoLiveActivity/`, and
 | The permission questions | `LocationQuestionsRules` (`Location/`), `CoreLocationPermission` (`ios/App/Location/`) | `LocationQuestionsRulesTests` |
 | The regions that wake the app | `StationRegionPlan`, `CoreLocationStationRegionWatcher` | `StationRegionPlanTests` |
 | The notification question | `NotificationPermission`; `UserNotificationPermission` (`ios/App/Permissions/`) | `AutoLiveActivityNotificationPermissionTests` |
+| The **Location** and **Notifications** rows of the main screen: the state, the orange card, the fix | `PermissionsModel`, `PermissionCheck` (`Permissions/`); `PermissionsSection` (`ios/App/Permissions/`) | `PermissionsModelTests` |
 | The silent start: the start token, the ask to the server, the line of a start that does not come | `SilentStart`, `StartTokens`, `ServerLiveActivityStarter`, `LiveActivityStartAnswer`, `AutoLiveActivityModel+SilentStart`; `ActivityKitStartTokens`, `PushRegistrationAppDelegate` (`ios/App/AutoLiveActivity/`) | `AutoLiveActivitySilentStartTests`, `StartTokensTests`, `LiveActivityStartContractTests` |
 | The Live Activity that the server started: the app follows it, ends it, and waits for it | `PushedStart`, `AutoLiveActivityModel+SilentStart`; `ActivityKitStationLiveActivityClient` reports each Live Activity that the app did not start | `AutoLiveActivityPushedStartTests` |
 

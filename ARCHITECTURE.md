@@ -67,9 +67,11 @@ Unit tests use a fake of the protocol, so a rule never needs the real service.
 |---|---|
 | `LocationProvider` | `CoreLocationProvider` |
 | `LocationPermission` | `CoreLocationPermission` |
+| `LocationAccessReader` | `CoreLocationPermission` |
 | `StationLiveActivityClient` | `ActivityKitStationLiveActivityClient` |
 | `LiveActivityWatcher` | `ActivityKitStationLiveActivityClient` |
 | `NotificationPermission` | `UserNotificationPermission` |
+| `NotificationAccessReader` | `UserNotificationPermission` |
 | `StationRegionWatcher` | `CoreLocationStationRegionWatcher` |
 | `BackgroundLocationKeeper` | `CoreLocationBackgroundLocationKeeper` |
 | `RegionMonitor` | `CoreLocationRegionMonitor` |
@@ -182,7 +184,7 @@ Guide: [auto-live-activity.md](ios/guide/auto-live-activity.md), which maps each
 | `Example` | The row "See an example": a Live Activity at Châtelet with a made-up timetable, for anyone far from a station ([example.md](ios/guide/example.md)) | `ExampleTimetable`, `ExampleRow` | core, app |
 | `About` | The links to the privacy policy and the support page of the docs site, in the language of the app | `DocsSitePage`, `AboutSection` | core, app |
 | `AppName` | The name of the app, written once, in `APP_NAME` of `ios/Config/Base.xcconfig`, and read with `@Environment(\.appName)` | `AppNameEnvironment` | app |
-| `Permissions` | What the main screen says about the location and notification permissions | `PermissionsModel`, `PermissionsSection` | app |
+| `Permissions` | What the main screen says about the location and notification permissions, and the fix of each state | `PermissionsModel`, `PermissionCheck`, `PermissionsSection` | core, app |
 | `NightLook` | The look of the main screen: its palette, cards, pills and buttons | `NightLook`, `NightCard`, `StatePill` | app |
 | `Logging` | The one name of the log of the app, `Logger.subsystem` | `Logger+Subsystem.swift` | core |
 | `TestingTools` | The tools to try the app at any station, with a fake position and fake trains ([testing-tools.md](ios/guide/testing-tools.md)) | `TestingToolsView`, `StationPickerView` | app |

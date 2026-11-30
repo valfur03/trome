@@ -8,7 +8,7 @@ struct PermissionsSection: View {
 
     var body: some View {
         let rows = [locationRow] + (permissions.notifications.map { [notificationsRow($0)] } ?? [])
-        NightCard(isProblem: rows.contains { $0.status == .needsAction }) {
+        NightCard(isProblem: permissions.needsAction) {
             ForEach(rows.indices, id: \.self) { index in
                 if index > 0 {
                     NightDivider()
@@ -19,58 +19,36 @@ struct PermissionsSection: View {
     }
 
     private var locationRow: PermissionRow {
-        switch permissions.location {
-        case .always:
-            PermissionRow(title: "Location", state: "Always", status: .granted, kind: .location)
-        case .whileUsing:
-            PermissionRow(
-                title: "Location",
-                state: "While Using the App",
-                status: .needsAction,
-                kind: .location,
-                hint: "Choose Always",
-                fix: .openSettings
-            )
-        case .denied:
-            PermissionRow(
-                title: "Location",
-                state: "Off",
-                status: .needsAction,
-                kind: .location,
-                hint: "Choose Always",
-                fix: .openSettings
-            )
-        case .notDecided:
-            PermissionRow(
-                title: "Location",
-                state: "Not asked yet",
-                status: .needsAction,
-                kind: .location,
-                fix: .action("Continue") {
-                    Task {
-                        await nearestStationModel.refresh()
-                        await permissions.refresh()
-                    }
+        PermissionRow(
+            title: "Location",
+            state: locationState,
+            check: permissions.locationCheck,
+            kind: .location,
+            ask: {
+                Task {
+                    await nearestStationModel.refresh()
+                    await permissions.refresh()
                 }
-            )
+            }
+        )
+    }
+
+    private var locationState: LocalizedStringKey {
+        switch permissions.location {
+        case .always: "Always"
+        case .whileUsing: "While Using the App"
+        case .denied: "Off"
+        case .notDecided: "Not asked yet"
         }
     }
 
     private func notificationsRow(_ notifications: NotificationAccess) -> PermissionRow {
-        switch notifications {
-        case .allowed:
-            PermissionRow(title: "Notifications", state: "On", status: .granted, kind: .notifications)
-        case .denied:
-            PermissionRow(
-                title: "Notifications",
-                state: "Off",
-                status: .needsAction,
-                kind: .notifications,
-                fix: .openSettings
-            )
-        case .notDecided:
-            PermissionRow(title: "Notifications", state: "Not asked yet", status: .waiting, kind: .notifications)
+        let state: LocalizedStringKey = switch notifications {
+        case .allowed: "On"
+        case .denied: "Off"
+        case .notDecided: "Not asked yet"
         }
+        return PermissionRow(title: "Notifications", state: state, check: .of(notifications), kind: .notifications)
     }
 }
 
@@ -80,23 +58,11 @@ private struct PermissionRow: View {
         case notifications
     }
 
-    enum Status {
-        case granted
-        case needsAction
-        case waiting
-    }
-
-    enum Fix {
-        case openSettings
-        case action(LocalizedStringKey, () -> Void)
-    }
-
     let title: LocalizedStringKey
     let state: LocalizedStringKey
-    let status: Status
+    let check: PermissionCheck
     let kind: Kind
-    var hint: LocalizedStringKey?
-    var fix: Fix?
+    var ask: () -> Void = {}
 
     @Environment(\.openURL) private var openURL
 
@@ -108,8 +74,8 @@ private struct PermissionRow: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("\(kind.rawValue)PermissionStatus")
-            if let hint {
-                Text(hint)
+            if check.asksForAlways {
+                Text("Choose Always")
                     .font(NightLook.Fonts.explanation)
                     .foregroundStyle(NightLook.secondaryText)
                     .accessibilityIdentifier("\(kind.rawValue)PermissionHint")
@@ -120,7 +86,7 @@ private struct PermissionRow: View {
     }
 
     private var pill: StatePill.Kind {
-        switch status {
+        switch check.status {
         case .granted: .fine
         case .needsAction: .problem
         case .waiting: .neutral(systemImage: "hourglass")
@@ -129,15 +95,15 @@ private struct PermissionRow: View {
 
     @ViewBuilder
     private var fixButton: some View {
-        switch fix {
+        switch check.fix {
         case .openSettings:
             Button("Open Settings") {
                 guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
                 openURL(url)
             }
             .accessibilityIdentifier("\(kind.rawValue)SettingsButton")
-        case .action(let label, let action):
-            Button(label, action: action)
+        case .ask:
+            Button("Continue", action: ask)
                 .accessibilityIdentifier("\(kind.rawValue)FixButton")
         case nil:
             EmptyView()

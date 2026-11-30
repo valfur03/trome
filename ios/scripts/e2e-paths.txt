@@ -32,6 +32,7 @@ ios/Packages/TROMECore/Sources/TROMECore/AutoLiveActivity/* BackgroundArrivalTes
 ios/App/Location/* BackgroundArrivalTests BackgroundPositionTests SwipeAwayTests
 ios/Packages/TROMECore/Sources/TROMECore/Location/* BackgroundArrivalTests BackgroundPositionTests SwipeAwayTests
 ios/App/Permissions/* BackgroundArrivalTests BackgroundPositionTests SwipeAwayTests
+ios/Packages/TROMECore/Sources/TROMECore/Permissions/* BackgroundArrivalTests BackgroundPositionTests SwipeAwayTests
 ios/App/Stations/* BackgroundArrivalTests BackgroundPositionTests SwipeAwayTests
 ios/Packages/TROMECore/Sources/TROMECore/Stations/* BackgroundArrivalTests BackgroundPositionTests SwipeAwayTests
 ios/Packages/TROMECore/Sources/TROMECore/Resources/* BackgroundArrivalTests BackgroundPositionTests SwipeAwayTests
