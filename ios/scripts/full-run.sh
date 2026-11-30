@@ -1,11 +1,15 @@
 #!/bin/sh
-# Runs every check of the app on the head of main, in a temporary worktree: the gate, the release archive, the full E2E
+# Runs every check of the app on the head of main, or of a release line (release/<version>, its argument), in a
+# temporary worktree: the gate, the release archive, the full E2E
 # suite (a failed test retried once), the run of the Release app and the render check. The Simulator checks take the
 # Simulator lane as any job does, through their make commands. It prints one line per check and a verdict, and exits 1
 # when a check is red.
 # Why: a merge runs the checks of what it changed; this run catches what that choice can miss.
-# After a pass of the gate, the release archive, the E2E suite and the Release app run, it pushes main and leaves on the
-# commit the record that the release reads ('E2E on the Mac', e2e-proof.sh), with the counts of the render check (a report).
+# After a pass of the gate, the release archive, the E2E suite and the Release app run, it pushes the branch and leaves
+# on the commit the record that the release reads ('E2E on the Mac', e2e-proof.sh), with the counts of the render check
+# (a report), only when the commit is then on that branch on GitHub.
+# Why a release line: the build of a version is the code that its testers used, so a fix for it lands on a branch made
+# at that commit, and the archive of that branch needs the same record as a commit of main.
 # The temporary worktree goes on every ending: a pass, a red check, or a stop (TERM, INT, HUP).
 # The docs, server and film checks are not in it: each one reads only its own part, and make check runs it at every
 # change of that part.
@@ -13,7 +17,18 @@ set -u
 
 scripts=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$scripts/../.." && pwd)
-base=main
+base=${1:-main}
+# The checks write the check ledger with this place, whoever started the run: a red on main is a fault that reached main,
+# a red on a line is a fix that did not land on it yet.
+case $base in
+    main) FACTORY_CHECK_WHERE=main ;;
+    release/[0-9]*) FACTORY_CHECK_WHERE=line ;;
+    *)
+        echo "full-run: $base is neither main nor a release line (release/<version>, for example release/1.0): a record goes only on a commit of one of them" >&2
+        exit 2
+        ;;
+esac
+export FACTORY_CHECK_WHERE
 logs=${TROME_LOGS:-$HOME/Library/Logs/TROME}/full-run
 # A script test puts stand-ins for these commands: it runs no build and no Simulator.
 checks="check release-archive-check e2e release-run-check live-activity-render"
@@ -27,18 +42,15 @@ command_of() {
     esac
 }
 
-# The checks write the check ledger with this place, whoever started the run.
-FACTORY_CHECK_WHERE=main
-export FACTORY_CHECK_WHERE
 # The record says that the full suite passed: no class list of the caller may narrow it.
 unset ONLY
 
-head=$(git -C "$repo" rev-parse --verify --quiet "$base^{commit}") || {
+head=$(git -C "$repo" rev-parse --verify --quiet "refs/heads/$base^{commit}") || {
     echo "full-run: no branch $base in $repo" >&2
     exit 2
 }
 temporary=$(mktemp -d "${TMPDIR:-/tmp}/trome-full-run.XXXXXX") || exit 2
-work="$temporary/main"
+work="$temporary/head"
 child=
 stopped=
 
@@ -121,15 +133,21 @@ if [ -s "$temporary/flaky" ]; then
     echo "e2e: flaky tests (each failed, then passed on its retry): $(paste -s -d ',' "$temporary/flaky" | sed 's/,/, /g'). File a bug labelled flaky for each one, or add this run to its open bug (see 'Flaky tests' in CLAUDE.md); the log: $logs/e2e.log"
 fi
 
-# The record that the release reads. GitHub keeps a status only for a commit that it has, so the run pushes main first;
-# a push that git refuses (main on GitHub is already past this commit) is fine. The render check is a report: a red one
-# leaves no counts, and the record says that it did not draw.
+# The record that the release reads. GitHub keeps a status only for a commit that it has, so the run pushes the branch
+# first; a push that git refuses is fine when the branch on GitHub is already past this commit, and else the run writes
+# no record: a record on a commit of no branch would let a release cut code that neither main nor a line holds.
+# The render check is a report: a red one leaves no counts, and the record says that it did not draw.
 publish_record() {
     git -C "$repo" remote get-url origin > /dev/null 2>&1 || {
         echo "full-run: no remote 'origin', so no record for the release"
         return 0
     }
     perl -e 'alarm 120; exec @ARGV' git -C "$repo" push -q origin "$head:refs/heads/$base" > /dev/null 2>&1 || true
+    if ! perl -e 'alarm 120; exec @ARGV' git -C "$repo" fetch -q origin "+refs/heads/$base:refs/remotes/origin/$base" > /dev/null 2>&1 ||
+        ! git -C "$repo" merge-base --is-ancestor "$head" "refs/remotes/origin/$base" 2> /dev/null; then
+        echo "full-run: $(git -C "$repo" rev-parse --short "$head") is not on $base on GitHub (the push failed, or $base there went another way), so no record for the release"
+        return 0
+    fi
     render_counts=$("$scripts/e2e-proof.sh" render-counts "$logs/live-activity-render.log" 2> /dev/null || true)
     case " $red, " in *" live-activity-render,"*) render_counts= ;; esac
     if ! (cd "$repo" && "$scripts/e2e-proof.sh" publish "$head" "$render_counts") > "$temporary/publish.err" 2>&1; then

@@ -163,7 +163,7 @@ help::
 	@echo "make simulator           Print the ID of the Simulator of this folder after make run, else of RATP-Shared (creates it if needed)"
 	@echo "make simulator-shutdown  Remove the app of 'make run' from the Simulator and free the lock (the Simulator shuts down when idle)"
 	@echo "make lane                Print one line: the Simulator jobs that run and those that wait, with their kind and folder (takes no lock, boots no Simulator)"
-	@echo "make full-run            Run every check of the app on the head of main, in a temporary worktree that it removes at the end: make check, make release-archive-check, the full make e2e (a failed test retried once), make release-run-check and make live-activity-render (takes the Simulator lock for each Simulator check); one line per check and a verdict; after a pass, it pushes main and leaves on the commit the record that a release reads (make e2e-proof)"
+	@echo "make full-run            Run every check of the app on the head of main (LINE=release/<version>: of that release line), in a temporary worktree that it removes at the end: make check, make release-archive-check, the full make e2e (a failed test retried once), make release-run-check and make live-activity-render (takes the Simulator lock for each Simulator check); one line per check and a verdict; after a pass, it pushes the branch and leaves on the commit the record that a release reads (make e2e-proof), when the commit is then on that branch on GitHub"
 	@echo "make simulator-times     How long the Simulator jobs waited for the Simulator and held it, by kind (merge, e2e, run...), and how long builds waited for a test run; SINCE=2026-10-08 for a part (records in ~/Library/Logs/TROME/)"
 	@echo "make simulator-delete    Delete the shared Simulators, also those of a second-slot trial (waits until no other Simulator job runs)"
 	@echo "make simulator-delete-old  Delete the old Simulators of each folder (takes the Simulator lock)"
@@ -314,7 +314,7 @@ lane:
 	@$(SIM_LOCK) lane
 
 full-run:
-	@./scripts/full-run.sh
+	@./scripts/full-run.sh $(if $(LINE),"$(LINE)")
 
 simulator-times:
 	@./scripts/simulator-times.py $(if $(SINCE),--since "$(SINCE)")

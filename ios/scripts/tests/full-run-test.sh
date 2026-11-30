@@ -1,5 +1,6 @@
 #!/bin/sh
-# make full-run: every check on the head of main, in a temporary worktree that goes on every ending (pass, red, stop).
+# make full-run: every check on the head of main or of a release line, in a temporary worktree that goes on every ending
+# (pass, red, stop).
 # The checks are stand-ins: no build and no Simulator.
 set -eu
 tests=$(cd "$(dirname "$0")" && pwd)
@@ -86,7 +87,31 @@ expect "the verdict names the red checks" "$(tail -n 1 "$state/out" | sed -E 's/
     "full-run: RED on main at <commit>: e2e (5 checks)"
 expect "a red run removes the temporary worktree" "$(worktrees) $(leftovers)" "1 0"
 
+# A release line: the branch of a version that its testers used, which takes only its fixes (LINE=release/<version>).
+git -C "$repo" branch release/1.0 "$main_head"
+git -C "$repo" checkout -q release/1.0
+git -C "$repo" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m "fix on the line"
+line_head=$(git -C "$repo" rev-parse HEAD)
+git -C "$repo" checkout -q task/9
 rm "$state/ran"
+status=0
+"$repo/ios/scripts/full-run.sh" release/1.0 > "$state/out" 2>&1 || status=$?
+expect "a run on a release line passes as on main" "$status" "0"
+expect "on a line, it runs the same checks, in the same order" "$(cut -d ' ' -f 1 "$state/ran" | tr '\n' ' ')" "check archive e2e release-run render "
+expect "on a line, each check runs at the head of the line" "$(cut -d ' ' -f 2 "$state/ran" | sort -u)" "$line_head"
+expect "on a line, each check writes the ledger with the place line" "$(cut -d ' ' -f 3 "$state/ran" | sort -u)" "line"
+expect "on a line, the verdict names the line" "$(tail -n 1 "$state/out" | sed -E 's/ at [0-9a-f]+ / at <commit> /')" "full-run: OK on release/1.0 at <commit> (5 checks)"
+
+for branch in task/9 release origin/main; do
+    rm -f "$state/ran"
+    status=0
+    "$repo/ios/scripts/full-run.sh" "$branch" > "$state/out" 2>&1 || status=$?
+    expect "a branch that is neither main nor a release line ($branch) is refused, before any check" "$status $(test -e "$state/ran" && echo ran || echo none)" "2 none"
+done
+expect "it says why" "$(head -n 1 "$state/out")" \
+    "full-run: origin/main is neither main nor a release line (release/<version>, for example release/1.0): a record goes only on a commit of one of them"
+
+rm -f "$state/ran"
 ONLY=SnoozeTests "$repo/ios/scripts/full-run.sh" > "$state/out" 2>&1 || true
 expect "a list of E2E classes of the caller does not narrow the full suite" "$(grep '^e2e ' "$state/ran" | cut -d ' ' -f 5)" "all"
 
@@ -129,6 +154,35 @@ TROME_FULL_RUN_E2E="sh -c 'echo SnoozeTests/testSnooze\(\) >> \"\$TROME_E2E_FLAK
 expect "a flaky test is a pass of the run, and of the record" "$status $(record_of "$main_head" | cut -c1-15)" "0 Full E2E passed"
 expect "the run names the flaky test, and says to file a bug for it" "$(grep '^e2e: flaky' "$state/out")" \
     "e2e: flaky tests (each failed, then passed on its retry): SnoozeTests/testSnooze(). File a bug labelled flaky for each one, or add this run to its open bug (see 'Flaky tests' in CLAUDE.md); the log: $state/logs/full-run/e2e.log"
+
+# The record of a release line: the run pushes the line, not main, and leaves the record on the commit of the line.
+git -C "$state/origin.git" update-ref refs/heads/release/1.0 "$main_head"
+status=0
+"$repo/ios/scripts/full-run.sh" release/1.0 > "$state/out" 2>&1 || status=$?
+expect "a pass on a line pushes the line to origin, as a fast-forward" "$status $(git -C "$state/origin.git" rev-parse release/1.0)" "0 $line_head"
+expect "it leaves main on origin as it was" "$(git -C "$state/origin.git" rev-parse main)" "$main_head"
+expect "a pass on a line leaves the record on the commit of the line" "$(record_of "$line_head" | cut -d . -f 2,3)" " Render: not drawn. Release run: passed"
+expect "the release then accepts the tip of the line" "$(cd "$repo" && ios/scripts/e2e-proof.sh read "$line_head" > /dev/null 2>&1 && echo accepted || echo refused)" "accepted"
+
+# The line on origin went another way (a push from another folder): the push is refused, and the commit is on no branch
+# of GitHub, so the run writes no record on it.
+rm "$FAKE_GH_STATE/statuses/$line_head.json"
+other=$(git -C "$repo" commit-tree -p "$main_head" -m "another fix" "$main_head^{tree}")
+git -C "$repo" push -q "$state/origin.git" "$other:refs/heads/release/1.0" -f
+status=0
+"$repo/ios/scripts/full-run.sh" release/1.0 > "$state/out" 2>&1 || status=$?
+expect "a commit that is not on its branch on origin gets no record" "$(record_of "$line_head")" "no record"
+expect "it says so" "$(grep -c '^full-run: [0-9a-f]* is not on release/1.0 on GitHub (the push failed, or release/1.0 there went another way), so no record for the release$' "$state/out")" "1"
+expect "the run still passes: its checks passed" "$status" "0"
+expect "it never forces the push" "$(git -C "$state/origin.git" rev-parse release/1.0)" "$other"
+
+# main on origin is already past the commit (a merge landed during the run): the push is refused, and the record is fine.
+rm "$FAKE_GH_STATE/statuses/$main_head.json"
+past=$(git -C "$repo" commit-tree -p "$main_head" -m "a later merge" "$main_head^{tree}")
+git -C "$repo" push -q "$state/origin.git" "$past:refs/heads/main"
+"$repo/ios/scripts/full-run.sh" > "$state/out" 2>&1 || true
+expect "when main on origin is past the commit, the record still goes on it" "$(record_of "$main_head" | cut -c1-17)" "Full E2E passed o"
+git -C "$repo" push -q "$state/origin.git" "$main_head:refs/heads/main" -f
 
 touch "$FAKE_GH_STATE/fail"
 rm "$FAKE_GH_STATE/statuses/$main_head.json"
