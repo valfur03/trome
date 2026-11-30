@@ -104,29 +104,6 @@ public struct PRIMDeparturesProvider: DeparturesProvider {
         )
     }
 
-    /// The error to show when no call gave a train: the same one whatever call ends first, so that two
-    /// refreshes of a station that fails in the same way say the same thing.
-    /// A server that is out wins, with its latest retry time; else the first error of `errorOrder`.
-    static func error(of answers: [Answer]) -> (any Error)? {
-        let errors = answers.compactMap { answer -> (any Error)? in
-            if case .failure(let error) = answer.visits { error } else { nil }
-        }
-        let latestRetry = errors.compactMap { ($0 as? NextTrainsError)?.serverRetryAt }.max()
-        return latestRetry.map { NextTrainsError.serverOut(retryAt: $0) }
-            ?? errors.min { rank(of: $0) < rank(of: $1) }
-    }
-
-    /// The order in which the errors of the calls are shown: first the ones that are true for every call
-    /// (the app token and the key are the same for each stop, and only an update or a new key fixes them),
-    /// then a phone with no network, then a failure of the service for one stop.
-    static let errorOrder: [NextTrainsError] = [
-        .appTokenRefused, .keyRejected, .quotaExceeded, .unreachable, .serviceFailure
-    ]
-
-    private static func rank(of error: any Error) -> Int {
-        (error as? NextTrainsError).flatMap { errorOrder.firstIndex(of: $0) } ?? errorOrder.count
-    }
-
     static func stopRequests(for stations: [Station]) -> [StopRequest] {
         var stopRequests: [StopRequest] = []
         for line in stations.flatMap(\.lines) {
@@ -312,5 +289,30 @@ extension PRIMDeparturesProvider {
         var failed: Bool {
             if case .failure = visits { true } else { false }
         }
+    }
+}
+
+extension PRIMDeparturesProvider {
+    /// The error to show when no call gave a train: the same one whatever call ends first, so that two
+    /// refreshes of a station that fails in the same way say the same thing.
+    /// A server that is out wins, with its latest retry time; else the first error of `errorOrder`.
+    static func error(of answers: [Answer]) -> (any Error)? {
+        let errors = answers.compactMap { answer -> (any Error)? in
+            if case .failure(let error) = answer.visits { error } else { nil }
+        }
+        let latestRetry = errors.compactMap { ($0 as? NextTrainsError)?.serverRetryAt }.max()
+        return latestRetry.map { NextTrainsError.serverOut(retryAt: $0) }
+            ?? errors.min { rank(of: $0) < rank(of: $1) }
+    }
+
+    /// The order in which the errors of the calls are shown: first the ones that are true for every call
+    /// (the app token and the key are the same for each stop, and only an update or a new key fixes them),
+    /// then a phone with no network, then a failure of the service for one stop.
+    static let errorOrder: [NextTrainsError] = [
+        .appTokenRefused, .keyRejected, .quotaExceeded, .unreachable, .serviceFailure
+    ]
+
+    private static func rank(of error: any Error) -> Int {
+        (error as? NextTrainsError).flatMap { errorOrder.firstIndex(of: $0) } ?? errorOrder.count
     }
 }
