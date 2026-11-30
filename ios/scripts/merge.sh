@@ -8,9 +8,7 @@ check_command=${TROME_MERGE_CHECK:-make check}
 # The builds of the test runs use no Simulator: they run before the merge takes the Simulator lock,
 # and the test runs then use them (NO_BUILD=1).
 build_command=${TROME_MERGE_BUILD:-make e2e-build release-run-build}
-render_build_command=${TROME_MERGE_RENDER_BUILD:-make live-activity-render-build}
 e2e_command=${TROME_MERGE_E2E:-make e2e NO_BUILD=1}
-render_command=${TROME_MERGE_RENDER:-make live-activity-render NO_BUILD=1}
 release_run_command=${TROME_MERGE_RELEASE_RUN:-make release-run-check NO_BUILD=1}
 merge_lock=${RATP_MERGE_LOCK:-/tmp/ratp-merge.lock}
 queue=${RATP_MERGE_QUEUE:-${RATP_SIM_LOCK:-/tmp/ratp-sim.lock}.merge-queue}
@@ -142,38 +140,6 @@ timed() {
     perl -e '$seconds = shift; alarm $seconds; exec @ARGV or die "cannot run $ARGV[0]: $!\n"' "$@"
 }
 
-# After the E2E tests and the Release app run passed, the merge draws the Live Activity views when the branch changes
-# them or their data (is_render_input), and prints their counts. render_plan says why it draws (render_why), or leaves
-# render_why empty. The counts that the release shows are the ones of the record of the full run (make full-run).
-render_plan() {
-    render_why=
-    if diff_touches "$old" "$tip" is_render_input; then
-        render_why="$names changes the Live Activity views or their data"
-    fi
-}
-
-# It sets render_counts, or leaves it empty when it did not draw.
-# The render check is a report, not a gate: it never fails the merge.
-draw_views() {
-    render_counts=
-    [ -n "$render_why" ] || return 0
-    if [ ! -e "$out/render-built" ]; then
-        step "3/4 render check: skipped, its build failed (a report, not a gate: the merge goes on)"
-        return 0
-    fi
-    step "3/4 render check of the Live Activity ($render_command): $render_why"
-    render_log=$(mktemp "${TMPDIR:-/tmp}/trome-merge-render.XXXXXX")
-    (cd "$tip_root" && sh -c "$render_command") > "$render_log" 2>&1 || true
-    render_counts=$("$scripts/e2e-proof.sh" render-counts "$render_log")
-    if [ -n "$render_counts" ]; then
-        step "render counts: $render_counts"
-    else
-        step "the render check gave no counts (a report, not a gate: the merge goes on). Its last lines:"
-        tail -n 5 "$render_log" >&2
-    fi
-    rm -f "$render_log"
-}
-
 # Whether the make merge of a task of the keys still runs.
 any_alive() {
     for alive_key; do
@@ -182,8 +148,8 @@ any_alive() {
     return 1
 }
 
-# The steps that use the Simulator: the E2E tests of the core checks and of the changed paths (e2e_classes), the Release
-# app run, and the render check when the views changed.
+# The steps that use the Simulator: the E2E tests of the core checks and of the changed paths (e2e_classes), and the Release
+# app run. A merge draws no picture: the render check of the Live Activity runs in make full-run, and by hand.
 # Their builds use no Simulator, so they run first, with no Simulator lock; the test runs then run as one Simulator job
 # of kind merge, which goes before the jobs that wait from the moment it asks for the lock (sim-lock.sh).
 # The merge keeps the merge lock while it waits, so main cannot move between the gate and the tests.
@@ -192,22 +158,15 @@ run_simulator_checks() {
     out="$work/simulator-checks"
     rm -rf "$out"
     mkdir "$out"
-    render_plan
     step "3/4 test builds of the E2E suite and the Release app run ($build_command)$once"
     if ! (cd "$tip_root" && sh -c "$build_command"); then
         stack_step="test build"
         stack_failure="Its output is above; the build logs are in $tip_root/ios/.build/logs/."
         return 0
     fi
-    if [ -n "$render_why" ]; then
-        step "3/4 test build of the render check ($render_build_command)"
-        if (cd "$tip_root" && sh -c "$render_build_command"); then
-            touch "$out/render-built"
-        fi
-    fi
     step "3/4 takes the Simulator lock for the test runs"
     # The checks of a merge write the check ledger with the place "merge" (sim-lock.sh, record_check).
-    FACTORY_CHECK_WHERE=${FACTORY_CHECK_WHERE:-merge} RATP_SIM_MERGE=1 RATP_SIM_DETAIL=$names "$scripts/sim-lock.sh" job "$scripts/merge.sh" simulator-checks "$out" "$old" "$tip" "$tip_root" "$names" "$once" "$render_why" "$e2e_only" &
+    FACTORY_CHECK_WHERE=${FACTORY_CHECK_WHERE:-merge} RATP_SIM_MERGE=1 RATP_SIM_DETAIL=$names "$scripts/sim-lock.sh" job "$scripts/merge.sh" simulator-checks "$out" "$tip_root" "$names" "$once" "$e2e_only" &
     sim_job=$!
     # A train whose make merges were all stopped while it waits for the Simulator stops waiting: no task would land.
     while kill -0 "$sim_job" 2> /dev/null; do
@@ -227,16 +186,14 @@ run_simulator_checks() {
     fi
     stack_step=$(cat "$out/step")
     stack_failure=$(cat "$out/failure")
-    render_counts=$(cat "$out/render")
     [ ! -e "$out/passed" ] || e2e_passed=1
 }
 
 simulator_checks() {
-    out=$1 old=$2 tip=$3 tip_root=$4 names=$5 once=$6 render_why=$7 e2e_only=$8
+    out=$1 tip_root=$2 names=$3 once=$4 e2e_only=$5
     touch "$out/started"
     stack_step=
     stack_failure=
-    render_counts=
     if [ -n "$e2e_only" ]; then
         step "3/4 E2E tests of the core checks and of the changed paths, $e2e_only ($e2e_command), a failed test retried once$once"
     else
@@ -256,13 +213,11 @@ simulator_checks() {
             stack_failure="Its result bundle, with the crash report when the app crashed: $tip_root/ios/.build/release-run.xcresult"
         else
             touch "$out/passed"
-            draw_views
         fi
     fi
     rm -f "$evidence_note"
     printf '%s\n' "$stack_step" > "$out/step"
     printf '%s\n' "$stack_failure" > "$out/failure"
-    printf '%s\n' "$render_counts" > "$out/render"
     touch "$out/done"
 }
 
@@ -526,7 +481,6 @@ land() {
     stack_step=
     stack_failure=
     e2e_passed=
-    render_counts=
     flaky_tests=
     shared="one gate"
     use_node_of "$@"

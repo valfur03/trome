@@ -204,19 +204,10 @@ passing_e2e="$(step_recorder e2e) && echo \"\${ONLY:-all}|\${E2E_RETRY:-no retry
 passing_release_run="$(step_recorder release-run)"
 passing_build="$(step_recorder build)"
 export TROME_MERGE_CHECK="$passing_check" TROME_MERGE_E2E="$passing_e2e" TROME_MERGE_RELEASE_RUN="$passing_release_run" \
-    TROME_MERGE_BUILD="$passing_build" TROME_MERGE_RENDER_BUILD="$(step_recorder render-build)"
-# The render check, when a merge changes the views: it prints counts as make live-activity-render does.
-cat > "$state/render.sh" << 'RENDER'
-#!/bin/sh
-echo render >> "$FAKE_SIM_STATE/steps"
-if test -n "${RATP_SIM_HELD_PID:-}" && test "$(cat "$RATP_SIM_LOCK/pid" 2> /dev/null)" = "$RATP_SIM_HELD_PID"; then echo render-locked >> "$FAKE_SIM_STATE/steps"; fi
-[ ! -e "$FAKE_SIM_STATE/render-fails" ] || { echo "The text recognition of this Mac failed"; exit 1; }
-echo "Too tall for their text size, in fr: 0 (list: too-tall.csv)"
-echo "Cut texts in the images (OCR, for a person to read): 5 (list: cut-texts.txt)"
-echo "Breaches of the cut rules (texts cut too much), in the images of 3 stations: 1 (list: breaches.txt)"
-RENDER
-chmod +x "$state/render.sh"
-export TROME_MERGE_RENDER="$state/render.sh"
+    TROME_MERGE_BUILD="$passing_build"
+# A merge draws no picture (the render check runs in make full-run). Should it still build or run the render check through
+# its old settings, these stand-ins would write it in the steps, and the steps that the tests expect would be wrong.
+export TROME_MERGE_RENDER_BUILD="$(step_recorder render-build)" TROME_MERGE_RENDER="$(step_recorder render)"
 
 new_task ok
 commit "$state/ok" ok ok
@@ -1057,7 +1048,7 @@ merge widget_only
 expect "a merge of the widget and a docs page lands" "$status" "0"
 expect "it runs the core E2E classes only, as the map gives the widget no other class, a failed test retried once" \
     "$(cat "$state/e2e-args")" "LiveActivityTests AutoLiveActivityTests SnoozeTests|1"
-expect "it runs the Release app run too, a core check" "$(steps_line)" "check build render-build e2e e2e-locked nested-job release-run release-run-locked render render-locked "
+expect "it runs the Release app run too, a core check, and no render check, though the widget changed" "$(steps_line)" "check build e2e e2e-locked nested-job release-run release-run-locked "
 expect "it says which classes it runs" "$(contains "$state/widget_only.log" "E2E tests of the core checks and of the changed paths, LiveActivityTests AutoLiveActivityTests SnoozeTests")" "yes"
 
 new_task background
@@ -1066,7 +1057,7 @@ commit "$state/background" ios/App/AutoLiveActivity/Watcher.swift watcher
 merge background
 expect "a merge of the automatic Live Activity runs the core classes and the tests in the background" "$(cat "$state/e2e-args")" \
     "LiveActivityTests AutoLiveActivityTests SnoozeTests BackgroundArrivalTests BackgroundPositionTests SwipeAwayTests|1"
-expect "a merge that does not change the views runs no render check" "$(steps_line)" "check build e2e e2e-locked nested-job release-run release-run-locked "
+expect "it runs the E2E tests and the Release app run" "$(steps_line)" "check build e2e e2e-locked nested-job release-run release-run-locked "
 
 new_task merge_docs
 commit "$state/merge_docs" merge_docs.md docs
@@ -1115,37 +1106,28 @@ short_main() {
 app_task pushed
 merge pushed
 expect "a merge with a remote succeeds" "$status" "0"
-expect "it draws no views, as the branch does not change them, even when main has no render counts on GitHub" "$(steps_line)" "check build e2e e2e-locked nested-job release-run release-run-locked "
+expect "it runs the E2E tests and the Release app run" "$(steps_line)" "check build e2e e2e-locked nested-job release-run release-run-locked "
 expect "it pushes main" "$(origin_main)" "$(rev main)"
 expect "a merge, which ran only the E2E tests of its paths, writes no record for the release" "$(statuses)" "0"
 expect "it says that a release waits for a full run" "$(contains "$state/pushed.log" "make merge: pushed main. A release of $(short_main) waits for a pass of 'make full-run' on it, or on a later commit with the same app code.")" "yes"
-expect "the merge does not read GitHub: its render check depends only on the files that it changes" "$(cat "$FAKE_GH_STATE/calls" 2> /dev/null | wc -l | tr -d ' ')" "0"
+expect "the merge does not read GitHub" "$(cat "$FAKE_GH_STATE/calls" 2> /dev/null | wc -l | tr -d ' ')" "0"
 expect "the release refuses that commit" "$(cd "$repo" && "$scripts/e2e-proof.sh" read main > /dev/null 2>&1 && echo accepted || echo refused)" "refused"
 
 new_task views
 mkdir -p "$state/views/ios/Widget"
 commit "$state/views" ios/Widget/View.swift view
 merge views
-expect "a merge that changes the views draws them, after the Release app run" "$(steps_line)" "check build render-build e2e e2e-locked nested-job release-run release-run-locked render render-locked "
-expect "it prints the render counts" "$(contains "$state/views.log" "render counts: too tall 0, cut texts 5, breaches 1")" "yes"
+expect "a merge that changes the views draws no picture: no build and no run of the render check" "$(steps_line)" "check build e2e e2e-locked nested-job release-run release-run-locked "
+expect "it says nothing of a render check" "$(contains "$state/views.log" "render")" "no"
 expect "it writes no record" "$(statuses)" "0"
 
 new_task pushed_docs
 commit "$state/pushed_docs" pushed_docs.md docs
 before=$(origin_main)
 merge pushed_docs
-expect "a merge that changes no app code runs no E2E test, no Release app run and no render check" "$(steps_line)" "check "
+expect "a merge that changes no app code runs no E2E test and no Release app run" "$(steps_line)" "check "
 expect "it does not push: the next push sends it" "$(origin_main)" "$before"
 git -C "$repo" push -q origin main
-
-new_task render_fails
-mkdir -p "$state/render_fails/ios/Widget"
-commit "$state/render_fails" ios/Widget/Other.swift other
-touch "$state/render-fails"
-merge render_fails
-rm "$state/render-fails"
-expect "a render check that fails does not stop the merge: it is a report" "$status $(origin_main)" "0 $(rev main)"
-expect "the merge says that the render check gave no counts" "$(contains "$state/render_fails.log" "the render check gave no counts")" "yes"
 
 app_task e2e_fails
 commit "$state/e2e_fails" fails-e2e bad
