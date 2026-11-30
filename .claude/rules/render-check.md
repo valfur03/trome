@@ -28,6 +28,8 @@ It lists the drawings that are too tall, the cut texts and the breaches of decis
 - **It is not a gate.** It is not part of `make check` or `make e2e`, and it fails only when it cannot run, even with breaches.
   Why: decision-15 keeps it a report until option C (decision-14) is shipped, because C redraws these views.
   Making it a gate is not for a Live Activity task to decide.
+- **Not at a merge.** `make merge` never runs it: `make full-run` runs it each day on the head of `main`, and the record that a release reads keeps its counts (decision-135).
+  So a task that changes the views runs it by hand, as above: a drawing regression that nobody looked for shows only at the next full run.
 - **French, and English on demand.** It draws in French (the main language), in `ios/.build/live-activity-render/fr/`.
   `make live-activity-render ENGLISH=1` draws in English too, in `.../en/`: use it only when the task changes an English text of the Live Activity.
   Why: the English run costs about 130 s more of the shared Simulator, and on 2026-09-29 it found nothing that the French run did not find (the French texts are longer).

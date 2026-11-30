@@ -49,8 +49,8 @@ Before it asks (while it rebases, runs its gate or waits in the queue), a job ta
 Why a merge goes first: a merge finishes a task, and the tasks that depend on it wait for it; on 2026-10-07, a merge waited about 25 minutes behind a QA run and a review.
 Why only once: on 2026-10-31, a QA run waited 59 minutes for 2.5 minutes of use, as three merges, one after the other, and two render checks went before it (TASK-489).
 
-**A merge holds the Simulator only for its test runs.** `make merge` rebases, runs the gate and builds the tests (`make e2e-build release-run-build`, and `make live-activity-render-build` when it draws) with no Simulator lock.
-Then it takes the lock, runs the E2E tests, the Release app run and the render check on the builds (`NO_BUILD=1`), and frees the lock before the fast-forward.
+**A merge holds the Simulator only for its test runs.** `make merge` rebases, runs the gate and builds the tests (`make e2e-build release-run-build`) with no Simulator lock.
+Then it takes the lock, runs the E2E tests and the Release app run on the builds (`NO_BUILD=1`), and frees the lock before the fast-forward.
 It keeps the merge lock while it waits for the Simulator, so `main` cannot move between its gate and its tests.
 When the rebased train changes no app code (the rule of "Which E2E tests to run" in `.claude/rules/tests.md`), it takes no Simulator lock at all: it prints `no Simulator lock`.
 Why: the rebase, the gate and the builds use no Simulator; on 2026-10-31 they held it about 9.5 minutes of each merge of app code, and the gates of the merges with no app code held it 184 minutes in 52 hours, while QA, reviews and E2E runs waited (TASK-489).
@@ -77,8 +77,8 @@ Each step runs only when the step before it passed:
 3. It builds the tests, then takes the Simulator lock and runs `make e2e` for the core classes and the classes that `ios/scripts/e2e-paths.txt` gives to the changed files, or the full suite when a changed file of app code has no line there (see "Which E2E tests to run" in `.claude/rules/tests.md`), unless the branch changes no app code.
    It retries a failed test once, and names a test that passed only on its retry (below).
    After a pass, it runs the app as the store ships it (`make release-run-check`, below), and fails when that run fails.
-   Then it runs the render check (`make live-activity-render`) when the branch changes the Live Activity views or their data (`is_render_input`).
-   The render check is a report: when it fails, the merge goes on.
+   It draws no picture, whatever the branch changes: the render check of the Live Activity runs in `make full-run` (below), and by hand (`.claude/rules/render-check.md`).
+   Why: a picture is never a merge check (decision-130); the render check was a report that never failed a merge, for about 4 minutes of the Simulator at each merge of the views (decision-135).
    Then it frees the Simulator lock.
 4. It fast-forwards `main` to the rebased branch.
    When `main` is checked out in a folder (the main folder of the repo), it updates that folder too, with `git merge --ff-only`: a fast-forward, never a merge commit.

@@ -17,7 +17,7 @@ The factory's setup standard (v3, 2026-11-09), one line per item: what meets it 
 - **E2E on the platform's runner:** XCUITest (`ios/UITests/`) on the one shared Simulator that each job resets, retried once in `make merge` and `make full-run` with a flaky report (`.claude/rules/tests.md`); a custom rule of `ios/.swiftlint.yml` refuses a fixed wait or a timing in `ios/UITests/`.
 - **No live service in the gate:** the unit tests replay `contracts/prim/`, the E2E tests use `--fake-trains`, and only QA uses `LIVE=1`; no scheduled live run, since the PRIM key never leaves the main folder (`.claude/rules/live-data.md`).
 - **Few heavy tests, one per seam:** the seams of `.claude/rules/tests.md` and decision-9.
-- **Merge checks and the full run:** `make merge` and `make full-run` (`.claude/rules/tests.md`, "Which E2E tests to run"); no picture is a check: the picture tests run only in `make pictures-test`, and the render check runs at a merge as a report that never fails it (decision-126).
+- **Merge checks and the full run:** `make merge` and `make full-run` (`.claude/rules/tests.md`, "Which E2E tests to run"); no picture is a check: the picture tests run only in `make pictures-test`, and the render check runs in `make full-run` as a report, never at a merge (decision-135).
 - **The check ledger:** `<git common dir>/factory-checks.jsonl`, written by `ios/scripts/check-ledger.sh` and `ios/scripts/check-record.sh` (`.claude/rules/simulator.md`, "The records of the Simulator time").
 - **One lane, with a status line:** the Simulator lock (`ios/scripts/sim-lock.sh`) and `make lane`; a `mkdir` lock whose PID check frees it as `flock` would, since macOS has no `flock`.
 - **`factory.json`:** in the backlog's repo.

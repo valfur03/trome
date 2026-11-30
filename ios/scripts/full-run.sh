@@ -122,7 +122,8 @@ if [ -s "$temporary/flaky" ]; then
 fi
 
 # The record that the release reads. GitHub keeps a status only for a commit that it has, so the run pushes main first;
-# a push that git refuses (main on GitHub is already past this commit) is fine. The render check is a report, as at a merge.
+# a push that git refuses (main on GitHub is already past this commit) is fine. The render check is a report: a red one
+# leaves no counts, and the record says that it did not draw.
 publish_record() {
     git -C "$repo" remote get-url origin > /dev/null 2>&1 || {
         echo "full-run: no remote 'origin', so no record for the release"

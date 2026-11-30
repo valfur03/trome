@@ -71,7 +71,7 @@ publish() {
         -f "description=$(record_text "$commit" "${2:-}")" > /dev/null
 }
 
-# Prints the render counts of the record of the commit $1 ("not drawn" when the merge did not draw), a tab, and
+# Prints the render counts of the record of the commit $1 ("not drawn" when the full run did not draw), a tab, and
 # "passed" when the record has a pass of the Release app run; or nothing when the commit has no record.
 # Exits 1 when GitHub cannot be read.
 record_of() {
