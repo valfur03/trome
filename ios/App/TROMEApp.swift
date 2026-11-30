@@ -253,8 +253,11 @@ struct TROMEApp: App {
         return nil
         #endif
     }
+}
 
-    private static func liveActivityMaximumDuration() -> TimeInterval {
+/// The debug launch arguments that change the rules of a ride, for the E2E tests.
+private extension TROMEApp {
+    static func liveActivityMaximumDuration() -> TimeInterval {
         #if DEBUG
         let override = UserDefaults.standard.double(forKey: "liveActivityMaximumDuration")
         if override > 0 {
@@ -265,7 +268,7 @@ struct TROMEApp: App {
     }
 
     /// `-resumePositionTrust 0` lets an E2E test resume with no wait for the held position to get old.
-    private static func resumePositionTrust() -> TimeInterval {
+    static func resumePositionTrust() -> TimeInterval {
         #if DEBUG
         if UserDefaults.standard.object(forKey: "resumePositionTrust") != nil {
             return UserDefaults.standard.double(forKey: "resumePositionTrust")
@@ -274,7 +277,7 @@ struct TROMEApp: App {
         return AutoLiveActivityRules.maximumPositionAge
     }
 
-    private static func exampleDuration() -> TimeInterval {
+    static func exampleDuration() -> TimeInterval {
         #if DEBUG
         let override = UserDefaults.standard.double(forKey: "exampleDuration")
         if override > 0 {
