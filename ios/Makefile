@@ -258,6 +258,7 @@ fake-trains:
 
 # The E2E tests collect no Simulator diagnostics on a failure: they took about 10 minutes, and kept the Simulator.
 # make merge builds the tests before it takes the Simulator lock, and then runs them with NO_BUILD=1.
+# in-use-signal.py posts in the Simulator the end of the in-use grace of the app, which no API tells, from the log of locationd.
 E2E_BUILD = $(BUILD_GATE) $(QUIET) $(LOGS)/e2e-build.log '' $(XCODEBUILD) $(NO_KEY) -scheme $(E2E_SCHEME) -destination 'generic/platform=iOS Simulator' ARCHS=$(HOST_ARCH) build-for-testing
 RELEASE_RUN_BUILD = $(BUILD_GATE) $(QUIET) $(LOGS)/release-run-build.log '' $(XCODEBUILD) -scheme $(RELEASE_RUN_SCHEME) $(RELEASE_RUN_SETTINGS) -destination 'generic/platform=iOS Simulator' ARCHS=$(HOST_ARCH) build-for-testing
 RENDER_BUILD = $(BUILD_GATE) $(QUIET) $(LOGS)/live-activity-render-build.log '' $(XCODEBUILD) $(NO_KEY) -scheme $(RENDER_SCHEME) -destination 'generic/platform=iOS Simulator' ARCHS=$(HOST_ARCH) build-for-testing
@@ -285,7 +286,7 @@ e2e: project
 	@RATP_SIM_KIND=e2e RATP_SIM_DETAIL="$(ONLY)" $(E2E_HELD_PREWARM) $(SIM_LOCK) job $(TEST_RUN_GATE) $(SIMULATOR) reset $(SIMULATOR) wait-for-wallpaper-update $(SIMULATOR) wait-for-widget-host $(SIMULATOR) grant-location "$(APP_PATH)" \
 		$(SIMULATOR) wait-for-wallpaper-prewarm $(SIMULATOR) with-destination $(QUIET) $(LOGS)/e2e.log '^E2E (tests|flaky|next to an iOS update): ' \
 		sh -c './scripts/mac-load-log.sh $(LOGS)/mac-load.log & load_log=$$!; "$$@"; status=$$?; ./scripts/e2e-failures.py $(E2E_RESULT) --wait $(SIMULATOR) wait-for-wallpaper-update --rerun "$$@"; flaky=$$?; kill $$load_log 2>/dev/null; [ $$flaky -ne 4 ] || { status=0; flaky=3; }; [ $$status -eq 0 ] && [ $$flaky -ne 3 ] || ./scripts/e2e-keep.py $(E2E_RESULT) $(LOGS)/e2e.log "$(APP_PATH)"; exit $$status' e2e \
-		$(XCODEBUILD) $(NO_KEY) -scheme $(E2E_SCHEME) \
+		./scripts/in-use-signal.py "$(APP_PATH)" $(XCODEBUILD) $(NO_KEY) -scheme $(E2E_SCHEME) \
 		-parallel-testing-enabled NO -collect-test-diagnostics never \
 		-test-timeouts-enabled YES -default-test-execution-time-allowance 300 $(E2E_RETRY_FLAGS) \
 		$(E2E_ONLY) -resultBundlePath $(E2E_RESULT) test-without-building
