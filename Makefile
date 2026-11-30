@@ -1,6 +1,6 @@
 # The checks of make check are the files of ios/checks/: each one names its command on a line 'CHECKS += <command>'.
 IOS_CHECKS := $(shell sed -n 's/^CHECKS += //p' /dev/null $(wildcard ios/checks/*.mk))
-IOS_TARGETS := setup generate project git-hooks git-hooks-off lint-fix strings-sync release-notes release-server-check release-server-timing release-tokens-check phone-set-record release-archive-check run switch-language fake-trains e2e stations simulator \
+IOS_TARGETS := setup generate project git-hooks git-hooks-off lint-fix strings-sync release-notes release-server-check release-server-timing prim-probe release-tokens-check phone-set-record release-archive-check run switch-language fake-trains e2e stations simulator \
 	simulator-shutdown simulator-times simulator-delete simulator-delete-old simulator-wallpaper clean clean-shared-cache docs-screenshots store-screenshots store-screenshots-compose pictures-test film-captures live-activity-render release-run-check merge e2e-proof \
 	e2e-build release-run-build live-activity-render-build lane full-run $(IOS_CHECKS)
 DOCS_TARGETS := docs docs-dev docs-stop docs-check docs-check-if-changed

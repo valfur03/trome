@@ -121,7 +121,7 @@ EXPORT_STRINGS := $(XCODEBUILD) $(NO_KEY) -scheme $(APP_SCHEME) CODE_SIGNING_ALL
 STRING_CATALOGS = $(wildcard App/*.xcstrings Widget/*.xcstrings)
 REMOVE_OLD_PROJECT := if [ -e $(OLD_PROJECT) ]; then rm -rf $(OLD_PROJECT) && echo "Removed the old Xcode project ios/$(OLD_PROJECT): open ios/$(PROJECT) instead"; fi
 
-.PHONY: help setup generate project git-hooks git-hooks-off lint-fix strings-sync release-notes release-server-check release-server-timing release-tokens-check phone-set-record release-archive-check check run switch-language fake-trains e2e stations simulator simulator-shutdown simulator-times simulator-delete simulator-delete-old simulator-wallpaper simulator-wallpaper-set clean clean-shared-cache docs-screenshots store-screenshots store-screenshots-compose pictures-test film-captures live-activity-render release-run-check merge e2e-proof e2e-build release-run-build live-activity-render-build lane full-run
+.PHONY: help setup generate project git-hooks git-hooks-off lint-fix strings-sync release-notes release-server-check release-server-timing prim-probe release-tokens-check phone-set-record release-archive-check check run switch-language fake-trains e2e stations simulator simulator-shutdown simulator-times simulator-delete simulator-delete-old simulator-wallpaper simulator-wallpaper-set clean clean-shared-cache docs-screenshots store-screenshots store-screenshots-compose pictures-test film-captures live-activity-render release-run-check merge e2e-proof e2e-build release-run-build live-activity-render-build lane full-run
 
 help::
 	@echo "make setup               Install the tools and create the Xcode project"
@@ -148,6 +148,7 @@ help::
 	@echo "make strings-sync        Update the String Catalogs as a build in Xcode does (new texts, texts no longer in the code), and put APP_NAME of Config/Base.xcconfig in the permission texts"
 	@echo "make release-server-check  Before an archive: say in one line whether the production server accepts the host and the app token of ios/Config/Server.xcconfig (one request for the trains of one stop; prints neither)"
 	@echo "make release-server-timing  Split the time of a call to the production server of ios/Config/Server.xcconfig: connection, Worker, server object, PRIM (5 calls of one rider in 35 s, at most 2 PRIM calls; prints neither)"
+	@echo "make prim-probe [LINE_QUERY=<query>]  Probe the global query of PRIM with your key of the main folder: at most 5 calls ever (a ledger in the git folder refuses more), about 3 minutes; saves only a summary in ios/.build/prim-probe/ (prints no key)"
 	@echo "make release-notes       Print the What's New of the next store release and the TestFlight What to Test, in French and English, from the notes of ios/changes/ that the build on the App Store does not hold; or no release, with the lines that wait (fails on two headlines)"
 	@echo "make phone-set-record BUILD=<version>-<build>  At each upload, from the commit of the build: record in contracts/phone/ the values that it keeps on the phone, which make test reads with the code of today"
 	@echo "make release-tokens-check  After every change of a secret of the production server, and before every upload: say, one line per build that riders may hold, whether the production server accepts its app token of ios/Config/BuildTokens.txt (one request per build; prints no token)"
@@ -215,6 +216,16 @@ release-server-check:
 # Not in make check: it calls the production server with the token of the maintainer's own file.
 release-server-timing:
 	@./scripts/release-server-timing.sh Config/Server.xcconfig
+
+# Not in make check: it calls PRIM with the key of the main folder, as make run LIVE=1 does, but never builds it into an app.
+# The ledger is in the git folder that all the clones share, so a second clone cannot spend the calls again.
+PRIM_PROBE_LEDGER ?= $(shell git rev-parse --path-format=absolute --git-common-dir)/prim-probe-calls.log
+PRIM_PROBE_OUT ?= $(BUILD_DIR)/prim-probe
+prim-probe:
+	@./scripts/prim-probe.py --key-file "$(PRIM_SECRETS)" --ledger "$(PRIM_PROBE_LEDGER)" --out "$(PRIM_PROBE_OUT)" \
+		--stations $(CORE_PACKAGE)/Sources/TROMECore/Resources/stations.json \
+		--line-codes $(CORE_PACKAGE)/Sources/TROMECore/Trains/TransitLine+PRIM.swift \
+		$(if $(GLOBAL_QUERY),--global-query '$(GLOBAL_QUERY)') $(if $(LINE_QUERY),--line-query '$(LINE_QUERY)')
 
 release-notes:
 	@./scripts/release-notes.py

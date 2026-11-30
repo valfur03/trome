@@ -73,3 +73,12 @@ A 401 with another body, or a 403, is not this refusal (a network that asks to s
 
 The next call that works shows its times at once.
 To see what PRIM answered, train by train, [read the logs](../README.md#read-the-logs).
+
+## Probe the global query of PRIM
+
+PRIM also has a global query (`estimated-timetable`): the next trains of the whole network in one answer of tens of MB.
+`make prim-probe` measures whether a server could serve every rider from it, instead of one call per stop.
+It makes at most 5 calls with your key, ever: the global query 3 times, 90 seconds apart, the stop of Liège once to compare, and the line query once when you give it (`LINE_QUERY=`, the part of its address after `/marketplace/`).
+A ledger in the git folder refuses a sixth call, and a run that would pass 5 does not start.
+It prints and saves only a summary, in `ios/.build/prim-probe/`, never the answers and never the key.
+Run it through fnm (`fnm exec --using=.nvmrc -- make prim-probe`), so that it also measures the parse with the Node of the server.

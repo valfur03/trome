@@ -3,8 +3,11 @@ paths:
   - "ios/Config/**"
   - "ios/scripts/live-key-check.sh"
   - "ios/scripts/tests/live-key-check-test.sh"
+  - "ios/scripts/prim-probe.py"
+  - "ios/scripts/tests/prim-probe-test.sh"
 commands:
   - '^(\S*/)?make\b.*\sLIVE=1(\s|$)'
+  - '^(\S*/)?make\b.*\sprim-probe(\s|$)'
 agents:
   - 'qa'
 ---
@@ -25,6 +28,13 @@ The rule on the key itself (never read, print, copy or commit it, and where it i
 - `make check` runs `make live-key-check`.
   It builds with `LIVE=1` and a fake key, and fails if a build log shows the key.
   If you change the build (the `Makefile` files, `ios/Config/`, `ios/project.yml`, `ios/scripts/`), this check must still pass.
+
+## The probe of the global query
+
+`make prim-probe` calls PRIM with the same key (`ios/guide/trains.md`, "Probe the global query of PRIM"): only QA runs it, once, in the session that the manager gives it (TASK-192), and a Software Engineer tests it only with a fake key and a fake server (`ios/scripts/tests/prim-probe-test.sh`).
+Its ledger, `prim-probe-calls.log` in the git common folder, holds every call that it ever made, and it refuses a sixth.
+Never remove the ledger: a new budget is the Product Owner's decision, and the person who gives it removes it.
+Why: the global query has its own small daily quota, and an answer is tens of MB, so the plan is 5 calls in all.
 
 ## Who uses live data, and when
 
