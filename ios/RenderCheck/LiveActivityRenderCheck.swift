@@ -95,12 +95,8 @@ final class LiveActivityRenderCheck: XCTestCase {
         rows += try drawTheGoneTrainStates(at: stripStation, into: outDir) + drawTheRERStates(of: catalog, into: outDir)
         rows += try await drawTheServerOutStates(of: catalog, into: outDir)
         rows += try drawTheNoTimesStates(of: catalog, into: outDir)
-        try rows.joined(separator: "\n").write(
-            to: outDir.appendingPathComponent("heights.csv"), atomically: true, encoding: .utf8
-        )
-        try headerNameCuts.joined(separator: "\n").write(
-            to: outDir.appendingPathComponent("cut-station-names.csv"), atomically: true, encoding: .utf8
-        )
+        try write(rows, to: "heights.csv", in: outDir)
+        try write(headerNameCuts, to: "cut-station-names.csv", in: outDir)
         try JSONEncoder().encode(imageTexts).write(to: outDir.appendingPathComponent("texts.json"))
         let seconds = Int(Date().timeIntervalSince(started))
         print(
@@ -247,26 +243,14 @@ final class LiveActivityRenderCheck: XCTestCase {
         } else {
             height = measuredHeight()
         }
-        recordAHeaderNameCut(of: render)
+        if let cut = HeaderNameCut.row(of: render, texts: recorder.texts, catalog: catalog) {
+            headerNameCuts.append(cut)
+        }
         let limit = render.surface.heightLimit(of: render.state, at: render.sizeName)
         let over = limit.map { height > $0 + 0.5 } ?? false
         let limitText = limit.map { "\($0)" } ?? ""
         return "\"\(render.station.name)\",\(render.page),\(render.isStale),\(render.surface.name),"
             + "\(render.sizeName),\(height),\(limitText),\(over)"
-    }
-
-    /// A page of the Dynamic Island at a station of one line has no header: its top row is a train, whose destination
-    /// may be cut. The header of a page of strips or RER rows of another station shows the name of that station.
-    private func recordAHeaderNameCut(of render: Render) {
-        let page = render.state.trains.linesPage
-        let hasAHeader = !render.surface.isIsland || page?.showsSeveralLines == true
-        guard hasAHeader, let shown = HeaderNameCut.visibleCharacters(in: recorder.texts) else { return }
-        let headerLine = render.surface.isIsland ? nil : page?.panamStripsLine ?? page?.sielRowsLine
-        let name = headerLine?.stationName ?? render.state.stationName
-        headerNameCuts.append(
-            "\"\(render.station.name)\",\(render.page),\(render.isStale),\(render.surface.name),"
-                + "\(render.sizeName),\(shown),\(catalog.charactersThatTellApart(name))"
-        )
     }
 
     private func measuredHeight() -> CGFloat {
