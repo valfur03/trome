@@ -342,18 +342,20 @@ failed() {
 $3}"
 }
 
-# Stops the rebase of the worktree $1 after a conflict, and prints what happened.
+# Stops the rebase of the worktree $1 (branch $2) after a conflict, and prints what happened, for failed().
+# $3, when set, names the tasks of the train that the branch was rebased onto.
 stop_rebase() {
     if ! in_rebase "$1"; then
-        failed rebase "$2" "git rebase failed before it started, so no rebase is in progress: '$2' is as it was before."
+        echo "git rebase failed before it started, so no rebase is in progress: '$2' is as it was before."
         return
     fi
     conflicts=$(git -C "$1" diff --name-only --diff-filter=U | sed 's/^/  /')
+    with=${3:+It conflicts with $3, which landed just before it in the train. }
     if ! git -C "$1" rebase --abort >&2; then
-        failed rebase "$2" "The rebase had a conflict, and 'git rebase --abort' failed: the rebase is still in progress in $1."
+        echo "${with}The rebase had a conflict, and 'git rebase --abort' failed: the rebase is still in progress in $1."
         return
     fi
-    failed rebase "$2" "The rebase had a conflict on these files:
+    echo "${with}The rebase had a conflict on these files:
 $conflicts
 make merge stopped the rebase (git rebase --abort): '$2' is as it was before. The task goes back to its Software Engineer, who runs 'git -C $1 rebase $target', solves the conflict, and hands the task over again."
 }
@@ -477,12 +479,19 @@ land() {
         fi
         rebasing=$task_root
         if ! git -C "$task_root" rebase --no-rebase-merges "$base" >&2; then
-            message=$(stop_rebase "$task_root" "$task_branch")
-            rebasing=
             if [ "$base" = "$old" ]; then
-                finish "$key" 1 "$message"
+                message=$(stop_rebase "$task_root" "$task_branch")
+                rebasing=
+                finish "$key" 1 "$(failed rebase "$task_branch" "$message")"
             else
-                printf '%s\n' "$message" > "$work/$key.conflict"
+                # Its result is written only when the train lands, so it names the tasks before it, which landed,
+                # and failed() gives main after the fast-forward. When the train fails, the task lands alone instead.
+                earlier=
+                for stacked_key in $stacked; do
+                    earlier="$earlier${earlier:+, }$(field "$stacked_key" branch)"
+                done
+                stop_rebase "$task_root" "$task_branch" "$earlier" > "$work/$key.conflict"
+                rebasing=
                 conflicted="$conflicted $key"
                 step "$task_branch conflicts with the tasks before it in the train: it lands alone if one of them does not land."
             fi
@@ -568,7 +577,7 @@ $record}"
             fi
         done
         for key in $conflicted; do
-            finish "$key" 1 "$(cat "$work/$key.conflict")"
+            finish "$key" 1 "$(failed rebase "$(field "$key" branch)" "$(cat "$work/$key.conflict")")"
         done
         return 0
     fi

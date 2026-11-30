@@ -830,6 +830,9 @@ expect "the train runs the gate and the E2E suite once, without the task that co
 expect "main is the first task, after a conflict in the train" "$(rev main~1)" "$before"
 expect "the task that conflicts says that its rebase failed" "$(contains "$state/clash_b.log" "the step 'rebase' failed for task/clash_b")" "yes"
 expect "the task that conflicts is as it was before" "$(rev task/clash_b) $(git -C "$state/clash_b" status --porcelain)" "$clash_head "
+# Its result is written after the fast-forward: it gives main with the first task, never the main of before the train.
+expect "the task that conflicts gives main after the train" "$(contains "$state/clash_b.log" "(main is $(git -C "$repo" rev-parse --short main))") $(contains "$state/clash_b.log" "(main is $(git -C "$repo" rev-parse --short "$before"))")" "yes no"
+expect "the task that conflicts names the task of the train that it conflicts with" "$(contains "$state/clash_b.log" "It conflicts with task/clash_a, which landed just before it in the train. The rebase had a conflict on these files:")" "yes"
 
 app_task stop_a
 app_task stop_b
