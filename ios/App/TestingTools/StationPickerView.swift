@@ -28,7 +28,7 @@ struct StationPickerView: View {
                     }
                 }
             }
-            .accessibilityIdentifier("station-\(station.name)")
+            .accessibilityIdentifier("station-\(station.id)")
         }
         .searchable(text: $searchText)
         .navigationTitle("Pick a station")

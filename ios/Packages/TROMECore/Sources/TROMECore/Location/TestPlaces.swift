@@ -4,9 +4,3 @@ public enum TestPlaces {
         coordinate: Coordinate(48.42, 2.63)
     )
 }
-
-public extension Station {
-    var fakePosition: FakePosition {
-        FakePosition(name: name, coordinate: coordinate)
-    }
-}

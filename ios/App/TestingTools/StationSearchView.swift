@@ -30,7 +30,7 @@ struct StationSearchView: View {
                     }
                 }
             }
-            .accessibilityIdentifier("chooseStation-\(station.name)")
+            .accessibilityIdentifier("chooseStation-\(station.id)")
         }
         .overlay {
             if stations.isEmpty {

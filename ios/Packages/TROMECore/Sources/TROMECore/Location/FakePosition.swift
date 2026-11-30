@@ -7,3 +7,9 @@ public struct FakePosition: Codable, Hashable, Sendable {
         self.coordinate = coordinate
     }
 }
+
+public extension Station {
+    var fakePosition: FakePosition {
+        FakePosition(name: name, coordinate: coordinate)
+    }
+}
