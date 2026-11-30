@@ -1,0 +1,150 @@
+---
+title: When the Live Activity starts, and how to read it
+description: When the TROME Live Activity starts and stops near a station, how to read its minutes and its words, and how to snooze it.
+sidebar:
+  label: How TROME works
+  order: 2
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+import liveActivityMetro from '../../../assets/screenshots/live-activity-metro-en.png';
+import liveActivityFork from '../../../assets/screenshots/live-activity-fork-en.png';
+import liveActivityRer from '../../../assets/screenshots/live-activity-rer-en.png';
+import liveActivityIsland from '../../../assets/screenshots/live-activity-island-en.png';
+import appMainScreen from '../../../assets/screenshots/app-main-screen.png';
+
+TROME puts the next trains of the station you are at on the lock screen of your iPhone: iOS calls this display a Live Activity.
+This page says when it starts and stops, how to read its minutes and its words, and how to snooze it.
+Something wrong? [Help](/en/support/) says what to check.
+
+<Screenshot
+  src={liveActivityMetro}
+  crop="live-activity"
+  loading="eager"
+  caption="Line 1 at Saint-Paul (Le Marais): one row for each direction, with its next two trains"
+  alt="The TROME Live Activity on the lock screen, at Saint-Paul (Le Marais), metro line 1: the next trains to La Défense in 3 and 7 minutes, and to Château de Vincennes in 4 and 8 minutes, above the Snooze buttons 30 min, 1 h and Today."
+/>
+
+## When it starts, and when it stops
+
+With TROME open on screen, the Live Activity of a station starts as soon as you are about 150 meters from that metro or RER station.
+When you come within 150 meters of another station, it switches to that one: there are never two at once.
+It stops when you move more than 250 meters away from its station, or 45 minutes after it started.
+Switching to another station does not start those 45 minutes again.
+It does not start again at the same station until you have moved more than 250 meters away from it.
+
+## The questions iOS asks at first launch, in order
+
+At first launch, iOS asks two questions about your location, then one about notifications.
+TROME asks each one while the app is on screen, after you answer the one before.
+
+1. **While Using the App.**
+   TROME uses it to find the nearest metro or RER station while the app is open.
+2. **Always.**
+   iOS offers it right after.
+   TROME asks for it so that iOS can tell TROME when you come near a station, and TROME can ask for the Live Activity.
+   If you keep **While Using the App**, the **Location** row of the main screen stays orange, with “Choose Always” and an **Open Settings** button.
+3. **Notifications.**
+   TROME sends none: iOS asks for the permission only once, after the location.
+   Keep it allowed: [Help says why](/en/support/#why-trome-asks-for-notifications).
+
+[Help](/en/support/#what-trome-asks-of-the-iphone-and-why) also says where to change each permission, in **Settings**.
+
+## How to read the Live Activity
+
+### The minutes of a train, and the words that replace them
+
+This table says what TROME writes for the next train of a direction.
+
+| Situation | Metro | RER |
+|---|---|---|
+| 1 to 59 minutes | the number alone: “4” | the number alone: “4” |
+| Less than a minute | “0” | “Approaching” |
+| At the platform | “At the platform” | “At the platform” |
+| Over an hour | “> 1 h” | “> 1 h” |
+| No train | “No trains”, in grey | “No trains”, in grey |
+| Old times | “Open the app”, no minutes | “Open the app”, no minutes |
+
+The metro rounds the minutes down: “4” means 4 minutes and some seconds.
+The RER rounds them up: “4” means between 3 and 4 minutes, and its last minute reads “Approaching”.
+Between two updates, the minutes count down by themselves.
+When they disappear, [Help](/en/support/#the-times-stop-updating) says what to do.
+
+### The two directions of a line
+
+On the metro, each direction has its row: the name of the end of the line, then the wait for the next two trains.
+On the RER, each direction has its plate, with one row for each train and its destination.
+
+<Screenshot
+  src={liveActivityRer}
+  crop="live-activity"
+  caption="RER B at Luxembourg: the next two trains each way"
+  alt="The TROME Live Activity on the lock screen, at Luxembourg, RER B: the next trains to Aéroport Charles de Gaulle 2 TGV in 3 minutes and Mitry - Claye in 7 minutes; the other way, to Robinson in 4 minutes and Saint-Rémy-lès-Chevreuse in 8 minutes."
+/>
+
+### A station with several lines: tap the header
+
+Each line has its page.
+The header holds the badge of the line, the name of the station and, at the right, “+2 >”: the number of other lines.
+Tap the header, anywhere, to show the next line; after the last one, the first comes back.
+The lines of the station come first, then those of the other stations of the same place, from the nearest to the farthest.
+A walking icon and the name of that other station tell you where to walk.
+
+### Lines 7 and 13: one row for each branch
+
+Lines 7 and 13 split into two branches.
+In the direction where they split, TROME shows one row for each end of the line, with the next two trains of each.
+A grey dash “–” means that TROME has no time for that end right now, not that no train comes: the source of the times gives only three or four trains for the two ends together.
+Once the fork is behind you, the row names only the end of its branch.
+
+<Screenshot
+  src={liveActivityFork}
+  crop="live-activity"
+  caption="Line 7 at Pont Neuf: one row for each branch"
+  alt="The TROME Live Activity on the lock screen, at Pont Neuf, metro line 7: the next trains to La Courneuve - 8 Mai 1945 in 3 and 7 minutes; the other way, one row for each branch: Mairie d'Ivry in 4 and 12 minutes, Villejuif - Louis Aragon in 8 and 16 minutes."
+/>
+
+### In the Dynamic Island
+
+On an iPhone that has one, the Dynamic Island shows the badge of the line at the left, and the wait for its next train at the right.
+The line is the one whose next train comes first, among all the lines of the station and of its place: at Châtelet, it changes by itself.
+It writes “0” in the last minute, then “At the platform”, “> 1 h” or “No trains”, and a grey dash when the times are too old.
+Touch and hold it to see every row and the snooze buttons.
+When the Live Activity of another app shares the island, TROME shows only the number.
+
+<Screenshot
+  src={liveActivityIsland}
+  caption="The TROME Dynamic Island: the line at the left, the minutes at the right"
+  alt="The iPhone Settings, with the TROME Dynamic Island at the top: at the left, the yellow badge of line 1, at the right the number 3, the minutes of the next train."
+/>
+
+## Snooze TROME, or turn it off
+
+**Every station.**
+Below the trains, the **30 min**, **1 h** and **Today** buttons (“Snooze”) stop TROME: the Live Activity ends at once, and nothing starts before the time of return.
+**Today** lasts until midnight.
+The main screen does the same: **Snooze** offers 30 minutes, 1 hour or the rest of today, then the screen says **Snoozed**, “Back on at 3:20 PM” and the time left.
+The automatic mode stays on.
+To start again sooner, tap **Cancel the snooze**: with TROME open at a station, the Live Activity starts at once.
+When a snooze ends by itself, TROME starts again at the next station: a station where you already are starts nothing.
+
+<Screenshot
+  src={appMainScreen}
+  caption="The main screen: the Automatic mode switch and the Snooze button"
+  alt="The main screen of TROME: “Nothing on the lock screen”, the See an example button, the Automatic mode switch on with the Snooze button below it, and the Location and Notifications rows, each with a green pill."
+/>
+
+**One station.**
+Swipe the Live Activity away: it does not come back at this station for 1 hour.
+The app then says “Paused at Châtelet until 3:51 PM”.
+**Cancel the pause at Châtelet** lifts it: with TROME open at the station, the Live Activity comes back at once.
+There is one pause at a time: swiping the Live Activity of another station away replaces the first.
+
+**Everything off.**
+Turn off **Automatic mode** on the main screen: the Live Activity ends at once, with no pause, and nothing starts.
+Turn it on again, and if you are at a station, the Live Activity starts at once.
+
+## Nothing shows, or nothing moves?
+
+The Live Activity is missing, its minutes stop moving, or the wait differs from the platform screen?
+[Help](/en/support/) has the case.

@@ -1,0 +1,143 @@
+---
+title: Quand l’activité en direct démarre, et comment la lire
+description: Quand l’activité en direct de TROME démarre et s’arrête près d’une station, comment lire ses minutes et ses mots, et comment la mettre en pause.
+sidebar:
+  label: Comment fonctionne TROME
+  order: 2
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+import liveActivityMetro from '../../../assets/screenshots/live-activity-metro-fr.png';
+import liveActivityFork from '../../../assets/screenshots/live-activity-fork-fr.png';
+import liveActivityRer from '../../../assets/screenshots/live-activity-rer-fr.png';
+import liveActivityIsland from '../../../assets/screenshots/live-activity-island-fr.png';
+
+TROME met les prochains passages de la station où vous êtes sur l’écran verrouillé de votre iPhone : iOS appelle cet affichage une activité en direct.
+Cette page dit quand elle démarre et s’arrête, comment lire ses minutes et ses mots, et comment la mettre en pause.
+Un problème ? [L’aide](/fr/support/) dit quoi vérifier.
+
+<Screenshot
+  src={liveActivityMetro}
+  crop="live-activity"
+  loading="eager"
+  caption="Ligne 1 à Saint-Paul (Le Marais) : une rangée par sens, avec les deux prochains trains"
+  alt="L’activité en direct de TROME sur l’écran verrouillé, à Saint-Paul (Le Marais), ligne 1 du métro : prochains trains vers La Défense dans 3 et 7 minutes, et vers Château de Vincennes dans 4 et 8 minutes, au-dessus des boutons Pause 30 min, 1 h et Aujourd’hui."
+/>
+
+## Quand elle démarre, et quand elle s’arrête
+
+Avec TROME ouvert à l’écran, l’activité en direct d’une station démarre dès que vous êtes à 150 mètres environ de cette station de métro ou de RER.
+Quand vous arrivez à 150 mètres d’une autre station, elle passe à celle-là : il n’y en a jamais deux à la fois.
+Elle s’arrête quand vous vous éloignez de plus de 250 mètres de sa station, ou 45 minutes après son début.
+Passer à une autre station ne relance pas ces 45 minutes.
+Elle ne redémarre pas à la même station tant que vous ne vous en êtes pas éloigné de plus de 250 mètres.
+
+## Les questions d’iOS au premier lancement, dans l’ordre
+
+Au premier lancement, iOS pose deux questions de position, puis une de notifications.
+TROME pose chacune quand l’app est à l’écran, après votre réponse à la précédente.
+
+1. **Lorsque l’app est active.**
+   TROME s’en sert pour trouver la station de métro ou de RER la plus proche pendant que l’app est ouverte.
+2. **Toujours.**
+   iOS la propose juste après.
+   TROME la demande pour qu’iOS puisse le prévenir quand vous arrivez près d’une station, et que TROME puisse demander l’activité en direct.
+   Si vous gardez **Lorsque l’app est active**, la ligne **Localisation** de l’écran principal reste orange, avec « Choisissez Toujours » et un bouton **Ouvrir Réglages**.
+3. **Notifications.**
+   TROME n’en envoie aucune : iOS ne vous demande l’autorisation qu’une fois, après la position.
+   Gardez-la activée : [l’aide dit pourquoi](/fr/support/#pourquoi-trome-demande-les-notifications).
+
+[L’aide](/fr/support/#ce-que-trome-demande-à-liphone-et-pourquoi) dit aussi où changer chaque autorisation, dans **Réglages**.
+
+## Comment lire l’activité en direct
+
+### Les minutes d’un train, et les mots qui les remplacent
+
+Ce tableau dit ce que TROME écrit pour le prochain train d’un sens.
+
+| Situation | Métro | RER |
+|---|---|---|
+| 1 à 59 minutes | le nombre, seul : « 4 » | le nombre, seul : « 4 » |
+| Moins d’une minute | « 0 » | « À l’approche » |
+| À quai | « À quai » | « À quai » |
+| Plus d’une heure | « > 1 h » | « > 1 h » |
+| Aucun train | « Pas de train », en gris | « Pas de train », en gris |
+| Horaires anciens | « Ouvrez l’app », sans minutes | « Ouvrez l’app », sans minutes |
+
+Le métro arrondit les minutes vers le bas : « 4 » veut dire 4 minutes et quelques secondes.
+Le RER les arrondit vers le haut : « 4 » veut dire entre 3 et 4 minutes, et sa dernière minute s’écrit « À l’approche ».
+Entre deux mises à jour, les minutes baissent toutes seules.
+Quand elles disparaissent, [l’aide](/fr/support/#les-horaires-ne-se-mettent-plus-à-jour) dit quoi faire.
+
+### Les deux sens de la ligne
+
+Sur le métro, chaque sens a sa rangée : le nom du terminus, puis le temps d’attente des deux prochains trains.
+Sur le RER, chaque sens a sa plaque, avec une rangée par train et sa destination.
+
+<Screenshot
+  src={liveActivityRer}
+  crop="live-activity"
+  caption="RER B à Luxembourg : les deux prochains trains de chaque sens"
+  alt="L’activité en direct de TROME sur l’écran verrouillé, à Luxembourg, RER B : prochains trains vers Aéroport Charles de Gaulle 2 TGV dans 3 minutes et Mitry - Claye dans 7 minutes ; dans l’autre sens, vers Robinson dans 4 minutes et Saint-Rémy-lès-Chevreuse dans 8 minutes."
+/>
+
+### Une station avec plusieurs lignes : touchez l’en-tête
+
+Chaque ligne a sa page.
+L’en-tête porte le badge de la ligne, le nom de la station et, à droite, « +2 > » : le nombre des autres lignes.
+Touchez l’en-tête, n’importe où, pour passer à la ligne suivante ; après la dernière, la première revient.
+Les lignes de la station viennent d’abord, puis celles des autres stations du même lieu, de la plus proche à la plus éloignée.
+Une icône de marcheur et le nom de cette autre station disent où marcher.
+
+### Les lignes 7 et 13 : une rangée par branche
+
+Les lignes 7 et 13 se séparent en deux branches.
+Dans le sens où elles se séparent, TROME montre une rangée par terminus, avec les deux prochains trains de chacun.
+Un tiret gris « – » veut dire que TROME n’a pas d’horaire pour ce terminus en ce moment, pas qu’aucun train ne vient : la source des horaires ne donne que trois ou quatre trains pour les deux terminus ensemble.
+Une fois la fourche passée, la rangée ne nomme plus que le terminus de sa branche.
+
+<Screenshot
+  src={liveActivityFork}
+  crop="live-activity"
+  caption="Ligne 7 à Pont Neuf : une rangée pour chaque branche"
+  alt="L’activité en direct de TROME sur l’écran verrouillé, à Pont Neuf, ligne 7 du métro : prochains trains vers La Courneuve - 8 Mai 1945 dans 3 et 7 minutes ; dans l’autre sens, une rangée par branche : Mairie d’Ivry dans 4 et 12 minutes, Villejuif - Louis Aragon dans 8 et 16 minutes."
+/>
+
+### Dans la Dynamic Island
+
+Sur un iPhone qui en a une, la Dynamic Island montre à gauche le badge de la ligne, et à droite le temps d’attente de son prochain train.
+La ligne est celle dont le prochain train arrive en premier, parmi toutes celles de la station et de son lieu : à Châtelet, elle change toute seule.
+Elle écrit « 0 » dans la dernière minute, puis « À quai », « > 1 h » ou « Pas de train », et un tiret gris quand les horaires sont trop anciens.
+Touchez-la et maintenez le doigt dessus pour voir toutes les rangées et les boutons de pause.
+Quand l’activité en direct d’une autre app partage l’île, TROME n’y montre que le nombre.
+
+<Screenshot
+  src={liveActivityIsland}
+  caption="La Dynamic Island de TROME : à gauche la ligne, à droite les minutes"
+  alt="Les Réglages de l’iPhone, avec la Dynamic Island de TROME en haut : à gauche, le badge jaune de la ligne 1, à droite le nombre 3, les minutes du prochain train."
+/>
+
+## Mettre TROME en pause, ou l’arrêter
+
+**Toutes les stations.**
+Sous les trains, les boutons **30 min**, **1 h** et **Aujourd’hui** (« Pause ») arrêtent TROME : l’activité en direct s’arrête tout de suite, et rien ne démarre avant l’heure de reprise.
+**Aujourd’hui** va jusqu’à minuit.
+L’écran principal fait de même : **Mettre en pause** propose 30 minutes, 1 heure ou jusqu’à la fin de la journée, puis l’écran écrit **En pause**, « Reprise à 15:20 » et le temps qui reste.
+Le mode automatique reste activé.
+Pour reprendre plus tôt, touchez **Annuler la pause** : avec TROME ouvert à une station, l’activité en direct démarre aussitôt.
+Quand la pause se termine d’elle-même, TROME reprend à la prochaine station : une station où vous êtes déjà ne démarre rien.
+
+**Une seule station.**
+Faites glisser l’activité en direct pour la retirer : elle ne revient pas à cette station pendant 1 heure.
+L’app écrit alors « Châtelet : en sourdine jusqu’à 15:51 ».
+**Réactiver Châtelet** lève la sourdine : avec TROME ouvert à la station, l’activité en direct revient aussitôt.
+Il n’y a qu’une sourdine à la fois : retirer l’activité en direct d’une autre station remplace la première.
+
+**Tout arrêter.**
+Désactivez **Mode automatique** sur l’écran principal : l’activité en direct s’arrête tout de suite, sans sourdine, et plus rien ne démarre.
+Réactivez-le, et si vous êtes à une station, l’activité en direct démarre aussitôt.
+
+## Rien ne s’affiche, ou rien ne bouge ?
+
+L’activité en direct manque, ses minutes ne bougent plus, ou l’attente diffère de celle de l’écran du quai ?
+[L’aide](/fr/support/) a le cas.

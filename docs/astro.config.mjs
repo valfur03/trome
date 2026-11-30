@@ -45,7 +45,7 @@ export default defineConfig({
         {
           label: 'Utiliser TROME',
           translations: { en: 'Use TROME' },
-          items: ['support', 'privacy', 'whats-new'],
+          items: ['support', 'how-trome-works', 'privacy', 'whats-new'],
         },
         {
           // In English only: src/route-data.ts hides it in the French sidebar, src/components/LanguageSelect.astro hides the language menu of its pages, and the French home links to it.
