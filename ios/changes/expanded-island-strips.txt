@@ -1,3 +1,3 @@
 kind: headline
-fr: Touchez longuement la Dynamic Island : elle montre les rangées de l’écran verrouillé, en grand.
-en: Touch and hold the Dynamic Island: it shows the rows of the lock screen, at full size.
+fr: Touchez longuement la Dynamic Island : les prochains trains, en grand, comme sur l’écran verrouillé.
+en: Touch and hold the Dynamic Island: the next trains, at full size, as on the lock screen.

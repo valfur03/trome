@@ -28,9 +28,14 @@ final class LiveActivityRenderCheck: XCTestCase {
     static let surfaces = [
         Surface(name: "lock17", width: 373, isIsland: false, heightLimits: ["L": 160, "XXXL": 195]),
         Surface(name: "lockSE", width: 355, isIsland: false, heightLimits: ["L": 160, "XXXL": 195]),
-        // The whole expanded island is at most 160 points tall at Large (211 at XXXL, one frame seen), less 36.67
-        // points of the band of the camera above its bottom region and 18 points of margin under it.
-        Surface(name: "island17", width: 338, isIsland: true, heightLimits: ["L": 105.3, "XXXL": 156.3])
+        // The room of the bottom region at Large is the one the island lays out in. At XXXL: 211 points seen once,
+        // less the same 54.67 points of the camera band and the margin under it.
+        Surface(
+            name: "island17",
+            width: 338,
+            isIsland: true,
+            heightLimits: ["L": IslandRoomLayout.roomAtLarge, "XXXL": 156.3]
+        )
     ]
     static let sizes: [(name: String, size: DynamicTypeSize)] = [("L", .large), ("XXXL", .xxxLarge)]
     static let imageStations = [
