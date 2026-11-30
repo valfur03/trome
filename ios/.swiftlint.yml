@@ -59,3 +59,14 @@ custom_rules:
       - string
     message: "A UI test waits for what the user sees: waitFor(_:) on an element, waitUntil(_:), or an expectation with XCTWaiter. Never a sleep, a clock or a deadline."
     severity: error
+  # A waiter whose result is dropped only waits out its timeout: a timed wait that the rule above cannot see.
+  ui_tests_keep_the_waiter_result:
+    name: "UI tests keep the waiter result"
+    included: "/UITests/.*\\.swift$"
+    regex: "\\b_\\s*=\\s*XCTWaiter\\s*(\\(\\s*\\))?\\s*\\.\\s*wait\\b"
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "Check the result of an XCTWaiter wait (XCTAssertEqual with .completed): a dropped result waits out the timeout, a wait for a time."
+    severity: error

@@ -81,7 +81,7 @@ A failed `make docs-screenshots` keeps its evidence in the same folder.
 | Class | What it checks on the real iOS |
 |---|---|
 | `LiveActivityTests` | The real location popups, then a Live Activity that starts with the app open at a station and that "Snooze" ends. |
-| `AutoLiveActivityTests` | A position from iOS starts the Live Activity, then switches and ends it in the pocket: the location "Always", the app in the background long after iOS stops the position stream, and no launch argument of the tests. |
+| `AutoLiveActivityTests` | A position from iOS starts the Live Activity, then switches and ends it in the pocket: the location "Always", the app in the background, and no launch argument of the tests. The position comes by either source, the stream or the keeper's updates, since iOS sends the stream in the background in some runs: the keeper's feed stays with `AutoLiveActivityKeeperPositionTests` and the wake log of a [walk](testing-tools.md#record-a-walk-with-a-testflight-build). |
 | `BackgroundArrivalTests` | No notification of the app at an arrival in the background, and the Live Activity when the rider then opens the app at the station. |
 | `SwipeAwayTests` | A swipe of the Live Activity pauses its station only, and cancelling the pause brings it back. |
 | `SnoozeTests` | The widget draws the trains on the real Live Activity, and its buttons run in the app. |
@@ -96,7 +96,7 @@ Add one only where the app meets iOS and no unit test can see the bug; a new ste
 - Start the file with a comment that says what it checks on the real iOS, and why a unit test cannot.
 - Look at what the rider sees, such as the Live Activity, not at a label of the app, which only repeats what the app believes.
 - Set the scene with iOS (`moveThePhone(to:)`) or a launch argument, not by tapping through the app or the Testing tools.
-- Give each test its own stations, and wait for what the app or iOS shows, never for a fixed time, and check no duration: `make lint` refuses a sleep, a clock or a deadline in `ios/UITests/`.
+- Give each test its own stations, and wait for what the app or iOS shows, never for a fixed time, and check no duration: `make lint` refuses a sleep, a clock, a deadline or a dropped `XCTWaiter` result in `ios/UITests/`.
 - When the flow needs a timer of the app to run out, start the app with a short one (the launch arguments below), and wait for what it changes.
 - When a test changes the Simulator position, wait for what the new position changes before the next step (the position reaches the app some time later): the Live Activity in the Notification Center, or the app label "On the lock screen: <station>" before the test leaves the app.
 
