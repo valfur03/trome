@@ -6,6 +6,7 @@ struct PanamStripsView: View {
     let page: LinesPage
     let line: LineTrains
     let isStale: Bool
+    let place: LiveActivityPlace
 
     @ScaledMetric(relativeTo: .title3) private var cellWidth: CGFloat = 40
 
@@ -38,9 +39,10 @@ struct PanamStripsView: View {
                         )
                     }
                 }
+                .speaksStaleTimes(isStale)
                 .invalidatableContent()
             }
-            if isStale {
+            if isStale, place.showsStaleLine(of: state) {
                 Text(staleTimesOf: state)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -49,9 +51,10 @@ struct PanamStripsView: View {
                     .accessibilityLabel(Text(spokenStaleTimesOf: state))
                     .invalidatableContent()
             }
-            SnoozeButtons()
+            if place.showsSnoozeButtons {
+                SnoozeButtons()
+            }
         }
-        .padding(.horizontal)
-        .padding(.vertical, 10)
+        .padding(for: place)
     }
 }

@@ -357,6 +357,16 @@
         }
       }
     },
+    "Times not up to date. Open the app to update them." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horaires non à jour. Ouvrez l’app pour les mettre à jour."
+          }
+        }
+      }
+    },
     "Times unavailable" : {
       "localizations" : {
         "fr" : {

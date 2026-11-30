@@ -15,19 +15,6 @@ struct StationLiveActivity: Widget {
                 .environment(\.colorScheme, .dark)
         } dynamicIsland: { context in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    if context.drawnState.multiLinePage == nil {
-                        Image(systemName: context.drawnState.leadingLine?.symbolName ?? "tram.fill")
-                            .font(.title3)
-                    }
-                }
-                DynamicIslandExpandedRegion(.center) {
-                    if context.drawnState.multiLinePage == nil {
-                        Text(context.drawnState.stationName)
-                            .font(.headline)
-                            .lineLimit(1)
-                    }
-                }
                 DynamicIslandExpandedRegion(.bottom) {
                     ExpandedIslandBottomRegion(state: context.drawnState, isStale: context.looksStale)
                 }
@@ -45,25 +32,91 @@ struct StationLiveActivity: Widget {
     }
 }
 
+/// Where a page is drawn. The expanded island draws the page of the lock screen, less what it has no room for.
+enum LiveActivityPlace {
+    case lockScreen
+    case expandedIsland
+
+    /// The snooze stays on the lock screen and in the app: a rider looks at the island at every unlock, and
+    /// snoozes rarely, so its row would cost the room of the trains on every glance.
+    var showsSnoozeButtons: Bool { self == .lockScreen }
+
+    /// Under the trains, the island has no room for the line that says why the times are hidden: its strips say
+    /// it to VoiceOver instead (`spokenStaleTimes`), and the island is never taller than with times.
+    func showsStaleLine(of state: StationActivityAttributes.ContentState) -> Bool {
+        self == .lockScreen || state.trains.linesPage == nil
+    }
+}
+
+extension View {
+    /// The lock screen card has its own margins; iOS keeps its own around the expanded island.
+    @ViewBuilder func padding(for place: LiveActivityPlace) -> some View {
+        switch place {
+        case .lockScreen:
+            padding(.horizontal)
+                .padding(.vertical, 10)
+        case .expandedIsland:
+            self
+        }
+    }
+}
+
 struct LockScreenView: View {
     let state: StationActivityAttributes.ContentState
     let isStale: Bool
 
     var body: some View {
+        LiveActivityPage(state: state, isStale: isStale, place: .lockScreen)
+    }
+}
+
+/// The whole expanded island: the leading, trailing and center regions stay empty, so that the header has its own
+/// row under the camera, at the size of the lock screen.
+struct ExpandedIslandBottomRegion: View {
+    let state: StationActivityAttributes.ContentState
+    let isStale: Bool
+
+    var body: some View {
+        LiveActivityPage(state: state, isStale: isStale, place: .expandedIsland)
+            .environment(\.spokenStaleTimes, Text(spokenStaleTimesInTheIslandOf: state))
+    }
+}
+
+private struct LiveActivityPage: View {
+    let state: StationActivityAttributes.ContentState
+    let isStale: Bool
+    let place: LiveActivityPlace
+
+    var body: some View {
         if let page = state.trains.linesPage, let line = page.panamStripsLine {
-            PanamStripsView(state: state, page: page, line: line, isStale: isStale)
+            PanamStripsView(state: state, page: page, line: line, isStale: isStale, place: place)
         } else if let page = state.trains.linesPage, let line = page.sielRowsLine {
-            SielRowsView(state: state, page: page, line: line, isStale: isStale)
+            SielRowsView(state: state, page: page, line: line, isStale: isStale, place: place)
+        } else if place == .expandedIsland {
+            ViewThatFits(in: .vertical) {
+                RowsPage(state: state, isStale: isStale, place: place)
+                RowsPage(state: state.keepingOnlyTheNextTrains, isStale: isStale, place: place)
+                RowsPage(state: state.keepingOnlyTheNextTrains, isStale: isStale, place: place, isCompact: true)
+            }
         } else {
-            rows
+            RowsPage(state: state, isStale: isStale, place: place)
         }
     }
+}
 
-    private var rows: some View {
-        VStack(alignment: .leading, spacing: 6) {
+/// The look of a page that is neither PANAM strips nor SIEL rows: a metro direction whose trains go to different
+/// places, a third direction, or no trains to show.
+private struct RowsPage: View {
+    let state: StationActivityAttributes.ContentState
+    let isStale: Bool
+    let place: LiveActivityPlace
+    var isCompact = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: isCompact ? 2 : 6) {
             HStack(alignment: .center) {
                 if let page = state.multiLinePage {
-                    StationAndLinesHeader(stationName: state.stationName, page: page)
+                    StationAndLinesHeader(stationName: state.stationName, page: page, isCompact: isCompact)
                 } else if let line = state.leadingLine {
                     LineBadge(line: line, surface: .header)
                     Text(state.stationName)
@@ -82,48 +135,17 @@ struct LockScreenView: View {
                 }
             }
             .zIndex(1)
-            TrainsSummary(state: state, isStale: isStale)
-            SnoozeButtons()
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 10)
-    }
-}
-
-struct ExpandedIslandBottomRegion: View {
-    let state: StationActivityAttributes.ContentState
-    let isStale: Bool
-
-    var body: some View {
-        ViewThatFits(in: .vertical) {
-            ExpandedIslandBottom(state: state, isStale: isStale)
-            ExpandedIslandBottom(state: state.keepingOnlyTheNextTrains, isStale: isStale)
-            ExpandedIslandBottom(state: state.keepingOnlyTheNextTrains, isStale: isStale, isCompact: true)
-        }
-    }
-}
-
-private struct ExpandedIslandBottom: View {
-    static let cornerRoom: CGFloat = 8
-
-    let state: StationActivityAttributes.ContentState
-    let isStale: Bool
-    var isCompact = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: spacing) {
-            if let page = state.multiLinePage {
-                StationAndLinesHeader(stationName: state.stationName, page: page, isCompact: isCompact)
+            TrainsSummary(
+                state: state,
+                isStale: isStale,
+                showsStaleLine: place.showsStaleLine(of: state),
+                isCompact: isCompact
+            )
+            if place.showsSnoozeButtons {
+                SnoozeButtons()
             }
-            TrainsSummary(state: state, isStale: isStale, isCompact: isCompact)
-            SnoozeButtons()
         }
-        .padding(.bottom, Self.cornerRoom)
-    }
-
-    private var spacing: CGFloat {
-        if isCompact { return 2 }
-        return state.multiLinePage == nil ? 8 : 4
+        .padding(for: place)
     }
 }
 
@@ -155,6 +177,7 @@ private struct StationAndLinesHeader: View {
 private struct TrainsSummary: View {
     let state: StationActivityAttributes.ContentState
     let isStale: Bool
+    let showsStaleLine: Bool
     var isCompact = false
 
     var body: some View {
@@ -192,11 +215,12 @@ private struct TrainsSummary: View {
                                 isStale: isStale,
                                 isCompact: isCompact
                             )
+                            .speaksStaleTimes(isStale)
                         }
                     }
                 }
             }
-            if isStale, !saysTimesAreUnavailable {
+            if isStale, showsStaleLine, !saysTimesAreUnavailable {
                 Text(staleTimesOf: state)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -234,6 +258,7 @@ private struct LineTrainsView: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .speaksStaleTimes(isStale)
     }
 }
 
@@ -277,14 +302,5 @@ private extension StationActivityAttributes.ContentState {
 
     var multiLinePage: LinesPage? {
         trains.linesPage.flatMap { $0.showsSeveralLines ? $0 : nil }
-    }
-}
-
-private extension TransitLine {
-    var symbolName: String {
-        switch mode {
-        case .metro: "tram.fill"
-        case .rer: "train.side.front.car"
-        }
     }
 }

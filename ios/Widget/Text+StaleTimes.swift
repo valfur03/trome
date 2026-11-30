@@ -39,4 +39,13 @@ extension Text {
             self = state.serverIsOut ? .spokenTimesUnavailable : .spokenOpenTheApp
         }
     }
+
+    /// The expanded island draws no line under the trains, so its strips say why their boxes are empty, and what to do.
+    init(spokenStaleTimesInTheIslandOf state: StationActivityAttributes.ContentState) {
+        if state.appNeedsUpdate || state.serverIsOut {
+            self.init(spokenStaleTimesOf: state)
+        } else {
+            self = Text("Times not up to date. Open the app to update them.")
+        }
+    }
 }

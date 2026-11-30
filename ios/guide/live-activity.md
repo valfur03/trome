@@ -44,7 +44,7 @@ So has a place with several stations: Châtelet, Châtelet - Les Halles and Les 
   It holds the badge of the line of the page, the station name, and at the right "+N >", where N is the number of the other lines.
   A tap anywhere on it shows the next page, and after the last page the first one comes again.
   "+N >" stays at the same place on every page, so that you can tap many times without aiming again.
-  The expanded Dynamic Island shows the same header for a station with several lines.
+  The expanded Dynamic Island shows the same header.
 - **The order of the pages** is the lines of the station itself first (metro by number, then RER), then the lines of the other stations of the place, nearest station first.
   A line of another station has a walking icon and the name of that station in place of the station name, so that the rider knows where to walk.
 - **The first page** shows when the Live Activity starts or switches to another station.
@@ -85,7 +85,7 @@ The page decides which look draws it, in `LinesPage.panamStripsLine` and `LinesP
 |---|---|
 | A metro line with two directions or fewer, each going to one place (or to the two ends of a fork) | Strips, like the PANAM screens of the metro platforms |
 | An RER line | One plate for each direction, with one row for each train, like the SIEL screens |
-| Any other metro page: a direction whose next trains go to different places, or a third direction | Rows, as in the expanded Dynamic Island, so that the rider always sees which train goes where |
+| Any other metro page: a direction whose next trains go to different places, or a third direction | Rows, an arrow and a destination for each train, so that the rider always sees which train goes where |
 | Loading, no data | A line of text |
 
 ### The waits
@@ -149,7 +149,7 @@ When a train goes to neither end (a short trip), the direction cannot be a group
 |---|---|---|
 | Compact | The island, not touched | The badge of a line on the left of the camera, the wait of its next train on the right |
 | Minimal | Another app's Live Activity shares the island | The wait alone, with no badge |
-| Expanded | You touch and hold it | The header, the trains as rows, and the snooze buttons |
+| Expanded | You touch and hold it | The page of the lock screen, with no snooze buttons |
 
 The compact and minimal views have no button: iOS allows controls only on the lock screen and in the expanded view.
 
@@ -168,16 +168,18 @@ So at Châtelet the line changes by itself as trains come and go, and the badge 
 The sizes are fixed, because the compact island draws every text style at about the same size.
 At a fork, the compact view shows the badge and the wait with no mark of the end.
 
-**The expanded view** draws every line as rows, never as strips:
+**The expanded view** draws the page of the lock screen: the same header, "1st" and "2nd", strips, fork group and RER rows, at the same sizes, so that the text size never changes from page to page.
+The leading, trailing and center regions of the island stay empty, so that the header has its own row under the camera, and the bottom region holds the whole page, inside the margins that iOS keeps.
+It differs from the lock screen in three ways:
 
-- A metro row is an arrow in the colour of the line, the destination, and one or two waits in black boxes, such as "4 minutes".
-  The box says "Approaching" or "At the platform" for those states.
-  When two trains of a direction go to different places, each has its own row.
-- An RER row is an arrow, the destination, and the time, as "in 3 min.", with the next one smaller.
-  It has no word for "Approaching" or "At the platform".
-- A page with one line shows an icon and the station name above the rows; a page with several lines shows the header of the lock screen.
-- It tries the page as it is, then with only the next train of each row, then with a smaller text, and keeps the first that fits.
-  It keeps 8 points above its bottom edge, so that the last snooze button stays out of the round corner.
+- It has no snooze buttons.
+  Why: a rider looks at the island at every unlock and snoozes rarely, so the row would take the room of the trains on every glance; the lock screen and the app keep the snooze.
+- When the times are old, it shows no line under the trains ("Open the app", "Times unavailable" or "Update the app"): the boxes are empty, as on the lock screen, so the island is never taller than with times.
+  Each strip, fork group or row says the line to VoiceOver instead ([VoiceOver](#voiceover)).
+  A page with no trains to show ("Loading…", "Times unavailable") keeps its line: it has the room.
+- A page drawn as rows tries the page as it is, then with only the next train of each row, then with a smaller text, and keeps the first that fits.
+
+`LiveActivityPlace` holds these differences, and [the render check](render-check.md) measures the page against the room of the island.
 
 ## When the Live Activity changes
 
@@ -202,7 +204,7 @@ Only a few formats do that, so use one of these:
 ### The stale rule
 
 The content has a stale date: the time of the first shown train (the end of its 60 seconds for an RER train at the platform past its time), or, when no train comes within the hour, the moment when the first later train comes within it, or 60 seconds after "Loading".
-At that date, iOS hides the waits and the line "Open the app" shows.
+At that date, iOS hides the waits, and the lock screen shows the line "Open the app".
 iOS does it with no help of the app, also when the app is closed.
 
 iOS never does it sooner than 2 minutes after the last content that the app sent.
@@ -237,4 +239,5 @@ The app has no timetable, so it cannot tell a line that stopped for the night fr
 Each strip and each row is one element that reads the end of line and its waits in minutes ("Mairie d'Issy, 4 minutes, then 8 minutes"), or "Approaching", "At the platform": the same number as the box.
 The header reads the line and the station (or "walk to" another station), then "Show the next line" and the number of other lines.
 In the compact view the badge reads the line and the number reads the wait; the minimal view reads both.
+In the expanded Dynamic Island, which has no line for old times, a strip, fork group or row of a stale page reads its end of line, then "Times not up to date. Open the app to update them." ("Horaires non à jour. Ouvrez l’app pour les mettre à jour."), or "Times unavailable for now" or "Update the app to get the times." when those are the words of the lock screen.
 The short words of the rare states read in full: "> 1 h" reads "In over 1 hour", "Loading…" reads "Loading the next trains…", "Open the app" reads "Open the app for new times.", "Times unavailable" reads "Times unavailable for now", and "Update the app" reads "Update the app to get the times.".

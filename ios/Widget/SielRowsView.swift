@@ -6,6 +6,7 @@ struct SielRowsView: View {
     let page: LinesPage
     let line: LineTrains
     let isStale: Bool
+    let place: LiveActivityPlace
 
     @ScaledMetric(relativeTo: .title3) private var cellWidth: CGFloat = 40
 
@@ -22,10 +23,11 @@ struct SielRowsView: View {
                     SielPlate(line: line.line) {
                         rows(of: direction)
                     }
+                    .speaksStaleTimes(isStale)
                 }
             }
             .invalidatableContent()
-            if isStale {
+            if isStale, place.showsStaleLine(of: state) {
                 Text(staleTimesOf: state)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -34,10 +36,11 @@ struct SielRowsView: View {
                     .accessibilityLabel(Text(spokenStaleTimesOf: state))
                     .invalidatableContent()
             }
-            SnoozeButtons()
+            if place.showsSnoozeButtons {
+                SnoozeButtons()
+            }
         }
-        .padding(.horizontal)
-        .padding(.vertical, 10)
+        .padding(for: place)
     }
 
     @ViewBuilder private func rows(of direction: LineDirection) -> some View {
