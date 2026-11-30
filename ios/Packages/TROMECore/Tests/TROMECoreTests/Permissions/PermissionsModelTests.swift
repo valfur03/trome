@@ -2,7 +2,7 @@ import Testing
 @testable import TROMECore
 
 /// The Location and Notifications rows of the main screen: each state, whether it turns the card orange, and its fix
-/// (doc-1: the state of the permissions, with a way to fix them).
+/// (the screen shows the state of each permission, with a way to fix it).
 @MainActor
 @Suite(.bounded)
 struct PermissionsModelTests {
