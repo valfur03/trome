@@ -15,7 +15,9 @@ struct PermissionsModelTests {
     }
 
     @Test func showsNoNotificationStateBeforeItIsRead() {
-        let model = PermissionsModel(location: FakeLocationAccess(.always), notifications: FakeNotificationAccess(.denied))
+        let model = PermissionsModel(
+            location: FakeLocationAccess(.always), notifications: FakeNotificationAccess(.denied)
+        )
 
         #expect(model.notifications == nil)
         #expect(model.notificationsCheck == nil)
@@ -64,7 +66,9 @@ struct PermissionsModelTests {
     }
 
     @Test func notificationsOffSendTheRiderToSettings() {
-        #expect(PermissionCheck.of(NotificationAccess.denied) == PermissionCheck(status: .needsAction, fix: .openSettings))
+        #expect(
+            PermissionCheck.of(NotificationAccess.denied) == PermissionCheck(status: .needsAction, fix: .openSettings)
+        )
     }
 
     /// The app asks for notifications by itself, after the location questions: nothing for the rider to do yet.
