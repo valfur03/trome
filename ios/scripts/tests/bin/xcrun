@@ -113,6 +113,9 @@ case "$command" in
                 ;;
             "launchctl kickstart")
                 if [ "$5" = user/foreground/com.apple.SpringBoard ]; then
+                    pid=$(($(cat "$state/springboard-pid.$1" 2> /dev/null || echo 100) + 1))
+                    echo "$pid" > "$state/springboard-pid.$1"
+                    echo $(($(date +%s) - 5)) > "$state/springboard-started.$pid"
                     touch "$state/apps.$1"
                     cp "$state/apps.$1" "$state/apps-at-springboard-restart.$1"
                     cat "$state/global.$1.AppleLanguages" "$state/global.$1.AppleLocale" 2> /dev/null \
@@ -121,8 +124,18 @@ case "$command" in
                     notifications="$state/data.$1/Library/BulletinBoard/VersionedSectionInfo.plist"
                     if [ -e "$notifications" ]; then
                         cp "$notifications" "$state/notifications-at-springboard-restart.$1"
+                        # The SpringBoard that stops writes its own copy of the settings back before it stops.
                         if [ -n "${FAKE_SPRINGBOARD_SAVES_NOTIFICATIONS:-}" ]; then
                             cp "$FAKE_SPRINGBOARD_SAVES_NOTIFICATIONS" "$notifications"
+                        fi
+                        # The new SpringBoard writes the settings that it holds about 4 s after it starts: the fake
+                        # one started 5 s ago, and wrote them, or it starts now and writes the settings of
+                        # FAKE_NEW_SPRINGBOARD_WRITES 2 s later.
+                        if [ -n "${FAKE_NEW_SPRINGBOARD_WRITES:-}" ]; then
+                            date +%s > "$state/springboard-started.$pid"
+                            (sleep 2 && cp "$FAKE_NEW_SPRINGBOARD_WRITES" "$notifications") > /dev/null 2>&1 &
+                        else
+                            touch "$notifications"
                         fi
                     fi
                 fi
@@ -160,6 +173,7 @@ case "$command" in
                 ;;
             "launchctl print")
                 [ -z "${FAKE_SPRINGBOARD_NOT_READY:-}" ] || exit 0
+                printf '\tpid = %s\n' "$(cat "$state/springboard-pid.$1" 2> /dev/null || echo 100)"
                 printf '\t\t"com.apple.springboard.services" = {\n\t\t\tport = 0x1\n\t\t\tactive = 1\n\t\t}\n'
                 ;;
         esac

@@ -332,13 +332,63 @@ notification_settings() {
 }
 notifications="$state/data.$default/Library/BulletinBoard/VersionedSectionInfo.plist"
 mkdir -p "${notifications%/*}"
-python3 -c 'import plistlib, sys; plistlib.dump({"sectionInfo": {name: b"settings" for name in sys.argv[2:]}, "sectionInfoVersionNumber": 2}, open(sys.argv[1], "wb"))' \
+# The settings of the app as iOS archives them: allowed by a tap on 2026-11-07 at 09:40:12 UTC.
+python3 -c 'import plistlib, sys
+allowed = plistlib.dumps({"$archiver": "NSKeyedArchiver", "$top": {"root": plistlib.UID(1)}, "$objects": ["$null",
+    {"authorizationStatus": 2, "lastUserGrantedAuthorizationDate": plistlib.UID(2)}, {"NS.time": 815737212.0}]}, fmt=plistlib.FMT_BINARY)
+sections = {name: allowed if name == "com.example.trome.dev" else b"settings" for name in sys.argv[2:]}
+plistlib.dump({"sectionInfo": sections, "sectionInfoVersionNumber": 2}, open(sys.argv[1], "wb"))' \
     "$notifications" com.apple.Maps com.example.trome.dev com.example.trome.dev.render-check-host com.other.App io.github.valfur03.trome
 cp "$notifications" "$state/notifications-of-the-app"
 "$scripts/sim-lock.sh" job "$scripts/simulator.sh" reset > /dev/null
 expect "a job removes the notification setting that the app of an earlier job left on the Simulator" "$(notification_settings "$notifications")" "com.apple.Maps com.other.App"
 expect "a job removes the notification setting before SpringBoard restarts and reads it" "$(notification_settings "$state/notifications-at-springboard-restart.$default")" "com.apple.Maps com.other.App"
-expect "a job stops when SpringBoard keeps the notification setting of the app" "$(FAKE_SPRINGBOARD_SAVES_NOTIFICATIONS="$state/notifications-of-the-app" "$scripts/sim-lock.sh" job "$scripts/simulator.sh" reset sh -c 'echo ran' 2>&1 || true)" "The Simulator still keeps the notification setting of com.example.trome.dev com.example.trome.dev.render-check-host io.github.valfur03.trome after the reset, so the app would get no notification question."
+
+# What a stop of the reset says, one word per kind of evidence, so that one failure is enough to name its cause.
+notification_evidence_kinds() {
+    printf '%s\n' "$1" | sed -n -E \
+        -e 's/^  com\.example\.trome\.dev: allowed, granted at 2026-11-07 09:40:12$/setting/p' \
+        -e 's/^  The file was written again [0-9.]+ s ago, [0-9.]+ s after the reset removed the settings of the app, [0-9.]+ s before the new SpringBoard started$/written-by-the-old-springboard/p' \
+        -e 's/^  SpringBoard: pid [0-9]+, [0-9]+ s old at the removal; pid [0-9]+ after the restart$/springboard/p' \
+        -e 's/^  The new SpringBoard started from a file with the setting of com\.example\.trome\.dev [a-z0-9. -]+: a write put it back before the restart$/read-at-restart/p' \
+        -e 's/^  The new SpringBoard started from a file without it: it took the setting from somewhere else$/not-read-at-restart/p' \
+        -e 's/^  The Simulator had been booted for (an unknown time|[0-9]+ s)$/booted/p' \
+        -e 's/^  Load of the Mac: [0-9.]+ [0-9.]+ [0-9.]+ \(1, 5 and 15 min averages\) on [0-9]+ cores$/load/p' \
+        | paste -s -d ' ' -
+}
+reset_log="$TROME_LOGS/notification-reset.log"
+
+# Just after a cold boot, the SpringBoard of the boot still holds the setting of the app, and writes it to the file
+# about 4 s after its start (here 3 s, from the start that the test gives it): the reset waits for that write before it
+# removes the setting, so that the write cannot put it back.
+cp "$state/notifications-of-the-app" "$notifications"
+touch -t 202611070900 "$notifications"
+echo 500 > "$state/springboard-pid.$default"
+date +%s > "$state/springboard-started.500"
+(sleep 3 && cp "$state/notifications-of-the-app" "$notifications") &
+boot_springboard_write=$!
+output=$("$scripts/sim-lock.sh" job "$scripts/simulator.sh" reset sh -c 'echo ran' 2>&1 || true)
+wait "$boot_springboard_write"
+expect "a job right after a cold boot ends with no notification setting of the app, though the SpringBoard of the boot writes it after the job started" \
+    "$output $(notification_settings "$notifications")" "ran com.apple.Maps com.other.App"
+
+output=$(TZ=UTC FAKE_SPRINGBOARD_SAVES_NOTIFICATIONS="$state/notifications-of-the-app" "$scripts/sim-lock.sh" job "$scripts/simulator.sh" reset sh -c 'echo ran' 2>&1 || true)
+expect "a job stops when SpringBoard keeps the notification setting of the app" "$(printf '%s\n' "$output" | head -n 1)" "The Simulator still keeps the notification setting of com.example.trome.dev com.example.trome.dev.render-check-host io.github.valfur03.trome after the reset, so the app would get no notification question."
+expect "a job that stops on the notification setting says what iOS kept, when it was written, how long the Simulator was booted and the load of the Mac" \
+    "$(notification_evidence_kinds "$output")" "setting written-by-the-old-springboard springboard read-at-restart booted load"
+expect "a job that stops on the notification setting keeps its evidence in a log" \
+    "$(sed -n -E 's/^[0-9-]+ [0-9:]+ Simulator [0-9A-F-]+: (The Simulator still keeps the notification setting of [a-z.]+) .*/\1/p' "$reset_log") $(notification_evidence_kinds "$(cat "$reset_log")")" \
+    "The Simulator still keeps the notification setting of com.example.trome.dev setting written-by-the-old-springboard springboard read-at-restart booted load"
+expect "a job that stops on the notification setting names its log" "$(printf '%s\n' "$output" | tail -n 1)" "  (kept in $reset_log)"
+
+# A new SpringBoard that holds the setting from somewhere else writes it about 4 s after it starts (here 2 s): the job
+# waits for that write, and stops with its evidence, rather than check too early and let the app get no question.
+rm -f "$reset_log"
+cp "$state/notifications-of-the-app" "$notifications"
+output=$(TZ=UTC FAKE_NEW_SPRINGBOARD_WRITES="$state/notifications-of-the-app" "$scripts/sim-lock.sh" job "$scripts/simulator.sh" reset sh -c 'echo ran' 2>&1 || true)
+expect "a job stops when the new SpringBoard writes the notification setting of the app after its start, and says so" \
+    "$(printf '%s\n' "$output" | head -n 1) $(printf '%s\n' "$output" | sed -n -E 's/^  The file was written again [0-9.]+ s ago, [0-9.]+ s after the reset removed the settings of the app, [0-9.]+ s (after) the new SpringBoard started$/written-\1-the-new-springboard-started/p') $(notification_evidence_kinds "$output" | sed 's/.* \([a-z-]*-at-restart\) .*/\1/')" \
+    "The Simulator still keeps the notification setting of com.example.trome.dev com.example.trome.dev.render-check-host io.github.valfur03.trome after the reset, so the app would get no notification question. written-after-the-new-springboard-started not-read-at-restart"
 
 chronod_line() {
     echo "2026-10-01 15:31:19.389 Df chronod[28175:eb6459] [com.apple.chrono:taskservice] $1"

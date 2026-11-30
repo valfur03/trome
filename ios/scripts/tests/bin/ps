@@ -1,0 +1,10 @@
+#!/bin/sh
+# The age of a fake SpringBoard (ps -o etime= -p <pid>), from the time that the fake xcrun gave its start; nothing for a
+# fake SpringBoard with no start. Every other use of ps is the real one.
+if [ -n "${FAKE_SIM_STATE:-}" ] && [ "$#" -eq 4 ] && [ "$1 $2 $3" = "-o etime= -p" ]; then
+    started=$(cat "$FAKE_SIM_STATE/springboard-started.$4" 2> /dev/null) || exit 1
+    age=$(($(date +%s) - started))
+    printf '%02d:%02d\n' $((age / 60)) $((age % 60))
+    exit 0
+fi
+exec /bin/ps "$@"

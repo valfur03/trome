@@ -15,6 +15,7 @@ wallpaper_update_task_of_each_start=prewarm
 springboard_start_message='Bootstrapping osservice<com.apple.SpringBoard>'
 trome_logs=${TROME_LOGS:-$HOME/Library/Logs/TROME}
 wallpaper_update_gave_up=$trome_logs/wallpaper-update-gave-up
+notification_reset_log=$trome_logs/notification-reset.log
 wallpaper_update_log_overlap_seconds=600
 slot=${RATP_SIM_SLOT:-1}
 
@@ -466,23 +467,99 @@ reset_display() {
 # - The notification setting of the removed app ("Allow") stays when the app is removed just after a cold boot:
 #   SpringBoard misses the removal, so it never forgets the setting, and the next install of the app is allowed with no
 #   question. 'simctl privacy' does not cover notifications, so the reset removes the setting from the file that
-#   SpringBoard reads when it starts, just before it restarts SpringBoard.
+#   SpringBoard reads when it starts, just before it restarts SpringBoard (restart_springboard_without_notifications).
 reset_device() {
     uninstall_apps "$1"
     xcrun simctl privacy "$1" reset all
     set_language "$1"
     reset_display "$1"
-    data=$(xcrun simctl getenv "$1" HOME)
-    "$scripts/simulator-notifications.py" forget "$data"
-    stop_live_activity_renderer "$1"
-    xcrun simctl spawn "$1" launchctl kickstart -k user/foreground/com.apple.SpringBoard
+    restart_springboard_without_notifications "$1"
     xcrun simctl spawn "$1" launchctl kickstart -k user/foreground/com.apple.locationd
     xcrun simctl location "$1" clear
+}
+
+springboard_pid() {
+    xcrun simctl spawn "$1" launchctl print user/foreground/com.apple.SpringBoard 2> /dev/null \
+        | sed -n -E 's/^[[:space:]]*pid = ([0-9]+)$/\1/p' | head -n 1
+}
+
+# The seconds of an elapsed time of ps ([[dd-]hh:]mm:ss), read on its standard input.
+etime_seconds() {
+    awk '{ n = split($1, part, /[-:]/); s = part[n] + 60 * part[n - 1]
+        if (n >= 3) s += 3600 * part[n - 2]
+        if (n >= 4) s += 86400 * part[n - 3]
+        print s; exit }'
+}
+
+# How long a process of the Simulator has run, in seconds, or nothing: its processes run on the Mac, so ps sees them.
+process_age() {
+    [ -n "$1" ] || return 0
+    ps -o etime= -p "$1" 2> /dev/null | etime_seconds
+}
+
+# How long the Simulator has been booted, from its launchd on the Mac.
+booted_for() {
+    age=$(ps -axo etime=,command= 2> /dev/null | awk -v udid="$1" '/launchd_sim/ && index($0, "/" udid "/")' | etime_seconds)
+    if [ -n "$age" ]; then echo "$age s"; else echo "an unknown time"; fi
+}
+
+mac_load() {
+    load=$(sysctl -n vm.loadavg 2> /dev/null | tr -d '{}' | awk '{ print $1, $2, $3 }')
+    echo "${load:-unknown} (1, 5 and 15 min averages) on $(sysctl -n hw.logicalcpu 2> /dev/null || echo '?') cores"
+}
+
+# Every SpringBoard writes its notification settings to their file about 4 s after it starts (seen each time on iOS
+# 27.2), with what it holds. The reset waits for that write twice: until the file is newer than the start of the
+# SpringBoard that runs. Before it removes the setting, so that a SpringBoard of a cold boot, which may still hold the
+# setting of the removed app, cannot write it back between the removal and its stop. And after the restart, so that the
+# check sees what the new SpringBoard holds, even when it reads the setting from somewhere else than this file.
+wait_for_springboard_save() {
+    tries=0
+    until "$scripts/simulator-notifications.py" saved-since "$2" "$(process_age "$3")"; do
+        tries=$((tries + 1))
+        if [ "$tries" -ge "$springboard_wait_seconds" ]; then
+            echo "SpringBoard did not write its notification settings $springboard_wait_seconds s after it started; going on" >&2
+            return 0
+        fi
+        sleep 1
+    done
+}
+
+# Removes the notification setting of the app, then restarts SpringBoard, so that the new SpringBoard reads a file
+# without it, and checks that the setting stays gone. A stop says what iOS kept, when the file was written, how long the
+# Simulator had been booted and the load of the Mac, in the job's output and in a log that stays, so that one failure is
+# enough to name its cause.
+restart_springboard_without_notifications() {
+    data=$(xcrun simctl getenv "$1" HOME)
+    pid_before=$(springboard_pid "$1" || true)
+    wait_for_springboard_save "$1" "$data" "$pid_before"
+    age_before=$(process_age "$pid_before" || true)
+    stop_live_activity_renderer "$1"
+    forgot=$("$scripts/simulator-notifications.py" forget "$data")
+    xcrun simctl spawn "$1" launchctl kickstart -k user/foreground/com.apple.SpringBoard
+    started_at=$(python3 -c 'import time; print(time.time())')
+    read_at_start=$("$scripts/simulator-notifications.py" remembered "$data" || true)
     wait_for_springboard "$1"
-    if ! remembered=$("$scripts/simulator-notifications.py" remembered "$data"); then
-        echo "The Simulator still keeps the notification setting of $remembered after the reset, so the app would get no notification question." >&2
-        exit 1
+    wait_for_springboard_save "$1" "$data" "$(springboard_pid "$1" || true)"
+    if remembered=$("$scripts/simulator-notifications.py" remembered "$data"); then
+        return 0
     fi
+    evidence=$({
+        "$scripts/simulator-notifications.py" report "$data" "$forgot" "$started_at" || echo "The notification settings could not be read"
+        echo "SpringBoard: pid ${pid_before:-unknown}, ${age_before:-?} s old at the removal; pid $(springboard_pid "$1" || true) after the restart"
+        if [ -n "$read_at_start" ]; then
+            echo "The new SpringBoard started from a file with the setting of $read_at_start: a write put it back before the restart"
+        else
+            echo "The new SpringBoard started from a file without it: it took the setting from somewhere else"
+        fi
+        echo "The Simulator had been booted for $(booted_for "$1")"
+        echo "Load of the Mac: $(mac_load)"
+    } | sed 's/^/  /')
+    message="The Simulator still keeps the notification setting of $remembered after the reset, so the app would get no notification question."
+    mkdir -p "$trome_logs"
+    printf '%s Simulator %s: %s\n%s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" "$message" "$evidence" >> "$notification_reset_log"
+    printf '%s\n%s\n  (kept in %s)\n' "$message" "$evidence" "$notification_reset_log" >&2
+    exit 1
 }
 
 grant_location_while_using() {
