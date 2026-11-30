@@ -8,17 +8,18 @@ interface Props {
   caption?: string;
   /**
    * `live-activity` shows only the band of a lock screen picture where iOS draws the Live Activity, wider than a whole screen, so that its rows read at about their real size on a phone.
-   * The file stays the whole screen, and no pixel changes: the browser hides the rest.
+   * `island` shows only the top of a screen picture, the band where the Dynamic Island sits, at the same width, so that a reader on a phone does not scroll past a whole screen for an island that is a few points high.
+   * In both, the file stays the whole screen, and no pixel changes: the browser hides the rest.
    */
-  crop?: 'live-activity';
+  crop?: 'live-activity' | 'island';
   loading?: 'eager' | 'lazy';
 }
 
 const { src, alt, caption, crop, loading = 'lazy' } = Astro.props;
-const closeUp = crop === 'live-activity';
+const closeUp = crop !== undefined;
 ---
 
-<figure class:list={['screenshot', 'not-content', { 'live-activity': closeUp }]}>
+<figure class:list={['screenshot', 'not-content', { 'live-activity': crop === 'live-activity', island: crop === 'island' }]}>
   {
     closeUp ? (
       <Picture
@@ -70,7 +71,8 @@ const closeUp = crop === 'live-activity';
    * The band from y = 1290 to y = 1710 (420 pixels) keeps a little of the wallpaper around it, so that the reader still sees a lock screen.
    * object-position puts the top of the band at the top of the frame: 1290 / (1956 - 420) = 84%.
    */
-  .screenshot.live-activity {
+  .screenshot.live-activity,
+  .screenshot.island {
     width: 28rem;
   }
 
@@ -78,6 +80,18 @@ const closeUp = crop === 'live-activity';
     aspect-ratio: 900 / 420;
     object-fit: cover;
     object-position: 50% 84%;
+    border-radius: 1rem;
+  }
+
+  /*
+   * In the picture of the island (900 x 1956), the island sits between y = 30 and y = 115.
+   * The band from y = 0 to y = 190 keeps the clock and the status icons around it, so that the reader still sees the top of an iPhone.
+   * object-position puts the top of the band at the top of the frame.
+   */
+  .screenshot.island :global(img) {
+    aspect-ratio: 900 / 190;
+    object-fit: cover;
+    object-position: 50% 0;
     border-radius: 1rem;
   }
 

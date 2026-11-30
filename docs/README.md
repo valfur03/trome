@@ -99,6 +99,7 @@ Show a picture of the app only with `Screenshot`, never with a Markdown image or
 `Screenshot` shows the picture 300 pixels wide, with the rounded corners of an iPhone screen, and the browser downloads a small file that fits its screen.
 On a lock screen picture, `crop="live-activity"` shows only the Live Activity and a little of the wallpaper around it, as wide as the page allows, so that a reader on a phone can read its rows: on the home, a whole lock screen is mostly wallpaper and clock.
 The file stays the whole screen, and no pixel changes: the browser hides the rest.
+On the picture of the Dynamic Island, `crop="island"` shows only the top of the screen, where the island sits, so that a reader on a phone does not scroll past a whole screen of Settings for a pill a few points high.
 A home shows its first picture beside the headline with `heroScreenshot` in its frontmatter (`file` and `alt`), next to `hero`, and `Screenshot` draws it with the same close-up.
 Import the components after the title.
 The paths start from the folder of the page, here a page in `en/build/`:

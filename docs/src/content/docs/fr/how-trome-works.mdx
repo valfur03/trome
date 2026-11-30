@@ -55,14 +55,14 @@ TROME pose chacune quand l’app est à l’écran, après votre réponse à la 
 
 Ce tableau dit ce que TROME écrit pour le prochain train d’un sens.
 
-| Situation | Métro | RER |
-|---|---|---|
-| 1 à 59 minutes | le nombre, seul : « 4 » | le nombre, seul : « 4 » |
-| Moins d’une minute | « 0 » | « À l’approche » |
-| À quai | « À quai » | « À quai » |
-| Plus d’une heure | « > 1 h » | « > 1 h » |
-| Aucun train | « Pas de train », en gris | « Pas de train », en gris |
-| Horaires anciens | « Ouvrez l’app », sans minutes | « Ouvrez l’app », sans minutes |
+| Situation | TROME écrit |
+|---|---|
+| 1 à 59 minutes | le nombre, seul : « 4 » |
+| Moins d’une minute | « 0 » ; sur le RER : « À l’approche » |
+| À quai | « À quai » |
+| Plus d’une heure | « > 1 h » |
+| Aucun train | « Pas de train », en gris |
+| Horaires anciens | « Ouvrez l’app », sans minutes |
 
 Le métro arrondit les minutes vers le bas : « 4 » veut dire 4 minutes et quelques secondes.
 Le RER les arrondit vers le haut : « 4 » veut dire entre 3 et 4 minutes, et sa dernière minute s’écrit « À l’approche ».
@@ -107,14 +107,15 @@ Une fois la fourche passée, la rangée ne nomme plus que le terminus de sa bran
 
 Sur un iPhone qui en a une, la Dynamic Island montre à gauche le badge de la ligne, et à droite le temps d’attente de son prochain train.
 La ligne est celle dont le prochain train arrive en premier, parmi toutes celles de la station et de son lieu : à Châtelet, elle change toute seule.
-Elle écrit « 0 » dans la dernière minute, puis « À quai », « > 1 h » ou « Pas de train », et un tiret gris quand les horaires sont trop anciens.
+Elle écrit « 0 » dans la dernière minute, puis « À quai », « > 1 h » ou « Pas de train », et un tiret gris quand les horaires sont trop anciens.
 Touchez-la et maintenez le doigt dessus pour voir toutes les rangées.
 Quand l’activité en direct d’une autre app partage l’île, TROME n’y montre que les minutes, ou un tiret.
 
 <Screenshot
   src={liveActivityIsland}
+  crop="island"
   caption="La Dynamic Island de TROME : à gauche la ligne, à droite les minutes"
-  alt="Les Réglages de l’iPhone, avec la Dynamic Island de TROME en haut : à gauche, le badge jaune de la ligne 1, à droite le nombre 3, les minutes du prochain train."
+  alt="Le haut de l’écran de l’iPhone, avec la Dynamic Island de TROME : à gauche, le badge jaune de la ligne 1, à droite le nombre 3, les minutes du prochain train."
 />
 
 ## Mettre TROME en pause, ou l’arrêter

@@ -56,14 +56,14 @@ TROME asks each one while the app is on screen, after you answer the one before.
 
 This table says what TROME writes for the next train of a direction.
 
-| Situation | Metro | RER |
-|---|---|---|
-| 1 to 59 minutes | the number alone: “4” | the number alone: “4” |
-| Less than a minute | “0” | “Approaching” |
-| At the platform | “At the platform” | “At the platform” |
-| Over an hour | “> 1 h” | “> 1 h” |
-| No train | “No trains”, in grey | “No trains”, in grey |
-| Old times | “Open the app”, no minutes | “Open the app”, no minutes |
+| Situation | TROME writes |
+|---|---|
+| 1 to 59 minutes | the number alone: “4” |
+| Less than a minute | “0”; on the RER, “Approaching” |
+| At the platform | “At the platform” |
+| Over an hour | “> 1 h” |
+| No train | “No trains”, in grey |
+| Old times | “Open the app”, no minutes |
 
 The metro rounds the minutes down: “4” means 4 minutes and some seconds.
 The RER rounds them up: “4” means between 3 and 4 minutes, and its last minute reads “Approaching”.
@@ -108,14 +108,15 @@ Once the fork is behind you, the row names only the end of its branch.
 
 On an iPhone that has one, the Dynamic Island shows the badge of the line at the left, and the wait for its next train at the right.
 The line is the one whose next train comes first, among all the lines of the station and of its place: at Châtelet, it changes by itself.
-It writes “0” in the last minute, then “At the platform”, “> 1 h” or “No trains”, and a grey dash when the times are too old.
+It writes “0” in the last minute, then “At the platform”, “> 1 h” or “No trains”, and a grey dash when the times are too old.
 Touch and hold it to see every row.
 When the Live Activity of another app shares the island, TROME shows only the minutes, or a dash.
 
 <Screenshot
   src={liveActivityIsland}
+  crop="island"
   caption="The TROME Dynamic Island: the line at the left, the minutes at the right"
-  alt="The iPhone Settings, with the TROME Dynamic Island at the top: at the left, the yellow badge of line 1, at the right the number 3, the minutes of the next train."
+  alt="The top of the iPhone screen, with the TROME Dynamic Island: at the left, the yellow badge of line 1, at the right the number 3, the minutes of the next train."
 />
 
 ## Snooze TROME, or turn it off
