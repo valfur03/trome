@@ -68,10 +68,13 @@ Unit tests use a fake of the protocol, so a rule never needs the real service.
 | `LocationProvider` | `CoreLocationProvider` |
 | `LocationPermission` | `CoreLocationPermission` |
 | `StationLiveActivityClient` | `ActivityKitStationLiveActivityClient` |
+| `LiveActivityWatcher` | `ActivityKitStationLiveActivityClient` |
 | `NotificationPermission` | `UserNotificationPermission` |
 | `StationRegionWatcher` | `CoreLocationStationRegionWatcher` |
 | `BackgroundLocationKeeper` | `CoreLocationBackgroundLocationKeeper` |
 | `RegionMonitor` | `CoreLocationRegionMonitor` |
+| `WakeTriggerWatcher` | `CoreLocationWakeTriggers` |
+| `HeldLocationSession` | `CoreLocationHeldSession` |
 
 Types of Foundation that run on the Mac conform inside the core: `URLSession` is an `HTTPClient`, and `UserDefaults` is a `KeyValueStore`.
 
@@ -130,6 +133,7 @@ Guide: [trains.md](ios/guide/trains.md).
   `PRIMDeparturesProvider` implements it for both sources, which `TrainDataSource` names: PRIM itself with a key (Debug builds), or the server of the app (Release builds).
   A Release build never holds the PRIM key.
 - `PRIMDeparturesProvider` asks once for each stop area, the group of all the platforms of a station, of the station and of its place, and no more, since each call costs quota.
+  A metro line with no stop area is the one exception: the provider asks for each of its platforms.
 - `NextTrainsModel` holds the trains of one station and asks again every 30 seconds.
   The app has two, one for the screen and one for the Live Activity, and `updatingStationId` lets them share a station, so that the app never asks twice for the same one.
   Once the server refuses the app token, the token that is part of each Release build, the model makes no call until it is told to ask again.
@@ -165,7 +169,7 @@ Guide: [auto-live-activity.md](ios/guide/auto-live-activity.md), which maps each
 - `AutoLiveActivityModel` applies the answer of the rules to a `StationLiveActivityModel` and keeps it fed with trains.
   Its many `AutoLiveActivityModel+Topic.swift` files each hold one topic, such as the pause or the resume.
   `AutoLiveActivityStore` saves its state, so that a launch knows what was shown.
-- `AutoLiveActivityServices` declares the protocols of the iOS services that it needs, and `ios/App/AutoLiveActivity/` implements them: the areas that iOS watches around each station, and the keeper that holds the app awake while a Live Activity shows.
+- `AutoLiveActivityServices.swift` declares the protocols of the iOS services that it needs, and `ios/App/AutoLiveActivity/` implements them: the areas that iOS watches around each station, and the keeper that holds the app awake while a Live Activity shows.
 - `AutomaticModeModel` and `StationPause` hold the snooze and the pause, and `SnoozeLiveActivityIntent` is the snooze button of the Live Activity, drawn by `SnoozeButtons` in the widget.
 - The distances and the times of the rules are constants of `AutoLiveActivityRules`, which the guide lists.
 - `SilentStart` asks the server to start the Live Activity with a push-to-start token, and `PushedStart` follows the Live Activity that the server started.
