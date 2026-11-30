@@ -93,7 +93,7 @@ private struct LiveActivityPage: View {
         } else if state.trains.linesPage?.sielRowsLine != nil {
             if place == .expandedIsland {
                 // Two RER directions of two trains are taller than the room of the island: each keeps its next train.
-                ViewThatFits(in: .vertical) {
+                FirstThatFitsTheIsland {
                     SielRowsPage(state: state, isStale: isStale, place: place)
                     SielRowsPage(state: state.keepingOnlyTheNextTrains, isStale: isStale, place: place)
                 }
@@ -101,7 +101,7 @@ private struct LiveActivityPage: View {
                 SielRowsPage(state: state, isStale: isStale, place: place)
             }
         } else if place == .expandedIsland {
-            ViewThatFits(in: .vertical) {
+            FirstThatFitsTheIsland {
                 RowsPage(state: state, isStale: isStale, place: place)
                 RowsPage(state: state.keepingOnlyTheNextTrains, isStale: isStale, place: place)
                 RowsPage(state: state.keepingOnlyTheNextTrains, isStale: isStale, place: place, isCompact: true)
