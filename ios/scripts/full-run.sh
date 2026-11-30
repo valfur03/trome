@@ -21,15 +21,16 @@ base=${1:-main}
 # The checks write the check ledger with this place, whoever started the run: a red on main is a fault that reached main,
 # a red on a line is a fix that did not land on it yet.
 case $base in
-    main) FACTORY_CHECK_WHERE=main ;;
-    release/[0-9]*) FACTORY_CHECK_WHERE=line ;;
+    main) FACTORY_CHECK_WHERE=main logs=full-run ;;
+    release/[0-9]*) FACTORY_CHECK_WHERE=line logs=full-run-$(echo "$base" | tr / -) ;;
     *)
         echo "full-run: $base is neither main nor a release line (release/<version>, for example release/1.0): a record goes only on a commit of one of them" >&2
         exit 2
         ;;
 esac
 export FACTORY_CHECK_WHERE
-logs=${TROME_LOGS:-$HOME/Library/Logs/TROME}/full-run
+# A line keeps its own logs: a run of main and a run of a line may overlap, and each reads its render counts from its log.
+logs=${TROME_LOGS:-$HOME/Library/Logs/TROME}/$logs
 # A script test puts stand-ins for these commands: it runs no build and no Simulator.
 checks="check release-archive-check e2e release-run-check live-activity-render"
 command_of() {

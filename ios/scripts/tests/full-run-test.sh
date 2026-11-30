@@ -94,9 +94,12 @@ git -C "$repo" -c user.name=t -c user.email=t@example.com commit -q --allow-empt
 line_head=$(git -C "$repo" rev-parse HEAD)
 git -C "$repo" checkout -q task/9
 rm "$state/ran"
+main_log=$(cat "$state/logs/full-run/e2e.log")
 status=0
 "$repo/ios/scripts/full-run.sh" release/1.0 > "$state/out" 2>&1 || status=$?
 expect "a run on a release line passes as on main" "$status" "0"
+expect "a run on a line writes its logs in their own folder, and leaves those of main" \
+    "$(test -e "$state/logs/full-run-release-1.0/e2e.log" && echo own) $(test "$(cat "$state/logs/full-run/e2e.log")" = "$main_log" && echo kept)" "own kept"
 expect "on a line, it runs the same checks, in the same order" "$(cut -d ' ' -f 1 "$state/ran" | tr '\n' ' ')" "check archive e2e release-run render "
 expect "on a line, each check runs at the head of the line" "$(cut -d ' ' -f 2 "$state/ran" | sort -u)" "$line_head"
 expect "on a line, each check writes the ledger with the place line" "$(cut -d ' ' -f 3 "$state/ran" | sort -u)" "line"
