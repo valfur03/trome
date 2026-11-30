@@ -24,7 +24,7 @@ It leaves its small host app on the Simulator, and the next job removes it.
 
 | | |
 |---|---|
-| **Views** | `LockScreenView` at the width of an iPhone 17 (373 points) and an iPhone SE (355 points), and `ExpandedIslandBottomRegion` (338 points), the bottom of the expanded Dynamic Island |
+| **Views** | `LockScreenView` at the width of an iPhone 17 (373 points) and an iPhone SE (355 points), and `ExpandedIslandBottomRegion` (338 points), the bottom region of the expanded Dynamic Island, which holds its whole page |
 | **Text sizes** | Large (the default) and XXXL, the largest size that iOS uses for a Live Activity |
 | **States** | Fresh, and stale (the "Open the app" state) |
 | **Data** | The fake trains, for each station of the list with the stations of its place, and for every page of its lines |
@@ -52,8 +52,7 @@ For each language, in its folder, and in a summary that the command prints:
 | Surface | Limit at Large | Limit at XXXL |
 |---|---|---|
 | Lock screen | 160 points: iOS cuts a Live Activity there | 195 points, the tallest that was seen whole, not a proven limit |
-| Bottom of the Dynamic Island, a page with one line | 87 points | None: only its images are saved |
-| Bottom of the Dynamic Island, a page with several lines | None, because its room was not measured: only its images are saved | None |
+| Bottom of the Dynamic Island | 105.3 points: the island is at most 160 points tall, less 36.67 points for the band of the camera above its bottom region and 18 points of margin under it | 156.3 points, from the one island of 211 points that was seen at XXXL, not a proven limit |
 
 ## The cut rules
 
@@ -100,7 +99,7 @@ Look at each image once.
 - **The accessibility sizes.**
   iOS draws a Live Activity at XXXL at most: at the accessibility sizes, the rows keep their XXXL size and only the snooze buttons grow wider.
   The check draws XXXL, because the larger sizes would give false alarms.
-- **What iOS draws around the views**: the round corner of the Dynamic Island, and the real room of its bottom region, which changes with its leading and center regions.
+- **What iOS draws around the views**: the round corner of the Dynamic Island, which clips the bottom corners of the last plate of a page a little, and the bands of the island around its bottom region.
 - **A text that iOS cuts while there is room.**
   The render measures and draws each text in one process, so a text that fits is always drawn whole.
   On a real Live Activity, iOS can give a one-line text a frame a fraction of a point narrower than it needs, and the text ends with "…" ("Opéra" became "Opé…" at XXXL).

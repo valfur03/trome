@@ -170,13 +170,14 @@ At a fork, the compact view shows the badge and the wait with no mark of the end
 
 **The expanded view** draws the page of the lock screen: the same header, "1st" and "2nd", strips, fork group and RER rows, at the same sizes, so that the text size never changes from page to page.
 The leading, trailing and center regions of the island stay empty, so that the header has its own row under the camera, and the bottom region holds the whole page, inside the margins that iOS keeps.
-It differs from the lock screen in three ways:
+It differs from the lock screen in these ways:
 
 - It has no snooze buttons.
   Why: a rider looks at the island at every unlock and snoozes rarely, so the row would take the room of the trains on every glance; the lock screen and the app keep the snooze.
 - When the times are old, it shows no line under the trains ("Open the app", "Times unavailable" or "Update the app"): the boxes are empty, as on the lock screen, so the island is never taller than with times.
   Each strip, fork group or row says the line to VoiceOver instead ([VoiceOver](#voiceover)).
   A page with no trains to show ("Loading…", "Times unavailable") keeps its line: it has the room.
+- An RER page with two trains in each direction is taller than the island, which is at most 160 points tall, so each direction keeps its next train there.
 - A page drawn as rows tries the page as it is, then with only the next train of each row, then with a smaller text, and keeps the first that fits.
 
 `LiveActivityPlace` holds these differences, and [the render check](render-check.md) measures the page against the room of the island.
