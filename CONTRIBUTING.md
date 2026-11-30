@@ -44,7 +44,7 @@ With no train data key, the app shows no live times: [The train data key](ios/RE
 
 ### Find where the code goes
 
-The iPhone app is in `ios/` and the server is in `server/`: [Project layout](ios/README.md#project-layout) maps the folders.
+The iPhone app is in `ios/` and the server is in `server/`: [ARCHITECTURE.md](ARCHITECTURE.md) maps the folders, and says where the code of each feature lives.
 In the app, the rules and the state live in the `TROMECore` package, with their unit tests, and the screens and the Live Activity only show them.
 Where each file goes, and which part may use which, is in the rules of Claude Code, for [the app](.claude/rules/ios-code.md) and for [the server](.claude/rules/server.md).
 These rules hold for every change, and the review checks them.

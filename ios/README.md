@@ -3,7 +3,7 @@
 This folder holds the iPhone app of TROME, its Live Activity, and their tests.
 This page gets you from a clone to the app in the Simulator, and to a change that passes the checks; [CONTRIBUTING.md](../CONTRIBUTING.md) says how to propose one.
 Run every `make` command from the root of the repo.
-[Project layout](#project-layout), at the end of this page, maps the folders of the code.
+[ARCHITECTURE.md](../ARCHITECTURE.md) maps the folders of the code, and says where the code of each feature lives.
 
 ## Set up and run the app
 
@@ -35,6 +35,7 @@ To put the app on your own iPhone, see [Install on your iPhone](#install-on-your
 | `make simulator-shutdown` | Removes the app from the Simulator, and frees it for your other clones. |
 
 `make help` lists every command.
+You can also run the commands of one part in its folder: `make -C ios check` runs only the checks of the app.
 
 ## One Simulator for all your clones
 
@@ -175,39 +176,7 @@ On a device, the Run button of Xcode uses the PRIM key of `ios/Config/Secrets.xc
 Every text that a rider sees needs its French text, in the same change, or `make check` fails.
 [Add or change a text in English and French](guide/languages.md) shows how, and what to do when `make strings-check` fails.
 
-## Project layout
+## The app icon
 
-Each part of the repo has its own folder. The root holds only the files of the whole repo.
-
-| Folder or file | What it holds |
-|---|---|
-| `README.md`, `CLAUDE.md`, `.gitignore`, `.nvmrc` | Files for the whole repo. `.nvmrc` pins the Node version of the Node parts (`docs/`, `server/` and `video/`). |
-| `.claude/` | The rules of Claude Code by topic (`rules/`), and the hook that brings each rule to the work that needs it (`hooks/`). |
-| `Makefile` | Runs each `make` command in the folder of its part. It has no build logic. `make check` runs the checks of all parts. |
-| `ios/` | The iPhone app, with its own `Makefile`, `project.yml`, `.swiftlint.yml`, build settings and scripts. Each check of `make check` is a file of `ios/checks/`. Its build output goes to `ios/.build/`. |
-| `docs/` | The docs site (Starlight), with its own `Makefile` and scripts. |
-| `server/` | The server (a Cloudflare Worker in TypeScript), with its own `Makefile`, scripts and `package.json` (see [server/README.md](../server/README.md)). |
-| `video/` | The source of the film of the app (Remotion), with its own `Makefile`, scripts and `package.json` (see [video/README.md](../video/README.md)). |
-| `contracts/` | The files that the app and the server both test against: the recorded PRIM answers (`contracts/prim/`), the examples of the server API (`contracts/api/`), the content of the Live Activity that the server builds as the app does (`contracts/live-activity/`), and what each build in the field sends and reads (`contracts/builds/`), which the unit tests check against the app code for the newest build. |
-
-Inside `ios/`:
-
-| Folder | What it holds |
-|---|---|
-| `App/` | The iPhone app (SwiftUI): the entry point, the views, and the adapters to the iOS frameworks. One folder per feature. |
-| `Widget/` | The widget extension. It shows the Live Activity. |
-| `Packages/TROMECore/` | The rules, the state and the data of the app, shared by the app and the widget, with its unit tests. One folder per feature. Its second module, `TROMEBadge`, draws the line badge for both. |
-| `UITests/` | The end-to-end tests (XCUITest). |
-| `DocsScreenshots/` | The XCUITest suite that takes the app screenshots of the docs. |
-| `RenderCheck/` | The render check of the Live Activity views (`make live-activity-render`): a unit test bundle, and in `Host/` the small app that runs it with the texts of the widget. |
-| `Config/` | Build settings. Your key and Team ID go in the local files here. |
-| `changes/` | The note of each change that a rider or a builder will notice, from which the notes of a version are made. |
-| `scripts/` | Helper scripts for the `make` commands of the app. |
-
-The feature folders have the same names in `ios/App/`, in the sources of `TROMECore` and in its tests: `Stations`, `Location`, `Trains`, `LiveActivity`, `AutoLiveActivity`, `Example`, `About`.
-`ios/App/` also has `Permissions`, `NightLook` (the look of the main screen) and `TestingTools` (debug builds only).
 The app icon is `ios/App/Assets.xcassets/AppIcon.appiconset/AppIcon.png`: one square PNG of 1024 x 1024 pixels, with no transparency and no rounded corners, from which iOS makes every size, the rounded corners and the dark and tinted icons.
 `make app-icon-check` checks it.
-The rules for the code (where each file goes, which module depends on which) are in [`.claude/rules/ios-code.md`](../.claude/rules/ios-code.md).
-
-You can also run the commands of one part in its folder: `make -C ios check` runs only the checks of the app.

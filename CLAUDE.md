@@ -47,6 +47,7 @@ Each part has its own folder: `ios/` (the iPhone app), `docs/` (the docs site), 
 A file goes in the folder of the part it serves; the root holds only the files of the whole repo (`README.md`, `CLAUDE.md`, `Makefile`, `.gitignore`, `.nvmrc`, `.claude/`, `.github/`).
 Run `make` from the root: the root `Makefile` runs the command in the `Makefile` of its part, where a new command goes, with its name in the root list.
 The paths of this file and of `.claude/rules/` are from the root.
+`ARCHITECTURE.md` maps the code: where each feature lives, and which module may import which.
 
 ## Write in the repo
 
