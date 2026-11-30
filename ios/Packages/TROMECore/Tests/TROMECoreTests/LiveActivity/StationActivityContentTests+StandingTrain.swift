@@ -217,3 +217,40 @@ extension StandingRERTrainTests {
         try #require(try StationCatalog.bundled().stations.first { $0.name == "Joinville-le-Pont" })
     }
 }
+
+extension StandingRERTrainTests {
+    /// PRIM flags an RER train only once it stands there, so its first flag often comes in an answer past its time.
+    /// The answer before it, built as the call 32 s before the first flagged one (the spacing of the recording),
+    /// holds NOTE54 with no flag, as it had not arrived yet. Drawn again at its time, before the next answer, the
+    /// train stays at the platform: else it would go at its time, then come back with the flag a few seconds later.
+    /// It still goes at 60 s past its time when no newer answer comes.
+    @Test(arguments: [
+        ("2026-11-02T18:10:30Z", true),
+        ("2026-11-02T18:10:42Z", true),
+        ("2026-11-02T18:10:47Z", true),
+        ("2026-11-02T18:11:42Z", false)
+    ])
+    func keepsATrainAtThePlatformAtItsTimeUntilAnAnswerCanFlagIt(now: String, isShown: Bool) throws {
+        let visits = [Self.boissy.visit(atStop: false), Self.nextBoissy.visit(atStop: false)]
+        let shown = try shown(visits, answeredAt: "2026-11-02T18:10:18.500Z", now: now)
+        let time = Fixture.date(Self.boissy.expected)
+
+        #expect(shown.liveActivity.contains { $0.time == time && $0.status == .atPlatform } == isShown, "\(now)")
+    }
+
+    /// The rule waits only for a flag that PRIM could not give yet: a metro train, a train that was not at the
+    /// platform at its time, and a train that an answer taken past its time does not flag go at their time.
+    @Test func dropsAtItsTimeATrainThatNoLaterAnswerCanFlag() throws {
+        let time = Fixture.date(Self.boissy.expected)
+        var noArrival = Self.boissy
+        noArrival.arrival = Self.boissy.expected
+
+        let notThereAtItsTime = try shown([noArrival.visit(atStop: false)], answeredAt: "2026-11-02T18:10:18.500Z",
+                                          now: "2026-11-02T18:10:47Z")
+        let answeredPastItsTime = try shown([Self.boissy.visit(atStop: false)], answeredAt: "2026-11-02T18:10:43Z",
+                                            now: "2026-11-02T18:10:47Z")
+
+        #expect(!notThereAtItsTime.liveActivity.contains { $0.time == time })
+        #expect(!answeredPastItsTime.liveActivity.contains { $0.time == time })
+    }
+}

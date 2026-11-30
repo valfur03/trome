@@ -31,6 +31,20 @@ extension Departure {
     func isShownOnTheLiveActivity(at now: Date) -> Bool {
         leavesTheLiveActivityAt > now
     }
+
+    /// The train as the Live Activity draws it at `now` from an answer that PRIM gave at `answeredAt`.
+    /// An RER train at the platform at its time (it arrived before it), in an answer given before that time, counts
+    /// as flagged once its time has passed: PRIM flags a train only once it stands there, so that answer could not
+    /// flag it yet. It stays until a newer answer says whether it is still there, and at most to the limit.
+    /// Why: else it goes at its time, then comes back with the flag of the next answer a few seconds later.
+    func asDrawn(at now: Date, fromAnAnswerOf answeredAt: Date) -> Departure {
+        guard line.mode == .rer, !isAtStop, answeredAt < time, time <= now,
+              let arrivalTime, arrivalTime < time
+        else { return self }
+        var drawn = self
+        drawn.isAtStop = true
+        return drawn
+    }
 }
 
 extension LineDirection.Train {

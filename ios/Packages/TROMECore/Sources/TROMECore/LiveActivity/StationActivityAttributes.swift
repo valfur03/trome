@@ -142,9 +142,9 @@ extension StationActivityAttributes.Trains {
                 },
                 from: firstLineIndex, now: now, carriesEveryPage: carriesEveryPage
             ))
-        case .departures(let board, _):
+        case .departures(let board, let answeredAt):
             self = .lines(LinesPage(
-                showing: Self.lines(of: board, at: station, now: now),
+                showing: Self.lines(of: board, answeredAt: answeredAt, at: station, now: now),
                 from: firstLineIndex,
                 now: now,
                 laterTrain: board.laterDepartures.first,
@@ -153,9 +153,17 @@ extension StationActivityAttributes.Trains {
         }
     }
 
-    /// The lines of a page drawn at `now` from the trains of `board` that the Live Activity still shows.
-    private static func lines(of board: DepartureBoard, at station: Station, now: Date) -> [LineTrains] {
-        let upcoming = board.departures.filter { $0.isShownOnTheLiveActivity(at: now) }
+    /// The lines of a page drawn at `now` from the trains of `board`, an answer of `answeredAt`, that the Live
+    /// Activity still shows.
+    private static func lines(
+        of board: DepartureBoard,
+        answeredAt: Date,
+        at station: Station,
+        now: Date
+    ) -> [LineTrains] {
+        let upcoming = board.departures
+            .map { $0.asDrawn(at: now, fromAnAnswerOf: answeredAt) }
+            .filter { $0.isShownOnTheLiveActivity(at: now) }
         return board.lines.map { line in
             let servingStation = board.station(serving: line)
             return LineTrains(

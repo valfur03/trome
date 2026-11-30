@@ -1,7 +1,7 @@
 import { DepartureBoard } from "./departure-board";
 import { LineDirections, type DirectionTrain, type LineDirection } from "./line-directions";
 import type { Departure, StationTrains } from "./station-departures";
-import { leavesThePageAt, leavesTheLiveActivityAt } from "./standing-train";
+import { asDrawn, leavesThePageAt, leavesTheLiveActivityAt } from "./standing-train";
 import { stationListOrder, type LineColor, type Station, type StationCatalog, type TransitLine } from "./station-catalog";
 
 /**
@@ -82,7 +82,7 @@ export function stationContent(
         directions: [],
         hasADirectionWithTwoEnds: lineDirections.hasADirectionWithTwoEnds(line, station),
       }))
-    : boardLines(board, station, lineDirections, now);
+    : boardLines(board, station, lineDirections, now, answeredAt);
   const page = linesPage(lines, 0, knowsThereIsNoTrain ? undefined : board.laterDepartures[0], now);
   return { stationName: station.name, trains: { kind: "lines", page }, updatedAt: now, serverIsOut: false };
 }
@@ -122,8 +122,9 @@ export function endOfAHold(content: StationContent, now: number): number | undef
   return ends.length === 0 ? undefined : Math.min(...ends);
 }
 
-function boardLines(board: DepartureBoard, station: Station, lineDirections: LineDirections, now: number): LineTrains[] {
-  const upcoming = board.departures.filter((departure) => leavesTheLiveActivityAt(departure) > now);
+/** The lines of a page drawn at `now` from the trains of `board`, an answer of `answeredAt`, that the Live Activity still shows. */
+function boardLines(board: DepartureBoard, station: Station, lineDirections: LineDirections, now: number, answeredAt: number): LineTrains[] {
+  const upcoming = board.departures.map((departure) => asDrawn(departure, now, answeredAt)).filter((departure) => leavesTheLiveActivityAt(departure) > now);
   return board.lines.map((line) => {
     const servingStation = board.station(line);
     let directions: LineDirection[] = [];
