@@ -90,8 +90,16 @@ private struct LiveActivityPage: View {
     var body: some View {
         if let page = state.trains.linesPage, let line = page.panamStripsLine {
             PanamStripsView(state: state, page: page, line: line, isStale: isStale, place: place)
-        } else if let page = state.trains.linesPage, let line = page.sielRowsLine {
-            SielRowsView(state: state, page: page, line: line, isStale: isStale, place: place)
+        } else if state.trains.linesPage?.sielRowsLine != nil {
+            if place == .expandedIsland {
+                // Two RER directions of two trains are taller than the room of the island: each keeps its next train.
+                ViewThatFits(in: .vertical) {
+                    SielRowsPage(state: state, isStale: isStale, place: place)
+                    SielRowsPage(state: state.keepingOnlyTheNextTrains, isStale: isStale, place: place)
+                }
+            } else {
+                SielRowsPage(state: state, isStale: isStale, place: place)
+            }
         } else if place == .expandedIsland {
             ViewThatFits(in: .vertical) {
                 RowsPage(state: state, isStale: isStale, place: place)
@@ -100,6 +108,18 @@ private struct LiveActivityPage: View {
             }
         } else {
             RowsPage(state: state, isStale: isStale, place: place)
+        }
+    }
+}
+
+private struct SielRowsPage: View {
+    let state: StationActivityAttributes.ContentState
+    let isStale: Bool
+    let place: LiveActivityPlace
+
+    var body: some View {
+        if let page = state.trains.linesPage, let line = page.sielRowsLine {
+            SielRowsView(state: state, page: page, line: line, isStale: isStale, place: place)
         }
     }
 }

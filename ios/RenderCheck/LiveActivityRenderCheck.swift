@@ -10,9 +10,8 @@ final class LiveActivityRenderCheck: XCTestCase {
         let isIsland: Bool
         let heightLimits: [String: CGFloat]
 
-        func heightLimit(of state: StationActivityAttributes.ContentState, at size: String) -> CGFloat? {
-            if isIsland, state.trains.linesPage?.showsSeveralLines == true { return nil }
-            return heightLimits[size]
+        func heightLimit(at size: String) -> CGFloat? {
+            heightLimits[size]
         }
     }
 
@@ -29,7 +28,9 @@ final class LiveActivityRenderCheck: XCTestCase {
     static let surfaces = [
         Surface(name: "lock17", width: 373, isIsland: false, heightLimits: ["L": 160, "XXXL": 195]),
         Surface(name: "lockSE", width: 355, isIsland: false, heightLimits: ["L": 160, "XXXL": 195]),
-        Surface(name: "island17", width: 338, isIsland: true, heightLimits: ["L": 87])
+        // The whole expanded island is at most 160 points tall at Large (211 at XXXL, one frame seen), less 36.67
+        // points of the band of the camera above its bottom region and 18 points of margin under it.
+        Surface(name: "island17", width: 338, isIsland: true, heightLimits: ["L": 105.3, "XXXL": 156.3])
     ]
     static let sizes: [(name: String, size: DynamicTypeSize)] = [("L", .large), ("XXXL", .xxxLarge)]
     static let imageStations = [
@@ -225,7 +226,7 @@ final class LiveActivityRenderCheck: XCTestCase {
         )
         renderer.proposedSize = ProposedViewSize(
             width: render.surface.width,
-            height: render.surface.heightLimit(of: render.state, at: "L")
+            height: render.surface.heightLimit(at: render.surface.isIsland ? render.sizeName : "L")
         )
         renderer.scale = Self.scale
         let height: CGFloat
@@ -246,7 +247,7 @@ final class LiveActivityRenderCheck: XCTestCase {
         if let cut = HeaderNameCut.row(of: render, texts: recorder.texts, catalog: catalog) {
             headerNameCuts.append(cut)
         }
-        let limit = render.surface.heightLimit(of: render.state, at: render.sizeName)
+        let limit = render.surface.heightLimit(at: render.sizeName)
         let over = limit.map { height > $0 + 0.5 } ?? false
         let limitText = limit.map { "\($0)" } ?? ""
         return "\"\(render.station.name)\",\(render.page),\(render.isStale),\(render.surface.name),"
