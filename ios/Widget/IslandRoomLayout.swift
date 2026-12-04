@@ -5,9 +5,13 @@ import SwiftUI
 /// iOS measures the bottom region with no height, so a `ViewThatFits` alone picks its tallest view, and the island
 /// grows to its 160 points, then lays it out in less room, where a shorter view shows above an empty band.
 struct IslandRoomLayout: Layout {
-    /// The bottom region at Large: the island is at most 160 points tall, less 36.67 points of the band of the camera
-    /// and 18 points of margin under the page. It grows with the text, as the island does (211 points seen at XXXL).
-    static let roomAtLarge: CGFloat = 105.3
+    /// The height of the whole island at Large. It grows with the text (211 points seen at XXXL).
+    static let islandAtLarge: CGFloat = 160
+    /// The band of the camera above the bottom region (36.67 points) and the margin under the page (18 points): they
+    /// keep their size at every text size.
+    static let bandAndMargin: CGFloat = 54.67
+    /// The bottom region at Large.
+    static let roomAtLarge = islandAtLarge - bandAndMargin
 
     let room: CGFloat
 
@@ -30,10 +34,12 @@ struct IslandRoomLayout: Layout {
 struct FirstThatFitsTheIsland<Content: View>: View {
     @ViewBuilder let content: Content
 
-    @ScaledMetric(relativeTo: .body) private var room = IslandRoomLayout.roomAtLarge
+    /// The island grows with the text, not its camera band: scaling the room instead gave 138.67 points at XXXL for
+    /// 156.3, and an RER page that fits with two trains lost its second ones.
+    @ScaledMetric(relativeTo: .body) private var island = IslandRoomLayout.islandAtLarge
 
     var body: some View {
-        IslandRoomLayout(room: room) {
+        IslandRoomLayout(room: island - IslandRoomLayout.bandAndMargin) {
             ViewThatFits(in: .vertical) {
                 content
             }

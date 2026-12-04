@@ -178,6 +178,7 @@ It differs from the lock screen in these ways:
   Each strip, fork group or row says the line to VoiceOver instead ([VoiceOver](#voiceover)).
   A page with no trains to show ("Loading…", "Times unavailable") keeps its line: it has the room.
 - An RER page with two trains in each direction is taller than the island, which is at most 160 points tall, so each direction keeps its next train there.
+  At XXXL, the island grows with the text and both trains fit again.
 - A page drawn as rows tries the page as it is, then with only the next train of each row, then with a smaller text, and keeps the first that fits.
 
 `LiveActivityPlace` holds these differences, and [the render check](render-check.md) measures the page against the room of the island.
