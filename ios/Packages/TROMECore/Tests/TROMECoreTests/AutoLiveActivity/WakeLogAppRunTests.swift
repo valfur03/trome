@@ -98,7 +98,8 @@ struct WakeLogAppRunTests {
         let next = launch()
 
         #expect(previousRun(next) == """
-            Previous run: last seen 13:47:00, in the background, gone 40 s; iOS ended it at 13:47:00; no swipe marked
+            Previous run: last seen 13:47:00, in the background, gone 40 s; iOS announced the end at 13:47:00; \
+            no swipe marked
             """)
     }
 
@@ -134,7 +135,7 @@ struct WakeLogAppRunTests {
         let next = launch(build7, bootedAt: clock.now)
 
         #expect(previousRun(next)?.contains("""
-            ; iOS ended it at 13:46:40, phone restarted at 13:56:40, app updated from build 6 (1e2e704);
+            ; iOS announced the end at 13:46:40, phone restarted at 13:56:40, app updated from build 6 (1e2e704);
             """) == true)
     }
 
