@@ -88,11 +88,14 @@ def report(file, forgot_stamp, started_at):
 
 
 def saved_since(file, age):
-    """Whether something wrote the file after the start of a process of that age. The age of ps drops the part of a
-    second, so the process started at least that long ago: a file newer than that was written after the start."""
+    """Whether something wrote the file after the start of a process of that age. The age of ps counts the whole
+    seconds that began since the start (the second of now less the second of the start), so a process 0.4 s old can
+    show 1 s: the start fell in the second that began that age before the second of now, and only a file written from
+    the next second on is surely newer than it. A file of the same second, such as the reset's own removal just before
+    the restart, is not."""
     if not file.exists() or not age:
         return True
-    return file.stat().st_mtime > time.time() - int(age)
+    return file.stat().st_mtime >= int(time.time()) - int(age) + 1
 
 
 def main():

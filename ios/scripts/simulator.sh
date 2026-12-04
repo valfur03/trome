@@ -525,10 +525,12 @@ mac_load() {
 }
 
 # Every SpringBoard writes its notification settings to their file about 4 s after it starts (seen each time on iOS
-# 27.2), with what it holds. The reset waits for that write twice: until the file is newer than the start of the
-# SpringBoard that runs. Before it removes the setting, so that a SpringBoard of a cold boot, which may still hold the
-# setting of the removed app, cannot write it back between the removal and its stop. And after the restart, so that the
-# check sees what the new SpringBoard holds, even when it reads the setting from somewhere else than this file.
+# 27.2), with what it holds. The reset waits for that write twice: until the file is surely newer than the start of the
+# SpringBoard that runs. ps counts that age in the whole seconds that began since the start, up to 1 s more than the
+# real age, so a write in the second of the start does not count (saved-since of simulator-notifications.py). Before it
+# removes the setting, so that a SpringBoard of a cold boot, which may still hold the setting of the removed app, cannot
+# write it back between the removal and its stop. And after the restart, so that the check sees what the new
+# SpringBoard holds, even when it reads the setting from somewhere else than this file.
 wait_for_springboard_save() {
     tries=0
     until "$scripts/simulator-notifications.py" saved-since "$2" "$(process_age "$3")"; do

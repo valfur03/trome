@@ -390,6 +390,13 @@ expect "a job stops when the new SpringBoard writes the notification setting of 
     "$(printf '%s\n' "$output" | head -n 1) $(printf '%s\n' "$output" | sed -n -E 's/^  The file was written again [0-9.]+ s ago, [0-9.]+ s after the reset removed the settings of the app, [0-9.]+ s (after) the new SpringBoard started$/written-\1-the-new-springboard-started/p') $(notification_evidence_kinds "$output" | sed 's/.* \([a-z-]*-at-restart\) .*/\1/')" \
     "The Simulator still keeps the notification setting of com.example.trome.dev com.example.trome.dev.render-check-host io.github.valfur03.trome after the reset, so the app would get no notification question. written-after-the-new-springboard-started not-read-at-restart"
 
+# ps counts the age of a process in the whole seconds that began since its start, so a SpringBoard 0.4 s old can show
+# 1 s: the reset's own removal, written in the second just before, is not the new SpringBoard's write, and the reset
+# keeps waiting rather than check before the new SpringBoard wrote what it holds.
+python3 -c 'import os, sys, time; written = int(time.time()) - 0.001; os.utime(sys.argv[1], (written, written))' "$notifications"
+expect "a job keeps waiting for the new SpringBoard's write when the removal falls in the second before the age that ps shows" \
+    "$("$scripts/simulator-notifications.py" saved-since "$state/data.$default" 1 && echo saved || echo waiting)" "waiting"
+
 chronod_line() {
     echo "2026-10-01 15:31:19.389 Df chronod[28175:eb6459] [com.apple.chrono:taskservice] $1"
 }
