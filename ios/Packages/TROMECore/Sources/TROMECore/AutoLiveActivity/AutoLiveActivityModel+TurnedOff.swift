@@ -18,7 +18,7 @@ extension AutoLiveActivityModel {
         for action in decision.actions {
             await perform(action)
         }
-        await refreshRegions(around: inputs.locationService.position)
+        await refreshRegions(around: inputs.locationService.fix)
     }
 
     /// The one line of an end that the app did not make: it comes before any next start, as each start first syncs.

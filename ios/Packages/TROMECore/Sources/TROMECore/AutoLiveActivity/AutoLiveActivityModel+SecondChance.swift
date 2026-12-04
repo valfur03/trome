@@ -69,7 +69,7 @@ extension AutoLiveActivityModel {
             }
         }
         guard let fix, isAtAStation else { return }
-        await handle(fix.coordinate, logsEveryOutcome: true)
+        await handleTrusted(fix, logsEveryOutcome: true)
         for id in secondChances.keys {
             secondChances[id]?.isBeingDecided = false
         }

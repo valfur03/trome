@@ -89,10 +89,10 @@ extension AutoLiveActivityModelTests {
 
         gps.report(Places.fiftyMetersFromA)
         await waitUntil { client.isShowing }
-        await model.handle(Places.fiftyMetersFromA)
-        await model.handle(Places.fiftyMetersFromA)
-        await model.handle(Places.twoHundredMetersFromA)
-        await model.handle(Places.fourHundredMetersFromA)
+        await model.handleTrusted(preciseFix(Places.fiftyMetersFromA))
+        await model.handleTrusted(preciseFix(Places.fiftyMetersFromA))
+        await model.handleTrusted(preciseFix(Places.twoHundredMetersFromA))
+        await model.handleTrusted(preciseFix(Places.fourHundredMetersFromA))
 
         #expect(decisions == [
             "Live Activity ended: 400 m from Station A",
