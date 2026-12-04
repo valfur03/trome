@@ -29,7 +29,7 @@ struct LiveActivityStateSection: View {
                         .font(NightLook.Fonts.plateIcon)
                 }
             }
-            LiveActivityStartError()
+            LiveActivityStartError(isOnPlate: true)
         }
     }
 }

@@ -3,6 +3,10 @@ import SwiftUI
 import UIKit
 
 struct LiveActivityStartError: View {
+    /// On the blue plate, an orange triangle has almost the luminance of the plate (about 1.2:1), so there the triangle
+    /// is white with an orange mark. In the system list of the testing tools, it stays orange with a white mark.
+    var isOnPlate = false
+
     @Environment(AutoLiveActivityModel.self) private var autoLiveActivity
     @Environment(\.openURL) private var openURL
 
@@ -14,7 +18,10 @@ struct LiveActivityStartError: View {
                     .accessibilityIdentifier("liveActivityError")
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(NightLook.textOnFill, NightLook.problem)
+                    .foregroundStyle(
+                        isOnPlate ? NightLook.problem : NightLook.textOnFill,
+                        isOnPlate ? NightLook.textOnFill : NightLook.problem
+                    )
                     .accessibilityHidden(true)
             }
             if error == .turnedOff {
