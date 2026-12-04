@@ -10,13 +10,15 @@ extension AutoLiveActivityModel {
             self?.services.wakeLog?.record(.system, status.line)
         }
         triggers.onEvent = { [weak self] event, backgroundTimeRemaining in
-            guard let self else { return }
+            guard let self else { return nil }
             record(event, backgroundTimeRemaining: backgroundTimeRemaining)
             // One event after the other: a coarse move and a visit often come together.
-            wakeTask = Task { [weak self, previous = wakeTask] in
+            let decision = Task { [weak self, previous = wakeTask] in
                 await previous?.value
                 await self?.decide(on: event)
             }
+            wakeTask = decision
+            return decision
         }
         triggers.start()
     }

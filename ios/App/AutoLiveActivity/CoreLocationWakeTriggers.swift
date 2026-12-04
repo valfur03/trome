@@ -9,7 +9,7 @@ import UIKit
 /// Apple calls them its low-power services, and visits its most power-efficient one.
 @MainActor
 final class CoreLocationWakeTriggers: NSObject {
-    var onEvent: (@MainActor (WakeTriggerEvent, _ backgroundTimeRemaining: TimeInterval) -> Void)?
+    var onEvent: (@MainActor (WakeTriggerEvent, _ backgroundTimeRemaining: TimeInterval) -> Task<Void, Never>?)?
     var onStatus: (@MainActor (WakeTriggerStatus) -> Void)?
 
     private let manager = CLLocationManager()
@@ -62,8 +62,14 @@ extension CoreLocationWakeTriggers: WakeTriggerWatcher {
         return isAvailable ? .asked : .unavailable
     }
 
+    /// Keeps the app running in the background until the app has decided on the event.
     private func deliver(_ event: WakeTriggerEvent) {
-        onEvent?(event, UIApplication.shared.backgroundTimeRemaining)
+        let wakeTime = WakeTriggerTime()
+        let decision = onEvent?(event, UIApplication.shared.backgroundTimeRemaining)
+        Task {
+            await decision?.value
+            wakeTime.end()
+        }
     }
 }
 
@@ -108,5 +114,24 @@ extension CoreLocationWakeTriggers: CLLocationManagerDelegate {
         MainActor.assumeIsolated {
             apply()
         }
+    }
+}
+
+/// Asks iOS for time to decide on a coarse move or a visit, as the area of a station does: the app may wait several
+/// seconds for a position, then ask the server, and iOS suspends an app soon after it wakes it.
+@MainActor
+private final class WakeTriggerTime {
+    private var task = UIBackgroundTaskIdentifier.invalid
+
+    init() {
+        task = UIApplication.shared.beginBackgroundTask(withName: "Wake trigger") { [weak self] in
+            self?.end()
+        }
+    }
+
+    func end() {
+        guard task != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(task)
+        task = .invalid
     }
 }

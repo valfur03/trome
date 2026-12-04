@@ -18,8 +18,12 @@ public protocol StationRegionWatcher: AnyObject {
 /// than for the area of a station, so the model decides an arrival on their position, and writes them in the Wake log.
 @MainActor
 public protocol WakeTriggerWatcher: AnyObject {
-    /// Each event, with the background time that iOS still gave the app when it came.
-    var onEvent: (@MainActor (WakeTriggerEvent, _ backgroundTimeRemaining: TimeInterval) -> Void)? { get set }
+    /// Each event, with the background time that iOS still gave the app when it came. It gives back the decision on
+    /// the event, which may wait for a position and an ask to the server: the app keeps running in the background
+    /// until it ends, as for the area of a station, since iOS suspends an app soon after it wakes it.
+    var onEvent: (@MainActor (WakeTriggerEvent, _ backgroundTimeRemaining: TimeInterval) -> Task<Void, Never>?)? {
+        get set
+    }
     /// Which triggers are on: once at the start, then at each change.
     var onStatus: (@MainActor (WakeTriggerStatus) -> Void)? { get set }
     func start()
