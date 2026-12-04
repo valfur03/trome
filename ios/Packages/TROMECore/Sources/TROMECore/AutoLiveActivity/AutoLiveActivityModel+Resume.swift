@@ -35,7 +35,7 @@ extension AutoLiveActivityModel {
         guard configuration.rules.takesAResume(state: state, onArrival: arrivalResponse) else { return }
         cannotFindPosition = position == nil
         if let position {
-            await handle(position.coordinate, asAResume: true)
+            await handleTrusted(position, asAResume: true)
         } else {
             await evaluate(position: nil, asAResume: true)
         }
@@ -86,7 +86,7 @@ extension AutoLiveActivityModel {
     func resume(at position: PositionFix?) async {
         cannotFindPosition = position == nil && appIsActive
         guard let position else { return }
-        await handle(position.coordinate)
+        await handleTrusted(position)
     }
 
     func freshPosition(waitingAtMost maximumWait: Duration = ResumePositionRules.maximumWait) async -> PositionFix? {

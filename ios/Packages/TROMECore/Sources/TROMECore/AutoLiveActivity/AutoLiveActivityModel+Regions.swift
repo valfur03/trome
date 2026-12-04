@@ -26,7 +26,12 @@ extension AutoLiveActivityModel {
             logPositionBeforeLeaving()
             return
         }
-        await handle(fix, maximumAge: AutoLiveActivityRules.maximumMonitoredPositionAge, logsEveryOutcome: true)
+        await handle(
+            fix,
+            maximumAge: AutoLiveActivityRules.maximumMonitoredPositionAge,
+            logsEveryOutcome: true,
+            leftTheArea: event == .left(regionId: WatchedRegion.refreshId)
+        )
     }
 
     /// The app follows no position in the background, so the plan of the areas changes only at a wake: when the last
@@ -47,9 +52,10 @@ extension AutoLiveActivityModel {
         return fix.coordinate.distance(to: station.coordinate) <= AutoLiveActivityRules.stopRadiusMeters
     }
 
-    /// With `logsAKeptPlan`, a wake that plans no new areas because the phone is too near the last plan says so:
-    /// underground, iOS can give the last place it saw with a rough accuracy, and that position plans nothing.
-    func refreshRegions(around position: Coordinate?, logsAKeptPlan: Bool = false) async {
+    /// Looks at the plan of the areas from a position (`RegionReplanRules`): it chooses the stations around it again, or
+    /// keeps them. With `logsAKeptPlan`, a wake that keeps them says why, so that no wake that looks at the plan stays
+    /// silent in the record. `leftTheArea` says that iOS just reported the exit of the area around the rider.
+    func refreshRegions(around fix: PositionFix?, logsAKeptPlan: Bool = false, leftTheArea: Bool = false) async {
         guard inputs.locationService.source == .realGPS else {
             guard plannedRegions != nil || !hasClearedRegions else { return }
             plannedRegions = nil
@@ -58,23 +64,36 @@ extension AutoLiveActivityModel {
             await services.regionWatcher.watch([])
             return
         }
-        guard let position else { return }
+        guard let fix else { return }
         hasClearedRegions = false
         let stopStationId = state.shown?.stationId ?? state.arrivalStationId
-        if let plannedRegions, plannedRegions.stopStationId == stopStationId,
-           plannedRegions.center.distance(to: position) < StationRegionPlan.replanDistanceMeters {
-            if logsAKeptPlan {
-                logKeptPlan(distanceMeters: plannedRegions.center.distance(to: position))
-            }
-            return
-        }
-        plannedRegions = RegionPlanKey(center: position, stopStationId: stopStationId)
-        let regions = StationRegionPlan.regions(
-            around: position,
-            stopStation: stopStationId.flatMap(catalog.station(withId:)),
-            catalog: catalog
+        let verdict = RegionReplanRules.verdict(
+            position: fix.coordinate,
+            accuracyMeters: fix.accuracyMeters,
+            stopStationId: stopStationId,
+            plan: plannedRegions,
+            leftTheArea: leftTheArea
         )
-        logPlan(regions, around: position)
-        await services.regionWatcher.watch(regions)
+        switch verdict {
+        case .keep(let line):
+            if logsAKeptPlan {
+                services.wakeLog?.record(.regions, line)
+            }
+        case .plan(let center, let accuracyMeters, let areaAtLeast):
+            let regions = StationRegionPlan.regions(
+                around: center,
+                stopStation: stopStationId.flatMap(catalog.station(withId:)),
+                catalog: catalog,
+                areaAtLeast: areaAtLeast
+            )
+            plannedRegions = RegionPlanKey(
+                center: center,
+                stopStationId: stopStationId,
+                accuracyMeters: accuracyMeters,
+                areaRadiusMeters: regions.first { $0.id == WatchedRegion.refreshId }?.radiusMeters ?? areaAtLeast
+            )
+            logPlan(regions, around: center)
+            await services.regionWatcher.watch(regions)
+        }
     }
 }

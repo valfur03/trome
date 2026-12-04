@@ -64,10 +64,14 @@ public enum StationRegionPlan {
     public static let minimumRefreshRadiusMeters = 200.0
     public static let replanDistanceMeters = 100.0
 
+    /// The 18 nearest stations, the stop area, and the area around the rider: it ends before the farthest station, so
+    /// the rider leaves it before going past the plan, and it is `areaAtLeast` wide or more, so that a plan from a rough
+    /// position holds the phone and its exit can still come (`RegionReplanRules`).
     public static func regions(
         around position: Coordinate,
         stopStation: Station?,
-        catalog: StationCatalog
+        catalog: StationCatalog,
+        areaAtLeast: Double = 0
     ) -> [WatchedRegion] {
         let arrivalCount = maximumRegions - 2
         let nearest = catalog.stations
@@ -77,7 +81,8 @@ public enum StationRegionPlan {
         let farthest = nearest.last?.distance ?? 0
         let refreshRadius = max(
             minimumRefreshRadiusMeters,
-            farthest - AutoLiveActivityRules.arrivalRadiusMeters
+            farthest - AutoLiveActivityRules.arrivalRadiusMeters,
+            areaAtLeast
         )
         var regions = nearest.map { WatchedRegion.arrival(at: $0.station) }
         if let stopStation {

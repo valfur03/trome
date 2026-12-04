@@ -4,11 +4,6 @@ import Observation
 @MainActor
 @Observable
 public final class AutoLiveActivityModel {
-    struct RegionPlanKey {
-        let center: Coordinate
-        let stopStationId: String?
-    }
-
     public private(set) var shownStation: Station?
     public private(set) var pausedStation: PausedStation?
     public internal(set) var cannotFindPosition = false
@@ -25,7 +20,9 @@ public final class AutoLiveActivityModel {
     private(set) var appPhase = AppPhase.background
     var appIsActive: Bool { appPhase == .active }
     private(set) var hasAskedForNotifications = false
-    var plannedRegions: RegionPlanKey?
+    var plannedRegions: RegionPlanKey? {
+        didSet { configuration.store.savePlan(plannedRegions) }
+    }
     var hasClearedRegions = false
     @ObservationIgnored private var timerTask: Task<Void, Never>?
     @ObservationIgnored var feedTask: Task<Void, Never>?
@@ -63,6 +60,7 @@ public final class AutoLiveActivityModel {
             state.exampleStartedAt = nil
         }
         self.state = state
+        plannedRegions = configuration.store.loadPlan()
         stateDidChange(from: AutoLiveActivityState())
         if let goneSinceTheLastRun {
             logEndOutsideTheApp(of: goneSinceTheLastRun)
@@ -119,7 +117,7 @@ public final class AutoLiveActivityModel {
         await evaluate(position: nil)
         await restartTheExampleAtTheFront()
         plannedRegions = nil
-        await refreshRegions(around: inputs.locationService.position)
+        await refreshRegions(around: inputs.locationService.fix)
         restartFeed(fetchNow: false)
         await resumeOpenArrival()
     }
@@ -134,7 +132,7 @@ public final class AutoLiveActivityModel {
         if liveActivity.isShowing {
             logStartByHand(at: station)
         }
-        await refreshRegions(around: inputs.locationService.position)
+        await refreshRegions(around: inputs.locationService.fix)
     }
 
     public func stopByHand() async {
@@ -153,7 +151,7 @@ public final class AutoLiveActivityModel {
         }
         state.shown = nil
         await endLiveActivity()
-        await refreshRegions(around: inputs.locationService.position)
+        await refreshRegions(around: inputs.locationService.fix)
     }
 
     private func observePosition() {
@@ -361,30 +359,33 @@ extension AutoLiveActivityModel {
         endSecondChances(on: decision.arrival)
     }
 
-    func handle(
-        _ position: Coordinate,
+    /// Decides on a position that the app trusts, then looks at the plan of the areas from it.
+    func handleTrusted(
+        _ fix: PositionFix,
         asAResume: Bool = false,
         logsEveryOutcome: Bool = false,
-        from origin: PositionOrigin? = nil
+        from origin: PositionOrigin? = nil,
+        leftTheArea: Bool = false
     ) async {
-        await evaluate(position: position, asAResume: asAResume, logsEveryOutcome: logsEveryOutcome, from: origin)
-        await refreshRegions(around: position, logsAKeptPlan: logsEveryOutcome)
+        await evaluate(position: fix.coordinate, asAResume: asAResume, logsEveryOutcome: logsEveryOutcome, from: origin)
+        await refreshRegions(around: fix, logsAKeptPlan: logsEveryOutcome, leftTheArea: leftTheArea)
     }
 
     func handle(
         _ fix: PositionFix,
         maximumAge: TimeInterval = AutoLiveActivityRules.maximumPositionAge,
         logsEveryOutcome: Bool = false,
-        from origin: PositionOrigin? = nil
+        from origin: PositionOrigin? = nil,
+        leftTheArea: Bool = false
     ) async {
         guard trusts(fix, maximumAge: maximumAge) else {
             if logsEveryOutcome {
                 logUntrusted(fix, maximumAge: maximumAge)
             }
-            await refreshRegions(around: fix.coordinate, logsAKeptPlan: logsEveryOutcome)
+            await refreshRegions(around: fix, logsAKeptPlan: logsEveryOutcome, leftTheArea: leftTheArea)
             return
         }
         cannotFindPosition = false
-        await handle(fix.coordinate, logsEveryOutcome: logsEveryOutcome, from: origin)
+        await handleTrusted(fix, logsEveryOutcome: logsEveryOutcome, from: origin, leftTheArea: leftTheArea)
     }
 }

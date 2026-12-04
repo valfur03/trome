@@ -57,6 +57,11 @@ extension AutoLiveActivityModelTests {
         withExtendedLifetime(model) {}
     }
 
+    /// A position of the stream at `coordinate`, precise and new.
+    func preciseFix(_ coordinate: Coordinate) -> PositionFix {
+        PositionFix(coordinate: coordinate, accuracyMeters: 10, timestamp: clock.now)
+    }
+
     func trustedFix(_ meters: Double) -> PositionFix {
         PositionFix(coordinate: north(of: Places.stationA, meters: meters), accuracyMeters: 15, timestamp: clock.now)
     }

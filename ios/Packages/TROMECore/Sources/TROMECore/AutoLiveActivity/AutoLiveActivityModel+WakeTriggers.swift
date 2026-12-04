@@ -24,42 +24,56 @@ extension AutoLiveActivityModel {
     }
 
     /// Decides on the position of the wake by the arrival rules: the same ask to the server, once per arrival, also
-    /// when the area of the station reports the same arrival.
+    /// when the area of the station reports the same arrival. Then it looks at the plan of the areas, from the position
+    /// that iOS gave now when the app asked for one, or from the position of the event.
     /// With a fake position on, the app follows the fake one only, as for the station areas.
     private func decide(on event: WakeTriggerEvent) async {
         guard inputs.locationService.source == .realGPS else { return }
+        var askedNow: PositionFix?
         switch WakePositionRules.reading(of: event, now: configuration.now(), catalog: catalog) {
         case .decide(let fix):
             await decide(on: fix, from: .wake(event.trigger, askedNow: false))
         case .askWhereThePhoneIsNow(let line):
             guard inputs.automaticMode.allowsAutomaticStart else {
                 services.wakeLog?.record(.decision, "No decision on \(event.trigger.name): automatic start is off")
-                return
+                break
             }
             services.wakeLog?.record(.decision, line)
-            guard let fix = await freshPosition(waitingAtMost: ReportedArrivalRules.maximumWait) else {
+            askedNow = await freshPosition(waitingAtMost: ReportedArrivalRules.maximumWait)
+            guard let fix = askedNow else {
                 services.wakeLog?.record(.decision, """
                     No decision: iOS gave no position within \(ReportedArrivalRules.maximumWait.components.seconds) s
                     """)
-                return
+                break
             }
             await decide(on: fix, from: .wake(event.trigger, askedNow: true))
         case .nothing(let line):
             services.wakeLog?.record(.decision, line)
         }
+        await lookAtThePlan(after: event, askedNow: askedNow)
     }
 
-    /// A new arrival also watches the stop area of its station, as an arrival that a station area reported does:
-    /// a Live Activity that the server started then ends when the phone leaves it, also with the app suspended.
     private func decide(on fix: PositionFix, from origin: PositionOrigin) async {
         guard AutoLiveActivityRules.trusts(fix, now: configuration.now()) else {
             logUntrusted(fix, maximumAge: AutoLiveActivityRules.maximumPositionAge)
             return
         }
-        let arrivalBefore = state.arrivalStationId
         await evaluate(position: fix.coordinate, logsEveryOutcome: true, from: origin)
-        if let arrival = state.arrivalStationId, arrival != arrivalBefore {
-            await refreshRegions(around: fix.coordinate)
+    }
+
+    /// Every wake looks at the plan, and the record says what it chose: a new arrival also watches the stop area of
+    /// its station, so that a Live Activity that the server started ends when the phone leaves it, also with the app
+    /// suspended.
+    private func lookAtThePlan(after event: WakeTriggerEvent, askedNow: PositionFix?) async {
+        if let askedNow {
+            await refreshRegions(around: askedNow, logsAKeptPlan: true)
+            return
+        }
+        switch WakePositionRules.positionForThePlan(of: event, now: configuration.now()) {
+        case .position(let fix):
+            await refreshRegions(around: fix, logsAKeptPlan: true)
+        case .nothing(let line):
+            services.wakeLog?.record(.regions, line)
         }
     }
 

@@ -50,6 +50,7 @@ public protocol BackgroundLocationKeeper: AnyObject {
 
 public struct AutoLiveActivityStore {
     public static let key = "autoLiveActivity.state"
+    static let planKey = "autoLiveActivity.regionPlan"
 
     private let storage: any KeyValueStore
 
@@ -67,6 +68,15 @@ public struct AutoLiveActivityStore {
 
     public func save(_ state: AutoLiveActivityState) {
         storage.set(try? JSONEncoder().encode(state), forKey: Self.key)
+    }
+
+    /// Where the areas that iOS keeps were chosen: nil before the first plan, and with a fake position on.
+    func loadPlan() -> RegionPlanKey? {
+        storage.data(forKey: Self.planKey).flatMap { try? JSONDecoder().decode(RegionPlanKey.self, from: $0) }
+    }
+
+    func savePlan(_ plan: RegionPlanKey?) {
+        storage.set(plan.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.planKey)
     }
 }
 

@@ -76,7 +76,7 @@ extension AutoLiveActivityModelTests {
         await showAInTheBackground(model)
         clock.advance(by: 45 * 60)
 
-        await model.handle(Places.atB)
+        await model.handleTrusted(preciseFix(Places.atB))
 
         #expect(arrivalsWithNoStart == [Places.stationB.name])
         #expect(

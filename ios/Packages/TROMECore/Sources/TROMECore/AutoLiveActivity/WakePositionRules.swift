@@ -45,6 +45,33 @@ enum WakePositionRules {
             + "\(late): asks iOS where the phone is now")
     }
 
+    enum PlanReading: Equatable {
+        /// The position to look at the plan of the areas from (`RegionReplanRules`).
+        case position(PositionFix)
+        /// Too old to say where the phone is now: the line of the Wake log says why the areas stay.
+        case nothing(line: String)
+    }
+
+    /// The position of the event for the plan of the areas, which takes a rough one too: a coarse move where iOS saw
+    /// the phone, a visit where the phone still is, or where it was when it left. It must be 2 minutes old at most,
+    /// as for the exit of an area: at a launch, iOS can first give a coarse move that it saw hours before.
+    static func positionForThePlan(of event: WakeTriggerEvent, now: Date) -> PlanReading {
+        let seen: Date?
+        switch event.kind {
+        case .coarseMove:
+            seen = event.date
+        case .visit(_, let departure):
+            seen = departure ?? now
+        }
+        guard let seen else { return .nothing(line: "No new areas: iOS gave no time for the position") }
+        let age = now.timeIntervalSince(seen)
+        let maximumAge = AutoLiveActivityRules.maximumMonitoredPositionAge
+        guard age <= maximumAge else {
+            return .nothing(line: "No new areas: the position is \(Int(age)) s old (needs \(Int(maximumAge)) s)")
+        }
+        return .position(PositionFix(coordinate: event.place, accuracyMeters: event.accuracyMeters, timestamp: seen))
+    }
+
     /// "240 s old", or "given late" for a visit.
     private static func lateness(of event: WakeTriggerEvent, now: Date) -> String {
         switch event.kind {
