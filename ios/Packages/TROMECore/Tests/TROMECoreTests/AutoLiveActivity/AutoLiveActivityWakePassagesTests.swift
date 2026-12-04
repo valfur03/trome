@@ -2,59 +2,60 @@ import Foundation
 import Testing
 @testable import TROMECore
 
+/// A passage near a station, as the Wake log of a walk gave it.
+struct WakePassage: Sendable, CustomTestStringConvertible {
+    enum Trigger: Sendable {
+        case coarseMove
+        /// A visit that iOS gave this many seconds after the arrival, the phone still there.
+        case visit(givenAfter: TimeInterval)
+    }
+
+    let trigger: Trigger
+    let meters: Double
+    let accuracy: Double
+    let starts: Bool
+    /// The decision line that says why.
+    let line: String
+
+    var testDescription: String {
+        "\(Int(meters)) m, ±\(Int(accuracy)) m: \(starts ? "starts" : "no start")"
+    }
+}
+
 /// The five passages near a station of a week of walks, where iOS woke the app by a coarse move or a visit and no
 /// station area reported the arrival: each with its trigger, its distance, its accuracy and how late iOS gave it, as
 /// the Wake log wrote it. The stations are the test ones, as the real ones would tell where a rider lives.
 extension AutoLiveActivityModelTests {
-    struct Passage: Sendable, CustomTestStringConvertible {
-        enum Trigger: Sendable {
-            case coarseMove
-            /// A visit that iOS gave this many seconds after the arrival, the phone still there.
-            case visit(givenAfter: TimeInterval)
-        }
-
-        let trigger: Trigger
-        let meters: Double
-        let accuracy: Double
-        let starts: Bool
-        /// The decision line that says why.
-        let line: String
-
-        var testDescription: String {
-            "\(Int(meters)) m, ±\(Int(accuracy)) m: \(starts ? "starts" : "no start")"
-        }
-    }
-
-    nonisolated static let passages = [
+    nonisolated static let passages: [WakePassage] = [
         // 210 m away, given at once: outside the 150 m, so no start; the next passage starts.
-        Passage(
+        WakePassage(
             trigger: .coarseMove, meters: 210, accuracy: 29, starts: false,
             line: "No station within 150 m: nearest is Station A, 210 m (position: a coarse move)"
         ),
         // A visit 12 m away, given 4 min after the arrival: the app reads where the phone is now, still there.
-        Passage(
+        WakePassage(
             trigger: .visit(givenAfter: 240), meters: 12, accuracy: 6, starts: true,
             line: "A visit 12 m from Station A, given late: asks iOS where the phone is now"
         ),
         // The app launched by a coarse move already 126 m inside the area: no crossing for a region to report.
-        Passage(
+        WakePassage(
             trigger: .coarseMove, meters: 126, accuracy: 28, starts: true,
             line: "Arrived in the background: Station A (position: a coarse move)"
         ),
         // 123 m away, given at once, with no region event in the next 7 minutes.
-        Passage(
+        WakePassage(
             trigger: .coarseMove, meters: 123, accuracy: 16, starts: true,
             line: "Arrived in the background: Station A (position: a coarse move)"
         ),
         // 169 m away, ±60 m: precise enough, but outside the 150 m.
-        Passage(
+        WakePassage(
             trigger: .coarseMove, meters: 169, accuracy: 60, starts: false,
             line: "No station within 150 m: nearest is Station A, 169 m (position: a coarse move)"
         )
     ]
 
     @Test(arguments: passages)
-    func replaysAPassageOfTheWalks(_ passage: Passage) async {
+    func replaysAPassageOfTheWalks(_ passage: WakePassage) async {
         let triggers = StubWakeTriggers()
         let starter = StubLiveActivityStarter(answer: .started)
         let model = makeModel(silentStart: silentStart(starter), wakeTriggers: triggers)
