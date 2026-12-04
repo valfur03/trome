@@ -53,13 +53,21 @@ public final class WakeLog {
     /// The RER trains that the Live Activity keeps at the platform past their time, followed from one refresh to
     /// the next (`PRIMWalkRecord.heldTrains`); in memory only, so a train held when the app stops has no line.
     @ObservationIgnored var heldAtThePlatform: [PRIMWalkRecord.HeldTrain] = []
+    /// This run, kept at each sign of life, and the run before it, as the launch found it (`AppRun`).
+    @ObservationIgnored var run: AppRun
+    @ObservationIgnored let previousRun: AppRun?
+    /// When the rider marked a swipe in this run (`markSwipe`).
+    public internal(set) var swipeMarkedAt: Date?
 
     public init(storage: any KeyValueStore, now: @escaping @Sendable () -> Date = { Date() }) {
         self.storage = storage
         self.now = now
-        launchedAt = now()
+        let launchedAt = now()
+        self.launchedAt = launchedAt
         entries = storage.data(forKey: Self.key)
             .flatMap { try? JSONDecoder().decode([WakeLogEntry].self, from: $0) } ?? []
+        previousRun = storage.data(forKey: Self.runKey).flatMap { try? JSONDecoder().decode(AppRun.self, from: $0) }
+        run = AppRun(lastSeen: launchedAt)
     }
 
     /// Writes a line, and keeps the 500 newest; with `keepingAtMost`, also only that many newest lines of its kind
@@ -71,6 +79,7 @@ public final class WakeLog {
         keepingAtMost kindLimit: Int? = nil,
         alike: (WakeLogEntry) -> Bool = { _ in true }
     ) {
+        markAlive()
         if unlessRepeated, entries.first(where: { $0.kind == kind })?.text == text {
             return
         }

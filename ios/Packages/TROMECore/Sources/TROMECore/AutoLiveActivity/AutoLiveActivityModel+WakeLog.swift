@@ -57,7 +57,7 @@ extension AutoLiveActivityModel {
         case (.background, .active), (.background, .inactive):
             services.wakeLog?.recordScreenOnFront()
         case (.active, .background), (.inactive, .background):
-            services.wakeLog?.record(.launch, "App in the background")
+            services.wakeLog?.recordScreenLeft()
             logRegionHoldLater()
         default:
             break
