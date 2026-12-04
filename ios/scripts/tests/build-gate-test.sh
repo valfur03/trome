@@ -223,7 +223,7 @@ expect "no script calls swift, swiftc or xcodebuild by an absolute path, which s
     "$(grep -rlE '/usr/bin/(swift|swiftc|xcodebuild)([^a-z-]|$)' "$tests/.." | grep -v -e '/tests/build-gate-test.sh$' -e '/tests/gate-guard/' || true)" ""
 recipe=$(awk '/^test-scripts:/ { on = 1; next } on && /^[^\t]/ { exit } on' "$makefile")
 expect "make test-scripts runs each test with the guard first on PATH" \
-    "$(echo "$recipe" | grep -cF 'PATH="$(CURDIR)/scripts/tests/gate-guard:$$PATH" RATP_SWIFT_GUARD_LOG=$$guard_log $$test ')" "1"
+    "$(echo "$recipe" | grep -cF 'PATH="$(CURDIR)/scripts/tests/gate-guard:$$PATH" RATP_SWIFT_GUARD_LOG=$$guard_log ./scripts/test-limit.py $(SCRIPT_TEST_LIMIT) $$test ')" "1"
 expect "and fails when the guard wrote a call" "$(echo "$recipe" | grep -cF '[ ! -s $$guard_log ] || {')" "1"
 
 [ "$failures" -eq 0 ]
