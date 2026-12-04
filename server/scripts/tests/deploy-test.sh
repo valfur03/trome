@@ -41,7 +41,24 @@ done
 mkdir -p "$cloudflare/$worker"
 case "$1 $2" in
     "secret list")
-        [ -f "$cloudflare/$worker/exists" ] || { echo "Worker not found" >&2; exit 1; }
+        # The errors of wrangler 4.147.0, word for word: its stdout is not a terminal here, so it cannot log in itself.
+        if [ -f "$cloudflare/logged-out" ]; then
+            echo "✘ [ERROR] In a non-interactive environment, it's necessary to set a CLOUDFLARE_API_TOKEN environment variable for wrangler to work. Please go to https://developers.cloudflare.com/fundamentals/api/get-started/create-token/ for instructions on how to create an api token, and assign its value to CLOUDFLARE_API_TOKEN." >&2
+            exit 1
+        fi
+        if [ -f "$cloudflare/revoked" ]; then
+            echo "✘ [ERROR] A request to the Cloudflare API (/accounts/1/workers/scripts/trome-server/secrets) failed." >&2
+            echo "  Authentication error [code: 10000]" >&2
+            exit 1
+        fi
+        if [ -f "$cloudflare/offline" ]; then
+            echo "✘ [ERROR] fetch failed" >&2
+            exit 1
+        fi
+        if [ ! -f "$cloudflare/$worker/exists" ]; then
+            printf '✘ [ERROR] Worker "trome-server" not found.\n\nIf this is a new Worker, run `wrangler deploy` first to create it.\n' >&2
+            exit 1
+        fi
         printf '['
         separator=
         for secret in "$cloudflare/$worker"/secret-*; do
@@ -114,6 +131,29 @@ expect "production: one secret only still refuses" "$(deploy production)" "refus
 expect "production: the message names only the missing ones" "$(contains "$state/out" "yet (or it does not exist yet): APP_TOKEN OWNER_TOKEN.")" "yes"
 expect "production: make server-secrets, then the deploy (the order of server/guide/deploy.md)" "$(put_secrets prim-value other-token other-owner)$(deploy production)" "setdeploys"
 expect "production: it deploys the top-level environment" "$(deployed production)" "deploy --env= --config wrangler.jsonc"
+
+# A list that wrangler cannot read is not a list of missing secrets: a login that had expired once made the deploy name all three.
+rm "$cloudflare/production/deployed"
+touch "$cloudflare/logged-out"
+expect "logged out: the deploy refuses" "$(deploy production)" "refuses"
+expect "logged out: it deploys nothing" "$(deployed production)" "not deployed"
+expect "logged out: the message says that the login is missing or has expired" "$(contains "$state/out" "Cannot read the secrets of the production Worker: you are not logged in to Cloudflare, or the login has expired.")" "yes"
+expect "logged out: the message says to run make server-login" "$(contains "$state/out" "Run 'make server-login', then run this command again.")" "yes"
+expect "logged out: no secret is named as missing" "$(contains "$state/out" "does not have these secrets")" "no"
+expect "logged out: it does not ask to set the secrets again" "$(contains "$state/out" "make server-secrets")" "no"
+rm "$cloudflare/logged-out"
+touch "$cloudflare/revoked"
+expect "a login that Cloudflare refuses: the deploy refuses" "$(deploy production)" "refuses"
+expect "a login that Cloudflare refuses: the message says to run make server-login" "$(contains "$state/out" "you are not logged in to Cloudflare, or the login has expired")" "yes"
+expect "a login that Cloudflare refuses: no secret is named as missing" "$(contains "$state/out" "does not have these secrets")" "no"
+rm "$cloudflare/revoked"
+touch "$cloudflare/offline"
+expect "another error of wrangler: the deploy refuses" "$(deploy production)" "refuses"
+expect "another error of wrangler: the message says that it cannot read the secrets" "$(contains "$state/out" "Cannot read the secrets of the production Worker from Cloudflare. Nothing was deployed. wrangler says:")" "yes"
+expect "another error of wrangler: the message shows the error of wrangler" "$(contains "$state/out" "    ✘ [ERROR] fetch failed")" "yes"
+expect "another error of wrangler: no secret is named as missing" "$(contains "$state/out" "does not have these secrets")" "no"
+rm "$cloudflare/offline"
+expect "logged in again, the deploy goes on" "$(deploy production)" "deploys"
 
 touch "$cloudflare/fail-deploy"
 expect "a failed deploy refuses" "$(deploy staging)" "refuses"

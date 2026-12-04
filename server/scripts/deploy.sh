@@ -63,27 +63,40 @@ if [ -n "$commit" ]; then
     fi
 fi
 
-if listed=$(./node_modules/.bin/wrangler secret list --format json "$env_flag" 2> /dev/null); then
+# A list that wrangler cannot read is never a list of missing secrets: the deploy names a missing secret only when
+# Cloudflare lists the others, or says that the Worker does not exist yet.
+errors=$(mktemp)
+trap 'rm -f "$errors"' EXIT
+if listed=$(./node_modules/.bin/wrangler secret list --format json "$env_flag" 2> "$errors"); then
     missing=$(printf '%s' "$listed" | node scripts/secrets.ts missing "$target")
+elif [ -n "$commit" ]; then
+    # In a run, a list that wrangler cannot read stops nothing: wrangler deploy checks secrets.required itself, and names
+    # each missing secret.
+    missing=
+    echo "wrangler could not list the secrets of the $target Worker: the deploy checks them itself." >&2
+elif grep -Eq 'Worker ".*not found|code: 10007' "$errors"; then
+    # A new Worker has no secret yet (wrangler 4.147.0: 'Worker "<name>" not found.').
+    missing=$(printf '[]' | node scripts/secrets.ts missing "$target")
+elif grep -Eq 'CLOUDFLARE_API_TOKEN|Authentication error|not authenticated' "$errors"; then
+    # With no terminal to log in from, wrangler 4.147.0 names CLOUDFLARE_API_TOKEN when the login is missing or has
+    # expired; Cloudflare answers 'Authentication error' to a login that it no longer accepts.
+    echo "Cannot read the secrets of the $target Worker: you are not logged in to Cloudflare, or the login has expired. Nothing was deployed." >&2
+    echo "Run 'make server-login', then run this command again." >&2
+    exit 1
 else
-    listed=
-    missing=$(printf '' | node scripts/secrets.ts missing "$target")
+    echo "Cannot read the secrets of the $target Worker from Cloudflare. Nothing was deployed. wrangler says:" >&2
+    sed 's/^/    /' "$errors" >&2
+    exit 1
 fi
-# In a run, a list that wrangler cannot read stops nothing: wrangler deploy checks secrets.required itself, and names each
-# missing secret.
-if [ -n "$missing" ] && { [ -z "$commit" ] || [ -n "$listed" ]; }; then
+if [ -n "$missing" ]; then
     echo "The $target Worker does not have these secrets yet (or it does not exist yet): $(echo $missing)." >&2
     if [ -n "$commit" ]; then
         echo "Set each one from your computer with '$secret_command' (server/guide/deploy.md). $rerun" >&2
     else
         echo "Set the secrets first with '$secrets_command', then run this command again (server/guide/deploy.md)." >&2
-        echo "If you are not logged in to Cloudflare, run 'make server-login' first." >&2
     fi
     echo "$never_a_file" >&2
     exit 1
-fi
-if [ -n "$commit" ] && [ -z "$listed" ]; then
-    echo "wrangler could not list the secrets of the $target Worker: the deploy checks them itself." >&2
 fi
 
 if [ -n "$commit" ]; then
