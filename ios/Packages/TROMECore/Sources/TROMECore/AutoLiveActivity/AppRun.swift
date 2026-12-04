@@ -45,7 +45,7 @@ struct AppRun: Codable, Equatable {
     private func reports(build: String?, bootedAt: Date?, now: Date, clock: WakeLogClock) -> [String] {
         var reports: [String] = []
         if let endAnnounced {
-            reports.append("iOS ended it at \(clock.time(endAnnounced, now: now))")
+            reports.append("iOS announced the end at \(clock.time(endAnnounced, now: now))")
         }
         if let bootedAt, let before = self.bootedAt, bootedAt.timeIntervalSince(before) > Self.bootTimeTolerance {
             reports.append("phone restarted at \(clock.time(bootedAt, now: now))")
