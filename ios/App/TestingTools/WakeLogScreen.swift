@@ -3,7 +3,8 @@ import TROMECore
 import SwiftUI
 
 /// The Wake log: what iOS woke the app for and what the app decided, newest first, with the settings that can stop
-/// a wake, under the test of the start (`StartTestRow`) and the switch of the held session (`HeldSessionRow`).
+/// a wake, under the test of the start (`StartTestRow`), the switch of the held session (`HeldSessionRow`) and the
+/// mark of a swipe (`SwipeMarkRow`).
 /// A debug build opens it from the Testing tools, and a build for a walk from the main screen.
 /// Its texts are verbatim, in English but for the test row: a Release build for a walk must add nothing to the String
 /// Catalogs.
@@ -18,6 +19,7 @@ struct WakeLogScreen: View {
             Section {
                 StartTestRow()
                 HeldSessionRow()
+                SwipeMarkRow()
             }
             Section {
                 ForEach(phoneState, id: \.self) { line in
