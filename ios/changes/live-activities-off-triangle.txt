@@ -1,0 +1,3 @@
+kind: item
+fr: Quand les activités en direct sont désactivées, le triangle d’alerte se voit bien sur le bloc bleu.
+en: When Live Activities are off, the warning triangle stands out on the blue block.
