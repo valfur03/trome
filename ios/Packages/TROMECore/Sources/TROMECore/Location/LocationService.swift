@@ -169,6 +169,9 @@ public enum PositionOrigin: Equatable, Sendable {
     /// Both sources often give the same position, and either can come first, so the keeper's position carries when
     /// the stream gave its last one: that age, not the source, tells whether iOS stopped the stream.
     case keeper(lastStreamFix: Date?)
+    /// The position of a coarse move or a visit, or, with `askedNow`, the position that the app asked iOS for after
+    /// one whose position was late.
+    case wake(WakeTrigger, askedNow: Bool)
 }
 
 /// Why the app follows the position.

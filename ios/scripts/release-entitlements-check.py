@@ -15,8 +15,9 @@ an archive has them only when its Release settings compile them
 (TROME_WAKE_LOG_BUILD_<n> = YES for the build number n, a TestFlight build for a walk), and then it must have them,
 with the commit that the build wrote in its Info.plist, so that the record of the walk
 names the commit that was walked.
-It also proves that the store build asks iOS for no coarse move and no visit, the two triggers that only a walk build
-asks for: its binary has neither selector in its Objective-C method names.
+It also proves that every Release build, the store build too, asks iOS for coarse moves and visits: iOS wakes a
+suspended app for them, and the app decides an arrival on their position, so a build that lost one would start the
+Live Activity less often. The binary has both selectors in its Objective-C method names.
 It prints no build setting but the name of the app group, which ios/project.yml shows: the release checks run on
 GitHub, where the logs are public.
 """
@@ -49,8 +50,8 @@ HELD_SESSION_TYPE = "CoreLocationHeldSession"
 # What only a walk build has, by the name that a failure gives it.
 WALK_BUILD_TYPES = (("the Wake log", WAKE_LOG_TYPE), ("the test of the start", TEST_START_TYPE),
                     ("the switch of the held session", HELD_SESSION_ROW_TYPE), ("the held session", HELD_SESSION_TYPE))
-# The calls that only a walk build makes (ios/App/AutoLiveActivity/CoreLocationWakeTriggers.swift, inside #if WAKE_LOG):
-# a call to a method of Core Location puts its selector in the method names of the binary.
+# The calls that every Release build makes (ios/App/AutoLiveActivity/CoreLocationWakeTriggers.swift): a call to a
+# method of Core Location puts its selector in the method names of the binary.
 WAKE_TRIGGER_SELECTORS = ("startMonitoringSignificantLocationChanges", "startMonitoringVisits")
 # The types that the archive check looks for: release-archive-gate.py builds the archive in make check when a change
 # touches a Swift file that names one of them, or one of the selectors.
@@ -243,11 +244,10 @@ def problems_of_the_archive(archive, group, has_wake_log):
             problems.append(f"in the archive, {APP} has no {name.removeprefix('the ')} ({type_name}) while its "
                             f"Release settings compile it ({WAKE_LOG_SETTING} = YES): the Release build must "
                             "compile WAKE_LOG")
-    asked = sorted(set(WAKE_TRIGGER_SELECTORS) & selectors(binary))
-    if asked and not has_wake_log:
-        problems.append(f"in the archive, {APP} asks iOS for the triggers of a walk build ({', '.join(asked)}) while "
-                        f"its Release settings do not compile the Wake log ({WAKE_LOG_SETTING}): the store build must "
-                        "never ask for them")
+    missing = sorted(set(WAKE_TRIGGER_SELECTORS) - selectors(binary))
+    if missing:
+        problems.append(f"in the archive, {APP} does not ask iOS for the wake triggers ({', '.join(missing)}): "
+                        "every Release build asks for coarse moves and visits, as iOS wakes a suspended app for them")
     commit = infos[APP].get(COMMIT_KEY)
     if has_wake_log and not (isinstance(commit, str) and COMMIT.fullmatch(commit)):
         problems.append(f"in the archive, {APP} names no commit ({COMMIT_KEY} of its Info.plist): the record of a walk "
@@ -273,7 +273,7 @@ def main(arguments):
         return 1
     scope = "the archive and the project" if len(arguments) == 2 else "the project"
     wake_log = (f"with the Wake log ({WAKE_LOG_SETTING} = YES): a TestFlight build for a walk, never for the store"
-                if has_wake_log else "with no Wake log and no trigger of a walk build, as the store build")
+                if has_wake_log else "with no Wake log, as the store build")
     print(f"release-entitlements-check: OK (in {scope}, the Release app has the push capability, "
           f"and the app and its widget share their app group; {wake_log})")
     return 0

@@ -1,7 +1,7 @@
 import Foundation
 
 /// A coarse move or a visit that iOS delivered to the app: where iOS placed the phone, and when iOS saw it.
-/// The app decides nothing on it: the Wake log writes it, so that a walk reads which trigger brought the app back.
+/// The app may take it as an arrival (`WakePositionRules`), and the Wake log writes it.
 public struct WakeTriggerEvent: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         /// A move of 500 m or more, from the significant-change service.

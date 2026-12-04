@@ -1,8 +1,8 @@
 import Foundation
 
 /// A location service of iOS that can bring back a closed app with no GPS: the station areas, the significant-change
-/// service (a coarse move) and visits. Only the Wake log names them: a walk build records which one brought a swiped
-/// app back, and the app decides nothing on a coarse move or a visit.
+/// service (a coarse move) and visits. The app decides an arrival on the position of each one, and the Wake log names
+/// the one that woke the app.
 public enum WakeTrigger: String, Sendable, CaseIterable {
     case region
     case coarseMove

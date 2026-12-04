@@ -5,18 +5,10 @@ import UIKit
 /// The two cheap triggers of iOS that can bring back a closed app with no GPS, besides the station areas: the
 /// significant-change service (a coarse move, 500 m or more) and visits. iOS keeps both through the end of the app and
 /// launches it in the background for their next event, so the app starts them again at each launch, as Apple asks.
-/// A measure for walks: only a build with the Wake log asks for them, and the app decides nothing on their events.
+/// Every build asks for them: iOS wakes a suspended app for them, and the app decides an arrival on their position.
+/// Apple calls them its low-power services, and visits its most power-efficient one.
 @MainActor
 final class CoreLocationWakeTriggers: NSObject {
-    /// A build with no Wake log asks iOS for neither, and turns off the ones that a walk build left on: iOS keeps
-    /// them after the end of the app, and would launch a store build for each event, for nothing.
-    static func stopTheOnesThatAWalkBuildLeftOn() {
-        let manager = CLLocationManager()
-        manager.stopMonitoringSignificantLocationChanges()
-        manager.stopMonitoringVisits()
-    }
-
-    #if WAKE_LOG
     var onEvent: (@MainActor (WakeTriggerEvent, _ backgroundTimeRemaining: TimeInterval) -> Void)?
     var onStatus: (@MainActor (WakeTriggerStatus) -> Void)?
 
@@ -29,10 +21,8 @@ final class CoreLocationWakeTriggers: NSObject {
         super.init()
         manager.delegate = self
     }
-    #endif
 }
 
-#if WAKE_LOG
 extension CoreLocationWakeTriggers: WakeTriggerWatcher {
     func start() {
         apply()
@@ -120,4 +110,3 @@ extension CoreLocationWakeTriggers: CLLocationManagerDelegate {
         }
     }
 }
-#endif
