@@ -6,7 +6,7 @@ import Testing
 /// does, with the background time that iOS still gives.
 @MainActor
 final class StubWakeTriggers: WakeTriggerWatcher {
-    var onEvent: (@MainActor (WakeTriggerEvent, _ backgroundTimeRemaining: TimeInterval) -> Void)?
+    var onEvent: (@MainActor (WakeTriggerEvent, _ backgroundTimeRemaining: TimeInterval) -> Task<Void, Never>?)?
     var onStatus: (@MainActor (WakeTriggerStatus) -> Void)?
     var status = WakeTriggerStatus(hasAlways: true, coarseMoves: .asked, visits: .asked)
     private(set) var startCount = 0
@@ -16,7 +16,9 @@ final class StubWakeTriggers: WakeTriggerWatcher {
         onStatus?(status)
     }
 
-    func deliver(_ event: WakeTriggerEvent, backgroundTimeRemaining: TimeInterval = 29) {
+    /// The decision on the event, which `CoreLocationWakeTriggers` waits for before it gives back the background time.
+    @discardableResult
+    func deliver(_ event: WakeTriggerEvent, backgroundTimeRemaining: TimeInterval = 29) -> Task<Void, Never>? {
         onEvent?(event, backgroundTimeRemaining)
     }
 }
@@ -48,10 +50,11 @@ extension AutoLiveActivityModelTests {
         )
     }
 
-    /// Delivers the event, and waits for the decision on it.
+    /// Delivers the event, and waits for the decision that it gives back, as the app holds its background time until
+    /// then: each test sees that the decision, its position and its ask to the server, end before it does.
     func wake(_ model: AutoLiveActivityModel, by triggers: StubWakeTriggers, _ event: WakeTriggerEvent) async {
-        triggers.deliver(event)
-        await model.wakeTask?.value
+        await triggers.deliver(event)?.value
+        withExtendedLifetime(model) {}
     }
 
     func trustedFix(_ meters: Double) -> PositionFix {
