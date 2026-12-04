@@ -9,11 +9,12 @@ extension AutoLiveActivityModel {
             return
         }
         lastLoggedOutcomeKey = outcome.logKey
-        guard case .switched = outcome else {
+        switch (outcome, origin) {
+        case (.switched, _), (_, .wake?):
+            wakeLog.record(.decision, outcome.summary + suffix(for: origin))
+        default:
             wakeLog.record(.decision, outcome.summary)
-            return
         }
-        wakeLog.record(.decision, outcome.summary + suffix(for: origin))
     }
 
     func log(_ ending: LiveActivityEnding?, from origin: PositionOrigin? = nil) {
@@ -28,6 +29,7 @@ extension AutoLiveActivityModel {
     /// A switch or an end on a position of the real GPS says where the position came from, and, for the keeper,
     /// how old the last position of the stream was: on a walk, a stream minutes old while the rider moves shows that
     /// iOS stopped it in the background; a stream a few seconds old shows that it still ran.
+    /// Every outcome of a wake's position names its trigger, so a walk reads which one started the Live Activity.
     private func suffix(for origin: PositionOrigin?) -> String {
         switch origin {
         case nil:
@@ -38,6 +40,10 @@ extension AutoLiveActivityModel {
             " (position: keeper; stream \(Int(configuration.now().timeIntervalSince(lastStreamFix))) s old)"
         case .keeper(nil):
             " (position: keeper; no stream position)"
+        case .wake(let trigger, askedNow: false):
+            " (position: \(trigger.name))"
+        case .wake(let trigger, askedNow: true):
+            " (position: asked after \(trigger.name))"
         }
     }
 

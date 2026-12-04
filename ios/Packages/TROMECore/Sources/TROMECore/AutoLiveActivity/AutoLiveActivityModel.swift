@@ -38,6 +38,8 @@ public final class AutoLiveActivityModel {
     @ObservationIgnored var isKeepingAwake = false
     /// The ask of the last test of the start, which the tests wait for.
     @ObservationIgnored var startTestTask: Task<Void, Never>?
+    /// The decision on the last coarse move or visit, which waits for the one before it; the tests wait for it.
+    @ObservationIgnored var wakeTask: Task<Void, Never>?
 
     public init(
         catalog: StationCatalog,
@@ -88,6 +90,7 @@ public final class AutoLiveActivityModel {
         feedTask?.cancel()
         pauseTimerTask?.cancel()
         secondChanceTask?.cancel()
+        wakeTask?.cancel()
     }
 
     public func setAppPhase(_ phase: AppPhase) {

@@ -2,8 +2,8 @@
 # The check of the silent start in a Release build: it fails when the app loses the push capability, when the app or
 # its widget loses the app group, or when the archive has no silent start; a fake xcodebuild gives the settings.
 # It also fails when a store archive has the Wake log, its test of the start or the switch of the held session, or a
-# walk archive has none, or names no commit, and when a store archive asks iOS for the coarse moves or the visits of a
-# walk build (by the selectors that the binary calls).
+# walk archive has none, or names no commit, and when an archive does not ask iOS for the coarse moves or the visits
+# that every Release build asks for (by the selectors that the binary calls).
 # It finds a type by its whole name in the Swift types of the binary, so the app binaries here are compiled Swift.
 set -eu
 tests=$(cd "$(dirname "$0")" && pwd)
@@ -59,12 +59,20 @@ entitlements AppGroup.entitlements no 'group.$(APP_BUNDLE_ID)'
 entitlements NoPush.entitlements no 'group.$(APP_BUNDLE_ID)'
 entitlements OtherGroup.entitlements yes 'group.io.example.other'
 
-# binary <name> <Swift code>: an app binary of the module TROME, from a file that keeps the name of the silent start
-# type, as a change that renames the type alone leaves it (its #fileID path stays in the binary).
-binary() {
+# bare_binary <name> <Swift code>: an app binary of the module TROME, from a file that keeps the name of the silent
+# start type, as a change that renames the type alone leaves it (its #fileID path stays in the binary).
+bare_binary() {
     mkdir -p "$state/swift/$1"
     printf '%s\nprint(#fileID)\n' "$2" > "$state/swift/$1/PushRegistrationAppDelegate.swift"
     xcrun swiftc -O -module-name TROME "$state/swift/$1/PushRegistrationAppDelegate.swift" -o "$state/swift/$1.bin"
+}
+# binary <name> <Swift code>: the same, which asks iOS for the coarse moves and the visits, as every Release build.
+binary() {
+    bare_binary "$1" "import CoreLocation
+$2
+let triggers = CLLocationManager()
+triggers.startMonitoringSignificantLocationChanges()
+triggers.startMonitoringVisits()"
 }
 binary silent-start 'final class PushRegistrationAppDelegate {}'
 binary renamed 'final class StartTokenAppDelegate { let answered = "PushRegistrationAppDelegate.answered" }'
@@ -86,24 +94,15 @@ binary wake-log-no-held-session 'final class PushRegistrationAppDelegate {}
 struct WakeLogScreen {}
 struct StartTestRow {}'
 printf 'binary PushRegistrationAppDelegate code' > "$state/swift/text.bin"
-binary wake-triggers 'import CoreLocation
-final class PushRegistrationAppDelegate {}
-struct WakeLogScreen {}
-struct StartTestRow {}
-struct HeldSessionRow {}
-final class CoreLocationHeldSession {}
-let manager = CLLocationManager()
-manager.startMonitoringSignificantLocationChanges()
-manager.startMonitoringVisits()'
-binary store-asks-triggers 'import CoreLocation
+bare_binary no-coarse-moves 'import CoreLocation
 final class PushRegistrationAppDelegate {}
 CLLocationManager().startMonitoringVisits()'
-binary store-stops-triggers 'import CoreLocation
+bare_binary only-stops-triggers 'import CoreLocation
 final class PushRegistrationAppDelegate {}
 let manager = CLLocationManager()
 manager.stopMonitoringSignificantLocationChanges()
 manager.stopMonitoringVisits()
-print("startMonitoringVisits")'
+print("startMonitoringSignificantLocationChanges startMonitoringVisits")'
 
 # archive <app group of the widget> <app binary> [<commit>]: an archive as make release-archive-check makes it, with
 # the commit that the build wrote in its Info.plist.
@@ -172,16 +171,20 @@ expect "a walk archive whose commit is no hash fails" "$(run FAKE_CONDITIONS="SI
 archive group.io.github.valfur03.trome silent-start
 expect "a walk archive with no Wake log fails" "$(run FAKE_CONDITIONS="SILENT_START WAKE_LOG")" fails
 expect "the store archive says it has no Wake log" "$(run >/dev/null; grep -c 'with no Wake log' "$state/out")" 1
-archive group.io.github.valfur03.trome store-asks-triggers
-expect "a store archive with no Wake log that asks for a trigger of a walk build fails" "$(run)" fails
-expect "the failure names the trigger" "$(grep -c 'triggers of a walk build (startMonitoringVisits)' "$state/out")" 1
-archive group.io.github.valfur03.trome wake-triggers 1e2e704
-expect "a store archive that asks for the triggers of a walk build fails" "$(run)" fails
+# Every Release build asks for both triggers, the store build too, since the app decides an arrival on their position.
+archive group.io.github.valfur03.trome silent-start
+expect "a store archive that asks for both triggers passes" "$(run)" passes
+archive group.io.github.valfur03.trome no-coarse-moves
+expect "a store archive that does not ask for the coarse moves fails" "$(run)" fails
+expect "the failure names the missing trigger" \
+    "$(grep -c 'does not ask iOS for the wake triggers (startMonitoringSignificantLocationChanges)' "$state/out")" 1
+archive group.io.github.valfur03.trome no-coarse-moves 1e2e704
+expect "a walk archive that does not ask for the coarse moves fails" \
+    "$(run FAKE_CONDITIONS="SILENT_START WAKE_LOG")" fails
+archive group.io.github.valfur03.trome only-stops-triggers
+expect "a store archive that only stops the triggers, and holds their names as text, fails" "$(run)" fails
 expect "the failure names both triggers" \
     "$(grep -c 'startMonitoringSignificantLocationChanges, startMonitoringVisits' "$state/out")" 1
-expect "a walk archive that asks for the triggers passes" "$(run FAKE_CONDITIONS="SILENT_START WAKE_LOG")" passes
-archive group.io.github.valfur03.trome store-stops-triggers
-expect "a store archive that only stops the triggers, and holds a name as text, passes" "$(run)" passes
 rm -rf "$state/TROME.xcarchive"
 expect "a missing archive fails" "$(run)" fails
 

@@ -14,8 +14,8 @@ public protocol StationRegionWatcher: AnyObject {
     func holds() async -> [String: RegionHold]
 }
 
-/// The coarse moves and the visits that iOS delivers, in a walk build only: a measure of which trigger brings a swiped
-/// app back. The model writes them in the Wake log, and decides nothing on them.
+/// The coarse moves and the visits that iOS delivers, in every build: iOS wakes a suspended app for them more often
+/// than for the area of a station, so the model decides an arrival on their position, and writes them in the Wake log.
 @MainActor
 public protocol WakeTriggerWatcher: AnyObject {
     /// Each event, with the background time that iOS still gave the app when it came.

@@ -231,15 +231,14 @@ A Release build records nothing, unless it is a build for a walk.
 
 #### Which trigger brought the app back
 
-Besides the station areas, a build with the Wake log asks iOS for two cheap triggers that can launch a closed app with no GPS: a coarse move (the phone moved 500 m or more) and a visit (the phone stayed at a place, then left).
-The app decides nothing on them: their lines only show which trigger brought the app back.
+Besides the station areas, every build asks iOS for two cheap triggers that can launch a closed app with no GPS: a coarse move (the phone moved 500 m or more) and a visit (the phone stayed at a place, then left).
+The app may take their position as an arrival ([the position of a wake](auto-live-activity.md#the-position-of-a-wake)): a decision line ends with "(position: a coarse move)", or says why it decided nothing.
 At each launch, "Wake triggers on: regions, coarse moves, visits" says which ones iOS was asked for, and "Wake triggers off: location is not Always" says that none is on.
 A line "iOS: coarse move" or "iOS: visit" says how far the phone was from the nearest station, with the accuracy, then when iOS saw it ("seen", or "arrived" and "left" for a visit), then "fresh launch" or "app already running", as an area line does.
 "iOS ran the app for a region" (or "for a visit") names the first event of a launch that iOS made.
 A coarse move never names a launch, and its line says "3 s after the launch" instead of "fresh launch": at each launch, the app asks for coarse moves again, and iOS first gives the last position that it kept, then a new one, which a launch for a region also gets.
 So a launch that names no trigger, with no area or visit line, was for a coarse move or for another reason; its first coarse moves say where the phone was.
 To try one trigger alone, set the other one to `false` in `wakeTriggersOfThisBuild()` of [`TROMEApp.swift`](../App/TROMEApp.swift): the next launch stops it, and its line says "off in the code".
-A build with no Wake log asks for neither, and stops them when a build for a walk left them on.
 
 #### Hold a location session
 

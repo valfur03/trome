@@ -13,6 +13,7 @@ The code is in `ios/Packages/TROMECore/Sources/TROMECore/AutoLiveActivity/`, and
 |---|---|---|
 | Arrival, switch, stop, the 45 minutes | `AutoLiveActivityRules.decide`; `AutoLiveActivityModel` applies the answer | `AutoLiveActivityRulesTests*`, `AutoLiveActivityModelTests` |
 | A wake by iOS for the area of a station | `ReportedArrivalRules`, `AutoLiveActivityModel+ReportedArrival` | `ReportedArrivalRulesTests`, `AutoLiveActivityRestartTests` |
+| A wake by a coarse move or a visit | `WakePositionRules`, `AutoLiveActivityModel+WakeTriggers`; `CoreLocationWakeTriggers` | `AutoLiveActivityWakeTriggersTests`, `AutoLiveActivityWakePassagesTests` |
 | Its second chance, after a refusal for lack of a trusted position | `ArrivalSecondChance`, `AutoLiveActivityModel+SecondChance` | `ArrivalSecondChanceTests`, `AutoLiveActivitySecondChanceTests` |
 | Snooze, the switch, the buttons | `AutomaticMode`, `AutomaticModeModel`, `SnoozeLiveActivityIntent` | `AutomaticMode*Tests`, `AutoLiveActivitySnoozeTests` |
 | The pause after a swipe | `AutoLiveActivityRules.outcome(of:shown:now:)`, `StationPause`, `AutoLiveActivityModel+Pause`; `ActivityKitStationLiveActivityClient` (`ios/App/LiveActivity/`) reports each end, and whether the app ended it | `AutoLiveActivityRemovalRulesTests`, `AutoLiveActivityPauseTests` |
@@ -72,6 +73,20 @@ For its next arrival, a station counts as left when a trusted position is more t
 An arrival that waits behind a system popup is not done until the app acts on it: if iOS closes the app first, the arrival comes once, when the app runs again at that station.
 A Live Activity that you start by hand ([Testing tools](testing-tools.md#show-or-stop-the-live-activity-by-hand)) follows the same stop rules, and the 45 minutes apply to every Live Activity.
 A debug build can [shorten the 45 minutes](testing-tools.md#make-the-45-minute-limit-shorter).
+
+### The position of a wake
+
+iOS does not always wake a suspended app when the phone enters the area of a station, but it often wakes it for a coarse move (the phone moved 500 m or more) or a visit (the phone stayed at a place).
+So the app also takes the position of these wakes as an arrival, decided by the rules above, with the same ask to the server, once per arrival, and the same end at 250 meters.
+A start by such a position and a report of the station area for the same arrival give one Live Activity and one ask, in either order.
+
+- A coarse move of ±100 meters or better, seen 15 seconds ago at most, is decided at once.
+- A rougher position decides nothing.
+- A late position (a visit, which iOS gives minutes after the arrival, or an older coarse move) within 250 meters of a station decides nothing by itself: the app asks iOS where the phone is now, waits up to 10 seconds, and decides on that.
+  It does not ask while the automatic mode is snoozed or off.
+- A new arrival also watches the stop area of its station, as at a report of its area, so the Live Activity ends when the phone leaves it.
+
+The [wake log](testing-tools.md#which-trigger-brought-the-app-back) ends each decision on such a position with its trigger ("(position: a coarse move)"), and says in one line why a wake decided nothing.
 
 ### The silent start
 
@@ -194,6 +209,7 @@ While a Live Activity shows, the app must go on getting the position, to switch 
   - the app is on screen, to show the nearest station: this ends when the app goes to the background;
   - a Live Activity shows, to switch or end it: this ends with the Live Activity (the rider leaves, the 45 minutes, a swipe, a snooze);
   - iOS reported a station area, and the app decides the arrival: this ends with its decision, after at most 2 minutes when no trusted position confirms it yet (see [Start, switch and stop](#start-switch-and-stop)), or 10 seconds for the ask of [the silent start](#the-silent-start).
+    A late position of a coarse move or a visit near a station asks iOS for one position, not a stream ([the position of a wake](#the-position-of-a-wake)).
 
   Low Power Mode changes none of them.
   Otherwise the app follows no position in the background: iOS would run it for each new position, and drain the battery of a rider who only opened it once.
@@ -207,13 +223,14 @@ While a Live Activity shows, the app must go on getting the position, to switch 
   This costs battery for at most 45 minutes.
 - **The trains.** [When the app asks again](trains.md#when-the-app-asks-again) says when it asks PRIM in the background.
 - **A closed app.**
-  iOS wakes it with region monitoring (`CLMonitor`), at most 20 regions for each app.
+  iOS wakes it with region monitoring (`CLMonitor`), at most 20 regions for each app, and for coarse moves and visits ([the position of a wake](#the-position-of-a-wake)).
   The app watches the 18 nearest stations (150 meters), the stop area of the shown or last station (250 meters), and one larger area around the rider.
   When the rider leaves that area, it picks the nearest stations again, from the position of iOS, or from a new one that it asks for when that one is older than 2 minutes; it keeps the old ones when that position is less than 100 meters from where it picked them, as after a ride underground, when iOS can give the last place where it saw the phone.
   While it follows the position, it also picks them again each 100 meters.
   With a fake position, the app watches no region.
   The Simulator cannot watch regions, so check this wake on an iPhone.
-  A build with the Wake log can also ask iOS for coarse moves and visits, and hold a location session behind a switch, to learn which one brings back an app swiped from the App Switcher ([Which trigger brought the app back](testing-tools.md#which-trigger-brought-the-app-back), [Hold a location session](testing-tools.md#hold-a-location-session)).
+  Coarse moves and visits are Apple's low-power location services, and the app asks for them only with the location "Always", which iOS needs to launch it for them.
+  A build with the Wake log can also hold a location session behind a switch, to learn whether it brings back an app swiped from the App Switcher ([Which trigger brought the app back](testing-tools.md#which-trigger-brought-the-app-back), [Hold a location session](testing-tools.md#hold-a-location-session)).
 
 **The limit.**
 The app gets new times in the background only while it runs.

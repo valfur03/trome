@@ -1,2 +1,2 @@
 kind: builder
-en: A build with the Wake log also asks iOS for coarse moves and visits, the two cheap triggers that can launch a closed app, and the Wake log shows which trigger brought the app back; the app decides nothing on them, and a store build asks for neither.
+en: Every build asks iOS for coarse moves and visits, the two cheap triggers that can wake a closed app, and takes a trusted position of theirs near a station as an arrival, by the road of the station area; the Wake log shows which trigger brought the app back, and which one gave the position of a start.
