@@ -169,17 +169,19 @@ struct WakeLogAppRunTests {
     // AC 2: the reports that MetricKit gives, each once.
     @Test func writesEachReportOfIOSOnce() {
         let log = launch()
-        let at = clock.now.addingTimeInterval(-3_600)
+        let moment = DateInterval(start: clock.now.addingTimeInterval(-3_600), duration: 2)
+        let span = DateInterval(start: clock.now.addingTimeInterval(-3_600), duration: 600)
 
-        log.recordIOSReport(.crash(.watchdog, at: at, build: "7"), timeZone: utc)
-        log.recordIOSReport(.crash(.watchdog, at: at, build: "7"), timeZone: utc)
-        log.recordIOSReport(.crash(nil, at: at, build: "7"), timeZone: utc)
-        log.recordIOSReport(.memoryLimit(at: at, build: "7"), timeZone: utc)
+        log.recordIOSReport(.crash(.watchdog, during: moment, build: "7"), timeZone: utc)
+        log.recordIOSReport(.crash(.watchdog, during: moment, build: "7"), timeZone: utc)
+        log.recordIOSReport(.crash(nil, during: span, build: "7"), timeZone: utc)
+        log.recordIOSReport(.memoryLimit(during: moment, build: "7"), timeZone: utc)
 
-        #expect(log.entries.prefix(3).map(\.text) == [
+        #expect(log.entries.prefix(4).map(\.text) == [
             "iOS report: over its memory limit at 12:46:40, build 7",
-            "iOS report: crash at 12:46:40, build 7",
+            "iOS report: crash between 12:46:40 and 12:56:40, build 7",
             "iOS report: crash (watchdog) at 12:46:40, build 7",
+            "Previous run: not recorded",
         ])
     }
 

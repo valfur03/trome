@@ -174,7 +174,7 @@ the app keeps a fake position across launches, and with it the app watches no ar
 
 | Icon | A line for |
 |---|---|
-| Power | Each launch of the app, then the settings of the phone at that launch; each time the app comes on screen or leaves it; with the [held session](#hold-a-location-session) on, each end of the app that iOS announces |
+| Power | Each launch of the app, then the settings of the phone at that launch, and [how the run before it ended](#how-the-run-before-ended); each time the app comes on screen or leaves it; each mark of a swipe; each report of iOS on an end of the app; with the [held session](#hold-a-location-session) on, each end of the app that iOS announces |
 | Location | Each event that iOS sends for an area: entered, left, or a problem that iOS reports, with where the phone was for a station area, whether iOS launched the app for it, and the background time left; one line for the first state of the areas that iOS did not watch yet, but its own line for each station that the phone is inside; each coarse move and visit, and at each launch the triggers that are on ([Which trigger brought the app back](#which-trigger-brought-the-app-back)); each turn of the switch **Held session**, and each launch with it on ([Hold a location session](#hold-a-location-session)) |
 | Map | Each time the app chooses again the stations that iOS watches |
 | Branch | Each arrival that the app decides, with its reason: arrived in the background, asks iOS to show the Live Activity, switched, or why not (a reason only once while it stays the same); each start by hand from Testing tools; each tap on **Test the start**, with the station and its distance; each end of the Live Activity, with who ended it: its distance or time limit, the rider, or iOS |
@@ -231,6 +231,21 @@ To see these area lines at your desk first, play [a walk into Le Parc de Saint-M
 **Share** sends the log as text, and **Clear** empties it once you confirm, so a slip next to **Share** keeps the log.
 The text holds the lines and **Phone now**, with distances to stations and never a position.
 A Release build records nothing, unless it is a build for a walk.
+
+#### How the run before ended
+
+After "App launched", the line "Previous run" says how the run before ended, in three parts.
+First, when the app last ran code ("last seen"), whether a screen of the app was in front then ("on screen" or "in the background"), and how long it was gone until this launch.
+The app gives a sign of life every 30 s while it runs, and a suspended app runs no code: so "last seen" in the background is most often when iOS suspended it, and the end came at some time after it.
+Then what the app knows of the end: "iOS ended it at" a time, "phone restarted at" a time, "app updated from" a build, or "no report".
+iOS says that it ends the app only for an app that runs in the background (a swipe of it, most often), never for a suspended one.
+So "no report, in the background" is a swipe of a suspended app or an end by iOS with no report, such as an end for the memory of the phone.
+Last, "swipe marked at" a time, or "no swipe marked": before a swipe of a test, tap **Mark a swipe** at the top of **Wake log**, and the mark changes nothing else.
+"Previous run: not recorded" comes at the first launch of a build that keeps the run.
+
+On iOS 27, the reports of iOS on an end come as their own lines, when iOS gives them to the app, with the time that they cover: "iOS report: crash" ("crash (watchdog)" when iOS ended an app that did not answer in time) and "iOS report: over its memory limit".
+A suspended app gets them only at a later launch, so a "no report" can come before the report line of the same run: match them by their times.
+About once a day, "iOS report of the ends" gives the counts of the ends of the app over a day, in the background and on screen, by reason: "memory pressure" counts the ends for the memory of the phone, which iOS reports in no other way, and "normal" counts the ends that iOS calls normal.
 
 #### Which trigger brought the app back
 
