@@ -292,11 +292,26 @@ The version that riders see and the build number are in `ios/Config/Base.xcconfi
 App Store Connect accepts each build number of a version only once.
 So right after each upload, you raise `CURRENT_PROJECT_VERSION` by 1 and commit it (step 11): `main` always holds the number of the next upload, and the commit that you archive holds the number that it uploads.
 
+You archive one commit: the tip of `main`, or, when riders test a build while `main` takes the work of the next version, the tip of the release line, `release/1.0` for example.
+[A fix while riders test](#a-fix-while-riders-test) says when that is.
+Items 1, 10 and 11 say what changes for a line, and the other items are the same.
+Never archive `main` when the line is the one to ship: it holds app work that no rider tested.
+
+**The number of a line build.**
+A fix on the line carries no new build number, so the tip of the line can hold a number that App Store Connect already has.
+Before item 1, run `git fetch origin --tags`, then read `CURRENT_PROJECT_VERSION` at the tip of the line: `git show origin/release/1.0:ios/Config/Base.xcconfig`.
+It must be higher than every number already uploaded: the **Build Uploads** list of App Store Connect (refused uploads count), and the tags that `git tag --list 'builds/*'` prints.
+When it is not, add one commit to the line that changes this number alone, to one more than the highest, with a title such as `build: number 7 for the build from release/1.0`.
+Send it the way of a fix: steps 1 and 3 of that section, with `make check` as its step 2, and no step 4, since item 11 raises the number on `main`.
+This commit is then the tip of the line, so it is the commit that you archive, and it holds the number that you upload.
+The record check counts `ios/Config/` as app code, so on this commit `make e2e-proof` prints `E2E proof: missing (<commit> changes app code, and has no record of a full E2E pass on the Mac ...)` until the full run of step 3 passes on it.
+Plan about 20 minutes for that run.
+
 <Checklist id="release-upload">
 
 <Steps>
 
-1. Get the latest `main`, and check that the build is ready:
+1. Get the latest tip of the branch that you archive, and check that the build is ready:
 
    ```sh
    git switch main
@@ -304,14 +319,16 @@ So right after each upload, you raise `CURRENT_PROJECT_VERSION` by 1 and commit 
    make check
    ```
 
+   To archive a line, switch to it instead: `git switch release/1.0` (the first time, git makes the branch from the one on GitHub), then `git fetch origin` and `git merge --ff-only origin/release/1.0`.
+
    Among other checks, it builds the Release app and fails with a message when the app has no privacy manifest, no answer on encryption, or a version that is not three numbers such as 1.0.0.
    It also fails when the code of the app or of its Live Activity calls an API of Apple's list of APIs that need a reason, and the privacy manifest gives no reason for it.
-   Then `git status --short` and `git log origin/main..` must print nothing: the tag of step 10 of this list names one commit of `main`, so the archive must hold no change outside it, and that commit must be on GitHub.
-   And `make e2e-proof` must print `E2E proof: found`: the end-to-end tests passed on this commit, or on an earlier one with the same app code.
+   Then `git status --short` and `git log origin/main..` (on a line, `git log origin/release/1.0..`) must print nothing: the tag of step 10 of this list names one commit of the branch, so the archive must hold no change outside it, and that commit must be on GitHub.
+   And `make e2e-proof`, which reads the commit that you have checked out, so the tip of the branch, must print `E2E proof: found`: the end-to-end tests passed on this commit, or on an earlier one with the same app code.
    It must also print `Release app run: found`: on that commit, the app as the store ships it started, reached its first screen and showed no Testing tools.
    That run also proves that a part of an unfinished feature stays hidden: each one that shows on a screen has its accessibility identifier in the list of `ios/ReleaseRun/ReleaseRunTests.swift`, until the change that turns the feature on.
    `make full-run` leaves that record on `main` after both pass, because GitHub's Mac cannot run these tests: when the line says `missing`, run `make full-run`, then `make e2e-proof` again.
-   On a release line, `make full-run LINE=release/1.0` leaves it on the tip of the line ([A fix while riders test](#a-fix-while-riders-test)).
+   On a line, run `make full-run LINE=release/1.0` from a folder on `main` (`git switch main`, then back to the line), since the scripts of the line are older than `LINE=`: it leaves the record on the tip of the line.
    It also prints the counts of the render check, which nothing compares with an earlier release yet.
 
 2. Make your server file from its example, then open it.
@@ -381,6 +398,7 @@ So right after each upload, you raise `CURRENT_PROJECT_VERSION` by 1 and commit 
    Do nothing at this point: the number that App Store Connect shows decides, not the one in the repo, and steps 10 and 11 start from it.
    If Apple refuses the upload because a build with this version and this build number was already uploaded, the number is used, and it stays used, even for a build that you sent by a wrong method.
    Raise `CURRENT_PROJECT_VERSION` in `ios/Config/Base.xcconfig` by 1 (above the highest number of the **Build Uploads** list in App Store Connect), commit and push it, and go back to step 1 to archive again.
+    On a line, raise it with the commit that "The number of a line build" above describes, instead of a push.
 
 7. Wait for Apple's email that says the build has been processed.
    Then, in App Store Connect, open **TROME > TestFlight**, and find the build under **Builds > iOS**.
@@ -404,14 +422,18 @@ So right after each upload, you raise `CURRENT_PROJECT_VERSION` by 1 and commit 
    Fix it in the repo, raise the build number by 1 in the same commit, and upload again: a build that Apple refuses reaches no rider, so it gets no tag and no row.
 
 10. Write down the build number that App Store Connect shows.
-    Before any new commit, on `main`, tag the commit that you archived with the version and that number, here 1.0.0 and 6, and push the tag:
+    Before any new commit, tag the commit that you archived with the version and that number, here 1.0.0 and 6, and push the tag.
+    `git tag` marks the commit that you have checked out, so run it on `main` for a build from `main`, and on the line for a build from the line, where the tag goes on a commit of the line:
 
     ```sh
     git tag -a builds/1.0.0/6 -m "TROME 1.0.0 (6)"
     git push origin builds/1.0.0/6
     ```
 
-11. In one commit, add the row of the build to [the builds that riders may hold](#the-builds-that-riders-may-hold), and set `CURRENT_PROJECT_VERSION` to one more than the build number that App Store Connect shows, for the next upload; push it.
+11. In one commit on `main`, add the row of the build to [the builds that riders may hold](#the-builds-that-riders-may-hold), and set `CURRENT_PROJECT_VERSION` to one more than the build number that App Store Connect shows, for the next upload; push it.
+    For a build from a line, switch to `main` first (`git switch main`, then `git pull`): the table, `contracts/` and the number of the next upload live on `main`, and none of them goes to the line.
+    The **Commit** cell of the row holds the commit of the line that you archived.
+    Set the number to one more than the highest of the **Build Uploads** list, and leave it as it is when `main` already holds a higher one: it never goes down.
     The same commit records the set of promises of the build in `contracts/builds/<version>-<build>/`, here `contracts/builds/1.0.0-6/`: what the build sends to the server and how it reads each answer, kept until its row is retired.
     Copy the folder of the newest set, and in its `promises.json` write the new build alone in `builds`, as its row names it, here `"1.0.0 (6)"`.
     If the app code that asks the server changed since the build of that set (`git diff builds/<old version>/<old build> builds/1.0.0/6 -- ios/Packages/TROMECore/Sources/TROMECore/Trains ios/Packages/TROMECore/Sources/TROMECore/AutoLiveActivity`), make the copy say what the new code reads, and run `make test` and `make server-check`.
@@ -422,6 +444,7 @@ So right after each upload, you raise `CURRENT_PROJECT_VERSION` by 1 and commit 
     The same commit records the phone set of the build, next to its promises: run `make phone-set-record BUILD=1.0.0-6`, which refuses when the app code is not the code of the tag.
     It writes in `contracts/phone/1.0.0-6/` the exact values that this build keeps on the phone for each state of a rider (Automatic mode, the Live Activity that it follows, its last times), and the content of its Live Activity for each case of `contracts/live-activity/cases/`.
     That refusal happens when a change of the app code reached `main` after the build, for example while Apple processed it, and its message ends with `record from the commit of the build`.
+    For a build from a line it always happens, since `main` holds later app work: go straight to the second checkout.
     Then record the set in a second checkout of the repo, at the tag, copy the set into your folder, and remove the second checkout:
 
     ```sh
@@ -523,6 +546,9 @@ While riders test a build, `main` can take the work of the next version.
 So the build that you submit comes from a release line: the branch `release/<version>`, for example `release/1.0`, made at the commit of the build in testing and pushed to GitHub.
 It takes only the fixes that the testing asks for, so the build that ships is the code that the testers used, plus those fixes.
 
+When the testing asks for no fix, the line holds nothing new, and the build that riders tested is the build to submit.
+It is already in App Store Connect, so archive nothing again: choose it when you [submit](#8-submit-read-the-status-and-release), in the **Build** field.
+
 1. Make the fix on a branch from the line, never from `main`, and rebase it onto the line, never onto `main`:
 
    ```sh
@@ -556,8 +582,8 @@ It takes only the fixes that the testing asks for, so the build that ships is th
    When the copy conflicts with later work on `main`, keep that work and add what the fix does; never change the line to solve it.
 
 A fix that needs a server change makes it on `main` only: the server deploys from `main`.
-The workflow **Release to TestFlight** builds `main` only, so a build from the line is archived by hand, from the tip of the line.
-Its tag `builds/<version>/<build>` goes on that commit of the line, and the next build number counts every `builds/` tag, also on a commit that `main` does not hold.
+The workflow **Release to TestFlight** builds `main` only, so a build from a fix is archived by hand, from the tip of the line, with [step 4](#4-build-upload-and-check-the-first-build): its items 1, 10 and 11, and the lead-in on the number, say what is different for a line.
+The next build number counts every `builds/` tag, also on a commit that `main` does not hold.
 
 ## Every field of the first submission
 
