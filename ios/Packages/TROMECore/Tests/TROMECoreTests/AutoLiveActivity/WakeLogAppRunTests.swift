@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import TROMECore
 
-/// Each launch says how the run before it ended (TASK-594): when the app was last seen alive and in which state, how
+/// Each launch says how the run before it ended: when the app was last seen alive and in which state, how
 /// long it was gone, what iOS reported, and whether the rider marked a swipe; so that a swipe is never read as an end
 /// by iOS, or the reverse (the record of build 6 could not tell them apart).
 @MainActor
@@ -181,7 +181,7 @@ struct WakeLogAppRunTests {
             "iOS report: over its memory limit at 12:46:40, build 7",
             "iOS report: crash between 12:46:40 and 12:56:40, build 7",
             "iOS report: crash (watchdog) at 12:46:40, build 7",
-            "Previous run: not recorded",
+            "Previous run: not recorded"
         ])
     }
 

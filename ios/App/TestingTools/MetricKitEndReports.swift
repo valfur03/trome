@@ -65,7 +65,7 @@ enum MetricKitEndReports {
                     .illegalInstruction: ends.illegalInstructionTerminationCount,
                     .watchdog: ends.watchdogTerminationCount,
                     .fileLock: ends.fileLockTerminationCount,
-                    .taskTimeout: ends.taskTimeoutTerminationCount,
+                    .taskTimeout: ends.taskTimeoutTerminationCount
                 ]
             case .foregroundTermination(let ends):
                 onScreen = [
@@ -74,7 +74,7 @@ enum MetricKitEndReports {
                     .badAccess: ends.badAccessTerminationCount,
                     .abnormal: ends.abnormalTerminationCount,
                     .illegalInstruction: ends.illegalInstructionTerminationCount,
-                    .watchdog: ends.watchdogTerminationCount,
+                    .watchdog: ends.watchdogTerminationCount
                 ]
             default:
                 break
