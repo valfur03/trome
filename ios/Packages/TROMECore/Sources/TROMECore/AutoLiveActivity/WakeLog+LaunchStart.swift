@@ -45,6 +45,7 @@ extension WakeLog {
     func recordScreenOnFront() {
         // A screen can come before the first turn of the main thread runs: the launch was resumed by then.
         recordLaunchResumed()
+        noteScreenOnFront()
         record(.launch, "App on screen")
         write(launchStart.screenCameToFront(after: now().timeIntervalSince(launchedAt), trigger: launchTrigger))
     }
