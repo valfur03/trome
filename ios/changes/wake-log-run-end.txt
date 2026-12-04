@@ -1,0 +1,2 @@
+kind: builder
+en: Each launch of a build with the Wake log says how the run before it ended: when the app was last seen and in which state, how long it was gone, what iOS reported (an end it announced, a restart, an update, the crash and day reports of MetricKit on iOS 27), and whether a swipe was marked with the new Mark a swipe row; a store build has none of it.
