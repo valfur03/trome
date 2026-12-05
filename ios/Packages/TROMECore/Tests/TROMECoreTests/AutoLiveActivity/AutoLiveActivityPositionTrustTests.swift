@@ -36,7 +36,8 @@ extension AutoLiveActivityModelTests {
         let model = makeModel()
         await arrive(at: Places.fiftyMetersFromA, in: model)
 
-        await reportAndWaitForRegions(roughFix(at: Places.atB))
+        // A rough position near a precise plan keeps it, so no new plan tells that the model saw it: it decides here.
+        await model.handle(roughFix(at: Places.atB))
 
         #expect(model.shownStation == Places.stationA)
         #expect(client.updates.allSatisfy { $0.stationName == "Station A" })
@@ -46,7 +47,7 @@ extension AutoLiveActivityModelTests {
         let model = makeModel()
         await arrive(at: Places.fiftyMetersFromA, in: model)
 
-        await reportAndWaitForRegions(roughFix(at: Places.fourHundredMetersFromA))
+        await model.handle(roughFix(at: Places.fourHundredMetersFromA))
 
         #expect(client.endCount == 0)
         #expect(model.shownStation == Places.stationA)
