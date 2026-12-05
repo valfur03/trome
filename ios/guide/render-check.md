@@ -4,7 +4,7 @@
 Run it before and after a change to the views or to the data that they draw, and compare the two reports.
 On a real lock screen, iOS cuts a Live Activity that is too tall, and a rider never sees what it cut, so the check finds these cases before a rider does.
 It draws fake trains, so it needs no train data key.
-It is a report for a person to read: it is not part of `make check` or `make e2e`, and it fails only when it cannot run, never on a cut text.
+It is a report for a person to read: it is not part of `make check` or `make e2e`, and it fails only when it cannot run or when an accessibility text size draws otherwise than XXXL, never on a cut text.
 It prints a summary and saves its images and lists in `ios/.build/live-activity-render/`.
 
 ## Run it

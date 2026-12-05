@@ -27,7 +27,7 @@ It lists the drawings that are too tall, the cut texts and the breaches of decis
   "Other cut texts" (for example "Horaires indisponibles") are not breaches: a person reads them in `cut-texts.txt`.
 - **A cut station name in the header.** It also lists, for every station, the drawings whose header cuts the station name, and those that cut it before the characters that tell it apart from every other station (`StationCatalog.charactersThatTellApart`): such a cut is a defect, as the rider could take the Live Activity for another station (TASK-130).
   Write their counts in the notes with the others.
-- **It is not a gate.** It is not part of `make check` or `make e2e`, and it fails only when it cannot run, even with breaches.
+- **It is not a gate.** It is not part of `make check` or `make e2e`, and it fails only when it cannot run, or when an accessibility text size draws otherwise than XXXL (`LiveActivityAccessibilitySizesCheck`, TASK-205), even with breaches.
   Why: decision-15 keeps it a report until option C (decision-14) is shipped, because C redraws these views.
   Making it a gate is not for a Live Activity task to decide.
 - **Not at a merge.** `make merge` never runs it: `make full-run` runs it each day on the head of `main`, and the record that a release reads keeps its counts (decision-135).
