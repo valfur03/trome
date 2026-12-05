@@ -1,3 +1,3 @@
 kind: item
-fr: Avec les plus grandes tailles de texte, l’écran verrouillé et la Dynamic Island ne coupent plus les noms ni les trains.
-en: With the largest text sizes, the lock screen and the Dynamic Island no longer cut the names or the trains.
+fr: Avec les plus grandes tailles de texte, l’écran verrouillé et la Dynamic Island montrent chaque train en entier.
+en: With the largest text sizes, the lock screen and the Dynamic Island show every train whole.

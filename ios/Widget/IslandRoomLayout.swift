@@ -7,11 +7,21 @@ import SwiftUI
 struct IslandRoomLayout: Layout {
     /// The height of the whole island at Large. It grows with the text (211 points seen at XXXL).
     static let islandAtLarge: CGFloat = 160
-    /// The band of the camera above the bottom region (36.67 points) and the margin under the page (18 points): they
-    /// keep their size at every text size.
-    static let bandAndMargin: CGFloat = 54.67
+    /// The band of the camera above the bottom region: it keeps its size at every text size.
+    static let cameraBand: CGFloat = 36.67
+    /// The band of the camera and the margin under the page (18 points): they keep their size at every text size.
+    static let bandAndMargin: CGFloat = cameraBand + 18
     /// The bottom region at Large.
     static let roomAtLarge = islandAtLarge - bandAndMargin
+    /// The most of the bottom region that iOS draws at any text size. A larger text makes the island taller, but iOS
+    /// still cuts its page 160 points under the top of the island: at XXXL, an island of 193.3 points cut its page
+    /// after 123 points.
+    static let mostRoom = islandAtLarge - cameraBand
+
+    /// The room of the bottom region for an island of the given height.
+    static func room(inIslandOf height: CGFloat) -> CGFloat {
+        min(height - bandAndMargin, mostRoom)
+    }
 
     let room: CGFloat
 
@@ -34,12 +44,11 @@ struct IslandRoomLayout: Layout {
 struct FirstThatFitsTheIsland<Content: View>: View {
     @ViewBuilder let content: Content
 
-    /// The island grows with the text, not its camera band: scaling the room instead gave 138.67 points at XXXL for
-    /// 156.3, and an RER page that fits with two trains lost its second ones.
+    /// The island grows with the text, not its camera band.
     @ScaledMetric(relativeTo: .body) private var island = IslandRoomLayout.islandAtLarge
 
     var body: some View {
-        IslandRoomLayout(room: island - IslandRoomLayout.bandAndMargin) {
+        IslandRoomLayout(room: IslandRoomLayout.room(inIslandOf: island)) {
             ViewThatFits(in: .vertical) {
                 content
             }

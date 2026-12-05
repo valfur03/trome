@@ -28,13 +28,12 @@ final class LiveActivityRenderCheck: XCTestCase {
     static let surfaces = [
         Surface(name: "lock17", width: 373, isIsland: false, heightLimits: ["L": 160, "XXXL": 195]),
         Surface(name: "lockSE", width: 355, isIsland: false, heightLimits: ["L": 160, "XXXL": 195]),
-        // The room of the bottom region at Large is the one the island lays out in. At XXXL: 211 points seen once,
-        // less the same 54.67 points of the camera band and the margin under it.
+        // The room that the island lays out in: at XXXL, iOS draws no more of the page than its most room.
         Surface(
             name: "island17",
             width: 338,
             isIsland: true,
-            heightLimits: ["L": IslandRoomLayout.roomAtLarge, "XXXL": 156.3]
+            heightLimits: ["L": IslandRoomLayout.roomAtLarge, "XXXL": IslandRoomLayout.mostRoom]
         )
     ]
     static let sizes: [(name: String, size: DynamicTypeSize)] = [("L", .large), ("XXXL", .xxxLarge)]
