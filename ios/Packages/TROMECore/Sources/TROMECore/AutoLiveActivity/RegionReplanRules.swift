@@ -24,6 +24,8 @@ struct RegionPlanKey: Codable, Equatable, Sendable {
 /// that would keep the plan (a rough one, often the last place iOS saw before a ride underground) chooses the stations
 /// around it again, with an area twice as wide as the old one, or as wide as its accuracy: the phone is then likely
 /// inside, so the next exit can wake the app again.
+/// A precise position near the centre keeps the plan after an exit too: the exit is older than the plan, which the
+/// position of the stream chose while the app waited for iOS.
 enum RegionReplanRules {
     enum Verdict: Equatable {
         /// Chooses the stations around `center`, with an area around the rider of `areaAtLeast` or more.
@@ -54,7 +56,7 @@ enum RegionReplanRules {
             || (accuracyMeters < plan.accuracyMeters && distance >= replanDistance) {
             return around
         }
-        if leftTheArea {
+        if leftTheArea && !isPrecise(accuracyMeters) {
             return .plan(
                 center: position,
                 accuracyMeters: accuracyMeters,

@@ -45,9 +45,11 @@ extension AutoLiveActivityModelTests {
         #expect(arrivalsWithNoStart.isEmpty)
     }
 
-    /// After a ride underground, iOS gave the exit of the area around the rider with the last place it saw (±2000 m):
-    /// the record must say why no new stations are watched, not stay silent.
-    @Test func logsWhyAWakeNearTheLastPlanWatchesNoNewAreas() async {
+    /// After a ride underground, iOS gave the exit of the area around the rider twice with the last place it saw
+    /// (±2000 m): the second exit chooses the stations again with an area twice as wide, so that the phone is likely
+    /// inside it and its next exit can still wake the app. The first ride of the walks kept the plan there, and iOS
+    /// never woke the app by that area again.
+    @Test func aSecondRoughExitAtTheSamePlaceWatchesAWiderArea() async {
         let model = makeModel()
         let firstRough = PositionFix(coordinate: Places.stationA.coordinate, accuracyMeters: 2000, timestamp: clock.now)
         await model.handleRegionEvent(.left(regionId: "refresh"), lastKnownFix: firstRough)
@@ -56,10 +58,9 @@ extension AutoLiveActivityModelTests {
         await model.handleRegionEvent(.left(regionId: "refresh"), lastKnownFix: nearby)
 
         let regionLines = wakeLog.entries.filter { $0.kind == .regions }.map(\.text)
-        #expect(regionLines.first == """
-            No new areas: the position is 50 m from where the last ones were chosen (needs 100 m)
-            """)
-        #expect(regionLines.dropFirst().first?.hasPrefix("Watching") == true)
+        #expect(regionLines.count == 2)
+        #expect(regionLines.last?.hasSuffix("; area around you 2000 m") == true)
+        #expect(regionLines.first?.hasSuffix("; area around you 4050 m") == true)
     }
 
     /// The keeper gives a position each second while a Live Activity shows: only a wake writes the line.
