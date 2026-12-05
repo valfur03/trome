@@ -13,8 +13,9 @@ struct AppRun: Codable, Equatable {
     var build: String?
     /// When the phone started, to tell a restart.
     var bootedAt: Date?
-    /// The last time the app gave no sign of life for longer than a heartbeat, kept while the next heartbeat has not
-    /// come: so it shows only when the run ended less than a heartbeat after it. A running app gives a sign every
+    /// The last time the app gave no sign of life for longer than a heartbeat, dropped at a sign a heartbeat after its
+    /// end: so it shows only when the last sign of the run came less than a heartbeat after it, and the run ended at
+    /// some time after that last sign, which the app cannot know. A running app gives a sign every
     /// heartbeat, so a silence is a time when the app ran no code, most often suspended, and its end is when something
     /// woke the app. On the Simulator (iOS 27.2), a swipe from the App Switcher woke a suspended app for a moment
     /// before its end, and an end by iOS with no switcher did not; a phone may differ.
