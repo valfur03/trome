@@ -2,8 +2,8 @@ import Foundation
 
 /// A report of iOS on the end of a run of the app, as MetricKit gives it to a walk build (`MetricKitEndReports`).
 /// Why: with no report, the record cannot tell a swipe from an end by iOS. A crash, a watchdog and an app over its
-/// memory limit come one by one, soon after they happen; an end for the memory of the phone (the most common end of a
-/// suspended app) comes only as a count, in the report of a whole day.
+/// memory limit come one by one; an end for the memory of the phone comes only as a count, in the report of a whole
+/// day (Apple's forums; not seen yet, as the Simulator gives no report).
 public enum IOSEndReport: Equatable, Sendable {
     /// A crash, with how iOS counts it (a watchdog, a background task past its time), when it says, and the time
     /// that the report covers.

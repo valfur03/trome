@@ -236,16 +236,26 @@ A Release build records nothing, unless it is a build for a walk.
 
 After "App launched", the line "Previous run" says how the run before ended, in three parts.
 First, when the app last ran code ("last seen"), whether a screen of the app was in front then ("on screen" or "in the background"), and how long it was gone until this launch.
-The app gives a sign of life every 30 s while it runs, and a suspended app runs no code: so "last seen" in the background is most often when iOS suspended it, and the end came at some time after it.
+The app gives a sign of life every 30 s while it runs, and a suspended app runs no code.
+When the run ended less than 30 s after a time with no sign, this part ends with "no sign of life from" a time "to" a time: the app ran no code between them, and something woke it at the second time.
 Then what the app knows of the end: "iOS announced the end at" a time, "phone restarted at" a time, "app updated from" a build, or "no report".
-iOS says that it ends the app only for an app that runs in the background (a swipe of it, most often), never for a suspended one.
-So "no report, in the background" is a swipe of a suspended app or an end by iOS with no report, such as an end for the memory of the phone.
 Last, "swipe marked at" a time, or "no swipe marked": before a swipe of a test, tap **Mark a swipe** at the top of **Wake log**, and the mark changes nothing else.
 "Previous run: not recorded" comes at the first launch of a build that keeps the run.
 
+What iOS did at the end of a run was seen only on the Simulator (iOS 27.2, December 2026), with location denied, so that nothing kept the app awake; a phone may differ:
+
+- A swipe of an app that ran in the background gave "iOS announced the end".
+- A swipe of an app suspended for over a minute woke it for a moment: "last seen" was the time of the swipe, after "no sign of life" since its suspension, with no line of the log at that time.
+  Then iOS announced the end in one try, and ended the app with "no report" in the other.
+- An end with no App Switcher (`xcrun simctl terminate`, in place of an end by iOS) gave "no report", with "last seen" at the suspension and no "no sign of life".
+
+So on the Simulator, "iOS announced the end" did not mean that the app ran in the background, and a silence that ends at "last seen" with no line of the log marked a swipe.
+A phone has not shown these parts yet, nor "phone restarted at", since the Simulator reads the boot time of the Mac.
+
 On iOS 27, the reports of iOS on an end come as their own lines, when iOS gives them to the app, with the time that they cover: "iOS report: crash" ("crash (watchdog)" when iOS ended an app that did not answer in time) and "iOS report: over its memory limit".
-A suspended app gets them only at a later launch, so a "no report" can come before the report line of the same run: match them by their times.
-About once a day, "iOS report of the ends" gives the counts of the ends of the app over a day, in the background and on screen, by reason: "memory pressure" counts the ends for the memory of the phone, which iOS reports in no other way, and "normal" counts the ends that iOS calls normal.
+None was seen yet: the Simulator gives no report, so a phone is the first to show them.
+Apple's forums say that a report comes at a later launch of the app, so a "no report" can come before the report line of the same run: match them by their times.
+About once a day, "iOS report of the ends" gives the counts of the ends of the app over a day, in the background and on screen, by reason: "memory pressure" counts the ends for the memory of the phone, which iOS reports in no other way (Apple's forums), and "normal" counts the ends that iOS calls normal.
 
 #### Which trigger brought the app back
 
@@ -272,7 +282,7 @@ The session asks for no position, so it should cost little battery, but it keeps
 With the switch on, each launch holds the session again at once, as iOS asks of an app that it launched in the background, and the Wake log says so:
 
 - "Held session on for 12 min: held again at launch", then "swiped away 42 s before" when iOS said that it ended the app, or "no swipe seen before".
-  iOS says it only when it ends an app that runs in the background, with the line "App swiped away: iOS ends it (held session on)"; a suspended app hears nothing.
+  iOS says it when it ends the app, with the line "App swiped away: iOS ends it (held session on)"; [How the run before ended](#how-the-run-before-ended) says when iOS was seen to say it.
 - The line that says how the launch began ends with "(held session on)", for example "iOS ran the app: no screen of the app came to the front in its first 5 s (held session on)".
 
 A launch that names no trigger ("iOS ran the app", not "iOS ran the app for a region" or "for a visit") with "(held session on)", after a swipe and with no coarse move line, is the one that the session may have brought back.

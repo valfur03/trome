@@ -98,8 +98,8 @@ public final class HeldSessionArm {
         save()
     }
 
-    /// iOS ends the app and says so: a swipe from the App Switcher of an app that runs in the background. A suspended
-    /// app hears nothing. The session is not let go: Apple's engineers name a session invalidated at the end of the
+    /// iOS ends the app and says so, as at a swipe from the App Switcher (`AppRun.endAnnounced` says when it was seen
+    /// to). The session is not let go: Apple's engineers name a session invalidated at the end of the
     /// app as a cause of an app that iOS does not bring back.
     public func appWillTerminate() {
         guard state.isOn else { return }
