@@ -1,11 +1,12 @@
 SERVER_BASE ?= main
 PORT ?= $(shell ./scripts/dev-port.sh)
 QUIET := ../ios/scripts/quiet.sh
+TEST_LIMIT := ../ios/scripts/test-limit.py
 LOGS := .build/logs
 
 export WRANGLER_SEND_METRICS := false
 
-.PHONY: help node-check server-setup server-check server-check-steps server-check-if-changed server-dev server-stop server-login server-secrets server-secret server-counts server-deploy-staging server-deploy
+.PHONY: help node-check server-setup server-check server-check-steps server-test-scripts server-check-if-changed server-dev server-stop server-login server-secrets server-secret server-counts server-deploy-staging server-deploy
 
 help:
 	@echo "make server-setup        Install the packages of the server (server/node_modules), when they are missing or old"
@@ -42,9 +43,18 @@ server-check-steps:
 	@$(QUIET) $(LOGS)/server-typecheck.log '' npm run --silent typecheck
 	@$(QUIET) $(LOGS)/server-lint.log '' npm run --silent lint
 	@$(QUIET) $(LOGS)/server-unit-tests.log '^ +(Test Files|Tests) ' npm test
+	@$(MAKE) --no-print-directory server-test-scripts
+
+# A script test with no end fails after this limit, with its name: test-limit.py (shared with make test-scripts of the
+# app, as quiet.sh is) stops it and every process that it started, so that it never holds make check for hours.
+# The slowest test takes about 5 s.
+SERVER_SCRIPT_TESTS = $(wildcard ./scripts/tests/*-test.sh)
+SCRIPT_TEST_LIMIT = 600
+
+server-test-scripts:
 	@mkdir -p $(LOGS)
-	@count=0; for test in ./scripts/tests/*-test.sh; do \
-		GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null $$test > $(LOGS)/server-test-scripts.log 2>&1 \
+	@count=0; for test in $(SERVER_SCRIPT_TESTS); do \
+		GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null $(TEST_LIMIT) $(SCRIPT_TEST_LIMIT) $$test > $(LOGS)/server-test-scripts.log 2>&1 \
 			|| { cat $(LOGS)/server-test-scripts.log; echo "server-test-scripts: FAILED: $$test (its whole output is above, and in server/$(LOGS)/server-test-scripts.log)"; exit 1; }; \
 		count=$$((count + 1)); \
 	done; \
