@@ -237,7 +237,8 @@ A Release build records nothing, unless it is a build for a walk.
 After "App launched", the line "Previous run" says how the run before ended, in three parts.
 First, when the app last ran code ("last seen"), whether a screen of the app was in front then ("on screen" or "in the background"), and how long it was gone until this launch.
 The app gives a sign of life every 30 s while it runs, and a suspended app runs no code.
-When the run ended less than 30 s after a time with no sign, this part ends with "no sign of life from" a time "to" a time: the app ran no code between them, and something woke it at the second time.
+When the last sign of life came less than 30 s after a time with no sign, this part ends with "no sign of life from" a time "to" a time: the app ran no code between them, and something woke it at the second time (a wake by iOS for a trigger has its line in the log at that time).
+The end came at some time after "last seen", which the record cannot tell.
 Then what the app knows of the end: "iOS announced the end at" a time, "phone restarted at" a time, "app updated from" a build, or "no report".
 Last, "swipe marked at" a time, or "no swipe marked": before a swipe of a test, tap **Mark a swipe** at the top of **Wake log**, and the mark changes nothing else.
 "Previous run: not recorded" comes at the first launch of a build that keeps the run.
