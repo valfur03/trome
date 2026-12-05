@@ -229,7 +229,9 @@ While a Live Activity shows, the app must go on getting the position, to switch 
   When the rider leaves that area, it picks the nearest stations again, from the position of iOS, or from a new one that it asks for when that one is older than 2 minutes.
   Each coarse move and visit also picks them again, from its own position when it is 2 minutes old at most, or from the one that the app asked iOS for, so a rider far from home gets the stations where they are.
   A position of ±100 meters or better picks them again 100 meters from where they were picked, and at any distance when they came from a rougher one.
-  A rougher one, such as the ±1000 to ±3500 meters of a coarse move on a train, picks them again only when the phone is surely outside the larger area, or when it is more precise than the position they came from: it must not drop good stations for a place that may be kilometers off.
+  A rougher one, such as the ±1000 to ±3500 meters of a coarse move on a train, picks them again only when the phone is surely outside the larger area.
+  It also picks them again when it is more precise than the position they came from and 100 meters from where they were picked; otherwise it keeps them, since it must not drop good stations for a place that may be kilometers off.
+  When nothing else picks them again, a new stop area picks them around the old centre.
   After an exit of the larger area, a rough position that would keep them, often the last place where iOS saw the phone before a ride underground, picks them again around it, with an area twice as wide, so the next exit can still wake the app.
   The app keeps where it picked them across launches, as iOS keeps the regions, and the Wake log says why a wake kept them.
   While it follows the position, it also picks them again each 100 meters.
