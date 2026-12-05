@@ -52,9 +52,9 @@ extension AutoLiveActivityModel {
         return fix.coordinate.distance(to: station.coordinate) <= AutoLiveActivityRules.stopRadiusMeters
     }
 
-    /// Looks at the plan of the areas from a position (`RegionReplanRules`): it chooses the stations around it again, or
-    /// keeps them. With `logsAKeptPlan`, a wake that keeps them says why, so that no wake that looks at the plan stays
-    /// silent in the record. `leftTheArea` says that iOS just reported the exit of the area around the rider.
+    /// Looks at the plan of the areas from a position (`RegionReplanRules`): it chooses the stations around it again,
+    /// or keeps them. With `logsAKeptPlan`, a wake that keeps them says why, so that no wake that looks at the plan
+    /// stays silent in the record. `leftTheArea` says that iOS just reported the exit of the area around the rider.
     func refreshRegions(around fix: PositionFix?, logsAKeptPlan: Bool = false, leftTheArea: Bool = false) async {
         guard inputs.locationService.source == .realGPS else {
             guard plannedRegions != nil || !hasClearedRegions else { return }
