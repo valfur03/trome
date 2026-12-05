@@ -3,7 +3,7 @@ import Foundation
 extension WakeLog {
     static let runKey = "testingTools.wakeLog.run"
     /// How often the app says that it still runs, while it runs: the last one before an end is the time of the end,
-    /// give or take this much. A suspended app runs nothing, so its last sign of life is when iOS suspended it.
+    /// give or take this much. A suspended app runs nothing, so it gives no sign until something wakes it (`AppRun`).
     public static let heartbeat: Duration = .seconds(30)
 
     /// At each launch, after "App launched": how the run before ended, as far as the app can know it (`AppRun`).
@@ -19,11 +19,16 @@ extension WakeLog {
 
     /// The app still runs: the heartbeat, and each line of the log.
     public func markAlive() {
-        run.lastSeen = now()
+        if waitsForResume {
+            // A launch that iOS prepared in advance runs no code until its resume, which has its own line.
+            run.lastSeen = now()
+        } else {
+            run.markAlive(at: now(), heartbeat: TimeInterval(Self.heartbeat.components.seconds))
+        }
         saveRun()
     }
 
-    /// iOS says that it ends the app, which it does only for an app that runs in the background.
+    /// iOS says that it ends the app (`AppRun.endAnnounced` says when it was seen to).
     public func recordEndAnnounced() {
         run.endAnnounced = now()
         markAlive()

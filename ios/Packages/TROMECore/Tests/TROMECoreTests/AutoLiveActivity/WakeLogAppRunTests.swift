@@ -36,14 +36,14 @@ struct WakeLogAppRunTests {
     // AC 1 and 2: the last sign of life, its state, the time gone, and "no report" when iOS said nothing.
     @Test func tellsWhenTheRunWasLastSeenInTheBackgroundAndHowLongItWasGone() {
         let first = launch()
-        clock.advance(by: 60)
+        clock.advance(by: 20)
         first.record(.system, "iOS: coarse move")
         clock.advance(by: 3_600)
 
         let next = launch()
 
         #expect(previousRun(next) == """
-            Previous run: last seen 13:47:40, in the background, gone 60 min; no report; no swipe marked
+            Previous run: last seen 13:47:00, in the background, gone 60 min; no report; no swipe marked
             """)
     }
 
@@ -51,14 +51,79 @@ struct WakeLogAppRunTests {
     @Test func takesTheHeartbeatAsTheLastSignOfLife() {
         let first = launch()
         let lines = first.entries.count
-        clock.advance(by: 90)
+        clock.advance(by: 30)
+        first.markAlive()
+        clock.advance(by: 30)
         first.markAlive()
         clock.advance(by: 30)
 
         let next = launch()
 
         #expect(first.entries.count == lines)
-        #expect(previousRun(next)?.hasPrefix("Previous run: last seen 13:48:10, in the background, gone 30 s;") == true)
+        #expect(previousRun(next)?.hasPrefix("Previous run: last seen 13:47:40, in the background, gone 30 s;") == true)
+    }
+
+    // AC 1: a run that ended just after a time with no sign of life says when it ran no code, and when it ran again.
+    // On the Simulator, a swipe from the App Switcher woke a suspended app for a moment: its last sign was the swipe.
+    @Test func tellsASilenceJustBeforeTheEnd() {
+        let first = launch()
+        first.recordScreenLeft()
+        clock.advance(by: 84)
+        first.markAlive()
+        clock.advance(by: 43)
+
+        let next = launch()
+
+        #expect(previousRun(next) == """
+            Previous run: last seen 13:48:04, in the background, gone 43 s, no sign of life from 13:46:40 to 13:48:04; \
+            no report; no swipe marked
+            """)
+    }
+
+    // AC 1 and 2: an end that iOS announced just after the silence keeps it, as in the swipe of a suspended app above.
+    @Test func keepsTheSilenceBeforeAnAnnouncedEnd() {
+        let first = launch()
+        clock.advance(by: 65)
+        first.markAlive()
+        first.recordEndAnnounced()
+        clock.advance(by: 7)
+
+        let next = launch()
+
+        #expect(previousRun(next)?.contains(
+            "gone 7 s, no sign of life from 13:46:40 to 13:47:45; iOS announced the end at 13:47:45;"
+        ) == true)
+    }
+
+    // AC 1: a silence is shown only when the run ended before the next heartbeat after it: then the app ran on.
+    @Test func dropsASilenceOnceTheAppRanOn() {
+        let first = launch()
+        clock.advance(by: 84)
+        first.markAlive()
+        clock.advance(by: 30)
+        first.markAlive()
+        clock.advance(by: 10)
+
+        let next = launch()
+
+        #expect(previousRun(next)?.contains("no sign of life") == false)
+    }
+
+    // AC 1: the wait of a launch that iOS prepared in advance has its own line, and is no silence of the run.
+    // The heartbeat may run before the resume line, or after it.
+    @Test(arguments: [false, true]) func takesNoSilenceFromAPreparedLaunch(heartbeatFirst: Bool) {
+        let first = WakeLog(storage: storage, now: { [clock] in clock.now })
+        first.recordLaunch(build6, iOSVersion: "27.2", phone: [], preparedInAdvance: true)
+        clock.advance(by: 600)
+        if heartbeatFirst {
+            first.markAlive()
+        }
+        first.recordLaunchResumed()
+        clock.advance(by: 10)
+
+        let next = launch()
+
+        #expect(previousRun(next)?.contains("last seen 13:56:40, in the background, gone 10 s;") == true)
     }
 
     // AC 1: a run that ended with a screen of the app in front says "on screen"; one that left it, "in the background".
@@ -88,7 +153,7 @@ struct WakeLogAppRunTests {
         #expect(previousRun(next)?.contains("last seen 12 Jan 13:46:40, in the background, gone 25 h 00 min") == true)
     }
 
-    // AC 2: iOS says that it ends an app that runs in the background.
+    // AC 2: iOS says that it ends the app.
     @Test func tellsAnEndThatIOSAnnounced() {
         let first = launch()
         clock.advance(by: 20)
