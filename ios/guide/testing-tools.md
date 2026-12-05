@@ -246,7 +246,7 @@ What iOS did at the end of a run was seen only on the Simulator (iOS 27.2, Decem
 
 - A swipe of an app that ran in the background gave "iOS announced the end".
 - A swipe of an app suspended for over a minute woke it for a moment: "last seen" was the time of the swipe, after "no sign of life" since its suspension, with no line of the log at that time.
-  Then iOS announced the end in one try, and ended the app with "no report" in the other.
+  Then iOS announced the end in one try of three, and ended the app with "no report" in the others.
 - An end with no App Switcher (`xcrun simctl terminate`, in place of an end by iOS) gave "no report", with "last seen" at the suspension and no "no sign of life".
 
 So on the Simulator, "iOS announced the end" did not mean that the app ran in the background, and a silence that ends at "last seen" with no line of the log marked a swipe.
