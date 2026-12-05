@@ -50,7 +50,7 @@ All worktrees use one shared Simulator, named `RATP-Shared`.
   Never change the crash reporter settings of macOS to hide the dialogs: the Mac is the prompter's.
 - **A single PosterBoard crash at a boot.** One PosterBoard report at its first start after a boot, with a trap in `pf_posterPathInstanceURLForVersionsURL:version:` (from `stageNewVersionWithContents`), is a rare race of iOS: the Simulator's log shows that its temporary folder vanished while it wrote a new version of a StandBy clock.
   It is not a broken store: the next PosterBoard runs, `wallpaper.sh crash-loop` finds nothing, and the erase guard rightly stays silent; no script prevents it, and one dialog shows.
-  Act only on a crash loop (above) or on a second report with this stack within an hour; otherwise do not diagnose it again.
+  Act only on a crash loop (above) or on a second report with this stack within an hour, with a bug that names both reports and the boots since TASK-604; otherwise do not diagnose it again.
   Why: on 2026-12-05 (TASK-604), it came once in 8 boots and about 50 jobs; a longer idle time would make boots rarer, but would keep the Simulator's load on the Mac longer.
 - **The smallest iPhone.** To check a screen on the smallest supported iPhone (375 x 667 pt), run `make run SMALL=1`.
   It uses a second shared Simulator, `RATP-Shared-Small` (an iPhone SE), through the same lock.
