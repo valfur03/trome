@@ -204,7 +204,9 @@ A line "No arrival at" a station with a rough position or none is followed by "S
 When the result line never comes, iOS suspended or closed the app before the end of the 2 minutes.
 An answer line or a "No start at" line that ends with "iOS suspended the app" says that the ask lasted past its 10 seconds: iOS stopped the app during the ask.
 After a "left" line, "No decision and no new areas" says that iOS gave no recent position, so the app chose no new stations to watch, and the stations further on may not wake it.
-"No new areas: the position is N m from where the last ones were chosen" says the same for a position less than 100 m from that place: after a ride underground, iOS can give the last place where it saw the phone, with a rough accuracy.
+"No new areas: the position is N m from where the last ones were chosen" says the same for a position of ±100 m or better, less than 100 m from that place.
+"No new areas: the position is ±N m and N m from where the last ones were chosen" says that a coarse move or a visit was too rough to tell that the phone left their area ([A closed app](auto-live-activity.md#what-keeps-the-app-running-in-the-background)).
+"No new areas: the position is N s old" says that the position of a coarse move or a visit was older than 2 minutes.
 A line "Live Activity ended: N m from" a station, before a line "Arrived in the background", says that the rider left that station before reaching the next one, so the next one asked the server instead of a switch.
 After "Asks iOS to show the Live Activity" comes the answer of iOS ("iOS shows", "iOS refused" or "iOS failed to show", with its reason), and 5 s after a start that iOS or the server took, "Live Activity of" the station gives its state as iOS holds it ("on screen", "not on screen", "ended", "none in iOS" or "unknown"; a time past 5 s means that iOS suspended the app meanwhile).
 A line "Live Activity ended by the rider" (stopped by hand, snoozed, automatic start turned off, swiped away) or "Live Activity ended by iOS" says who ended it outside the rules of the app, and "(iOS: dismissed)" or "(iOS: ended)" is the end state that iOS gave it.

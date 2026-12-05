@@ -40,7 +40,7 @@ The values that a change often needs are constants:
 | 10 seconds of wait for the start token and the answer of the server, in the silent start | `SilentStart.answerLimit` |
 | 30 seconds of wait for the Live Activity that the server started, with the app open at the station | `PushedStart.landingWait` |
 | 2 minutes of second chance, one ask every 5 seconds | `ArrivalSecondChance.limit`, `interval` |
-| 20 regions, 100 meters before the app chooses them again | `StationRegionPlan.maximumRegions`, `replanDistanceMeters` |
+| 20 regions, 100 meters before the app chooses them again, and when a rough position chooses them | `StationRegionPlan.maximumRegions`, `replanDistanceMeters`, `RegionReplanRules` |
 
 The buttons of the Live Activity run `SnoozeLiveActivityIntent`, which is in `TROMECore` because the app and the widget share it.
 It gets `AutoLiveActivityModel` from `AppDependencyManager`, which `TROMEApp` fills at launch.
@@ -226,7 +226,12 @@ While a Live Activity shows, the app must go on getting the position, to switch 
 - **A closed app.**
   iOS wakes it with region monitoring (`CLMonitor`), at most 20 regions for each app, and for coarse moves and visits ([the position of a wake](#the-position-of-a-wake)).
   The app watches the 18 nearest stations (150 meters), the stop area of the shown or last station (250 meters), and one larger area around the rider.
-  When the rider leaves that area, it picks the nearest stations again, from the position of iOS, or from a new one that it asks for when that one is older than 2 minutes; it keeps the old ones when that position is less than 100 meters from where it picked them, as after a ride underground, when iOS can give the last place where it saw the phone.
+  When the rider leaves that area, it picks the nearest stations again, from the position of iOS, or from a new one that it asks for when that one is older than 2 minutes.
+  Each coarse move and visit also picks them again, from its own position when it is 2 minutes old at most, or from the one that the app asked iOS for, so a rider far from home gets the stations where they are.
+  A position of ±100 meters or better picks them again 100 meters from where they were picked, and at any distance when they came from a rougher one.
+  A rougher one, such as the ±1000 to ±3500 meters of a coarse move on a train, picks them again only when the phone is surely outside the larger area, or when it is more precise than the position they came from: it must not drop good stations for a place that may be kilometers off.
+  After an exit of the larger area, a rough position that would keep them, often the last place where iOS saw the phone before a ride underground, picks them again around it, with an area twice as wide, so the next exit can still wake the app.
+  The app keeps where it picked them across launches, as iOS keeps the regions, and the Wake log says why a wake kept them.
   While it follows the position, it also picks them again each 100 meters.
   With a fake position, the app watches no region.
   The Simulator cannot watch regions, so check this wake on an iPhone.
