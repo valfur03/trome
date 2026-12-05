@@ -54,8 +54,11 @@ For each language, in its folder, and in a summary that the command prints:
 | Lock screen | 160 points: iOS cuts a Live Activity there | 195 points, the tallest that was seen whole, not a proven limit |
 | Bottom of the Dynamic Island | 105.3 points: the island is at most 160 points tall, less 36.67 points for the band of the camera above its bottom region and 18 points of margin under it | 123.3 points: the island grows with the text, but iOS still cuts its page 160 points under its top, less the band of the camera (seen on an island of 193.3 points) |
 
-At XXXL, the Dynamic Island lists its strip pages as too tall: they draw at 129.0 points, about 6 points over the 123.3 of the limit.
-iOS then cuts the last plate flat at its bottom, so it loses its round bottom corners and no text, and this count is accepted, not a defect to report, until a phone or a rider shows a cut number or name.
+At XXXL, the check lists the strip pages of the Dynamic Island in `too-tall.csv`: they draw at 129.0 points, about 6 points over the 123.3 of the limit.
+These rows are all the island drawings at XXXL (`island17-XXXL` in the image name).
+iOS cuts the last plate flat at its bottom, so it loses about 6 points: its round bottom corners go, and no text.
+I saw this on the Simulator.
+Accept these rows, and do not report them as a defect, until a phone or a rider shows a cut number or name.
 
 ## The cut rules
 
