@@ -55,4 +55,12 @@ git -C "$repo" add -A
 git -C "$repo" commit -q -m stations
 expect "a change of the station list of the app, which the server bundles" "$(changed)" "changed"
 
+git -C "$repo" switch -q main
+git -C "$repo" switch -q -c task/4
+mkdir -p "$repo/ios/scripts"
+echo x > "$repo/ios/scripts/test-limit.py"
+git -C "$repo" add -A
+git -C "$repo" commit -q -m runner
+expect "a change of a script of the app that make server-check runs" "$(changed)" "changed"
+
 [ "$failures" -eq 0 ]

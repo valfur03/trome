@@ -47,7 +47,7 @@ The reviewer checks them, as for the iOS app.
 
 - **Node 24.** Run the server commands through fnm, which reads `.nvmrc`: `fnm exec --using=.nvmrc -- make server-check`.
   Never run `fnm use`: it changes the Node of the prompter's terminal.
-  The same goes for `make check` when your task changes `server/`, `contracts/` or the station list of the app (`stations.json` of `TROMECore`, which the server bundles): `make check` runs `make server-check` only then, so the app tasks never install `server/node_modules` (about 300 MB).
+  The same goes for `make check` when your task changes `server/`, `contracts/` the station list of the app (`stations.json` of `TROMECore`, which the server bundles) or a script of the app that `make server-check` runs (`quiet.sh`, `check-record.sh`, `test-limit.py`): `make check` runs `make server-check` only then, so the app tasks never install `server/node_modules` (about 300 MB).
 - **Use your own port.** `make server-dev` uses 8787 in the main folder only (the prompter's), 8787 plus the number at the end of the folder name in a worktree (8974 in `task-187`), and a port from 9800 to 9899 in a worktree whose name ends with no number (for example `qa`).
   Run it in the background, and stop it with `make server-stop` as soon as your check is done, and before your job ends.
 - **Fake secrets only.** `make server-dev` creates `server/.dev.vars` (ignored by git) from `server/.dev.vars.example`, with fake values.
