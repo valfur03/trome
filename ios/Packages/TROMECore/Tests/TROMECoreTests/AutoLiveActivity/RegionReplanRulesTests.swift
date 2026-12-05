@@ -146,7 +146,7 @@ struct RegionReplanRulesTests {
         // 7642 - 3502 m is past the area of 4116 m, by 24 m.
         Wake(time: "18:10:02", accuracy: 3_502, meters: 7_642, newArea: 3_502),
         // More precise than ±3502 m.
-        Wake(time: "18:15:11", accuracy: 1_000, meters: 1_167, newArea: 1_000),
+        Wake(time: "18:15:11", accuracy: 1_000, meters: 1_167, newArea: 1_000)
     ]
 
     @Test func theWakesOfARideAcrossTheCityRenewThePlanOnlyWhereTheRecordSaysTheStationsAreSurelyBehind() {
@@ -172,7 +172,7 @@ struct RegionReplanRulesTests {
 
         #expect(outcomes == [
             "07:58:25 keeps", "08:03:27 keeps", "08:08:42 keeps", "08:13:42 renews", "08:18:42 renews",
-            "08:23:42 renews", "08:35:11 renews", "18:04:58 keeps", "18:10:02 renews", "18:15:11 renews",
+            "08:23:42 renews", "08:35:11 renews", "18:04:58 keeps", "18:10:02 renews", "18:15:11 renews"
         ])
     }
 }
