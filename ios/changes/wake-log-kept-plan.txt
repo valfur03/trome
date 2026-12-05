@@ -1,2 +1,2 @@
 kind: builder
-en: The Wake log says why a wake chose no new stations to watch when the phone was less than 100 m from where it chose the last ones, as after a ride underground.
+en: Each coarse move and visit that wakes the app chooses the stations to watch around the phone again, as the exit of the area around it does, or the Wake log says why not: less than 100 m from where it chose the last ones, a position too rough to tell, or too old.
