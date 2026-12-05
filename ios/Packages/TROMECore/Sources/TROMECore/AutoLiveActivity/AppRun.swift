@@ -13,16 +13,39 @@ struct AppRun: Codable, Equatable {
     var build: String?
     /// When the phone started, to tell a restart.
     var bootedAt: Date?
-    /// When iOS said that it ends the app (`UIApplication.willTerminateNotification`): it says so only for an app
-    /// that runs in the background, never for a suspended one.
+    /// The last time the app gave no sign of life for longer than a heartbeat, kept while the next heartbeat has not
+    /// come: so it shows only when the run ended less than a heartbeat after it. A running app gives a sign every
+    /// heartbeat, so a silence is a time when the app ran no code, most often suspended, and its end is when something
+    /// woke the app. On the Simulator (iOS 27.2), a swipe from the App Switcher woke a suspended app for a moment
+    /// before its end, and an end by iOS with no switcher did not; a phone may differ.
+    var silence: DateInterval?
+    /// When iOS said that it ends the app (`UIApplication.willTerminateNotification`). On the Simulator (iOS 27.2),
+    /// a swipe gave it for an app that ran in the background, and for one of two suspended apps, which the switcher
+    /// woke first; an end by iOS with no switcher never gave it. A phone may differ.
     var endAnnounced: Date?
     /// When the rider marked a swipe on the Wake log screen, just before a swipe of his own tests.
     var swipeMarked: Date?
 
+    /// A gap between two signs of life longer than this is a silence: a heartbeat, with room for a late one.
+    static func isSilence(_ gap: TimeInterval, heartbeat: TimeInterval) -> Bool {
+        gap > heartbeat * 1.5
+    }
+
+    /// The app runs code at `now`: a line, a change of screen or the heartbeat.
+    mutating func markAlive(at now: Date, heartbeat: TimeInterval) {
+        if Self.isSilence(now.timeIntervalSince(lastSeen), heartbeat: heartbeat) {
+            silence = DateInterval(start: lastSeen, end: now)
+        } else if let silence, now.timeIntervalSince(silence.end) >= heartbeat {
+            self.silence = nil
+        }
+        lastSeen = now
+    }
+
     /// Two boot times of the same start of the phone may differ by a few seconds when the clock is set again.
     static let bootTimeTolerance: TimeInterval = 60
 
-    /// "Previous run: last seen 23:06:12, in the background, gone 9 h 12 min; no report; no swipe marked".
+    /// "Previous run: last seen 23:06:12, in the background, gone 9 h 12 min; no report; no swipe marked", with
+    /// ", no sign of life from 23:01:40 to 23:06:12" after the time gone when the run ended just after a silence.
     static func previousRunLine(
         _ previous: AppRun?,
         build: String?,
@@ -34,7 +57,10 @@ struct AppRun: Codable, Equatable {
         let clock = WakeLogClock(timeZone: timeZone)
         let state = previous.onScreen ? "on screen" : "in the background"
         let gone = WakeProcess.duration(max(0, now.timeIntervalSince(previous.lastSeen)))
-        let alive = "last seen \(clock.time(previous.lastSeen, now: now)), \(state), gone \(gone)"
+        let silence = previous.silence.map {
+            ", no sign of life from \(clock.time($0.start, now: now)) to \(clock.time($0.end, now: now))"
+        }
+        let alive = "last seen \(clock.time(previous.lastSeen, now: now)), \(state), gone \(gone)" + (silence ?? "")
         let reports = previous.reports(build: build, bootedAt: bootedAt, now: now, clock: clock)
         let swipe = previous.swipeMarked.map { "swipe marked at \(WakeLogClock.minutes($0, timeZone: timeZone))" }
         return "Previous run: \(alive); \(reports.isEmpty ? "no report" : reports.joined(separator: ", ")); "

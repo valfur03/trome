@@ -30,6 +30,8 @@ extension WakeLog {
         guard waitsForResume else { return }
         waitsForResume = false
         launchedAt = now()
+        // The wait for the resume is not a silence of the run (`AppRun.silence`): its line says it.
+        run.lastSeen = launchedAt
         storage.set(Data([1]), forKey: Self.launchStartPendingKey)
         record(.launch, Self.resumedLine)
     }
