@@ -25,7 +25,7 @@ It leaves its small host app on the Simulator, and the next job removes it.
 | | |
 |---|---|
 | **Views** | `LockScreenView` at the width of an iPhone 17 (373 points) and an iPhone SE (355 points), and `ExpandedIslandBottomRegion` (338 points), the bottom region of the expanded Dynamic Island, which holds its whole page |
-| **Text sizes** | Large (the default) and XXXL, the largest size that iOS uses for a Live Activity |
+| **Text sizes** | Large (the default) and XXXL, the largest size that the views draw: `LiveActivityAccessibilitySizesCheck` draws AX1 and AX5 at three stations, and fails when they differ from XXXL |
 | **States** | Fresh, and stale (the "Open the app" state) |
 | **Data** | The fake trains, for each station of the list with the stations of its place, and for every page of its lines |
 | **Made-up pages** | From page 90, each state of a wait on one station: the metro strips at Lamarck - Caulaincourt, the fork group at Liège, the RER rows at Auber and Invalides. The words "Times unavailable" (the server of the app is out) are drawn as page 110 of Saint-Lazare (a hub page), page 111 of Lamarck - Caulaincourt (metro strips), page 112 of Auber (RER rows) and page 113 of Abbesses (no times at all): the stale images show them in place of "Open the app". Page 120 of Abbesses draws "Loading…", and page 121 the same station with no times while the server is up. Pages 130 to 132 of Saint-Lazare draw lines 3, 13 and E when their stops did not answer while the other stops of the place did: their boxes are empty. Pages 150 to 153 of Lamarck - Caulaincourt draw a metro train that has left while the app is suspended, at its time, then 30, 60 and 120 seconds after it: its waits read "0", never a number that goes up. |
@@ -52,7 +52,7 @@ For each language, in its folder, and in a summary that the command prints:
 | Surface | Limit at Large | Limit at XXXL |
 |---|---|---|
 | Lock screen | 160 points: iOS cuts a Live Activity there | 195 points, the tallest that was seen whole, not a proven limit |
-| Bottom of the Dynamic Island | 105.3 points: the island is at most 160 points tall, less 36.67 points for the band of the camera above its bottom region and 18 points of margin under it | 156.3 points, from the one island of 211 points that was seen at XXXL, not a proven limit |
+| Bottom of the Dynamic Island | 105.3 points: the island is at most 160 points tall, less 36.67 points for the band of the camera above its bottom region and 18 points of margin under it | 123.3 points: the island grows with the text, but iOS still cuts its page 160 points under its top, less the band of the camera (seen on an island of 193.3 points) |
 
 ## The cut rules
 
@@ -96,9 +96,6 @@ Look at each image once.
 - **The real limits.**
   The heights and widths above were measured on the iOS 27.0 Simulator, with a UI test that opened the real Live Activity and read its frames.
   After a new iOS version, or a new layout of the regions of the Dynamic Island, measure them again and change `surfaces` in `LiveActivityRenderCheck.swift`.
-- **The accessibility sizes.**
-  iOS draws a Live Activity at XXXL at most: at the accessibility sizes, the rows keep their XXXL size and only the snooze buttons grow wider.
-  The check draws XXXL, because the larger sizes would give false alarms.
 - **What iOS draws around the views**: the round corner of the Dynamic Island, which clips the bottom corners of the last plate of a page a little, and the bands of the island around its bottom region.
 - **A text that iOS cuts while there is room.**
   The render measures and draws each text in one process, so a text that fits is always drawn whole.

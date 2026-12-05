@@ -88,6 +88,9 @@ The page decides which look draws it, in `LinesPage.panamStripsLine` and `LinesP
 | Any other metro page: a direction whose next trains go to different places, or a third direction | Rows, an arrow and a destination for each train, so that the rider always sees which train goes where |
 | Loading, no data | A line of text |
 
+The lock screen and the expanded island draw their text at XXXL at most, so the accessibility sizes of Larger Text draw them as XXXL, snooze buttons included (`LiveActivityPlace.textSizes`).
+Why: iOS does not hold this limit on every iPhone, and a larger text cut the station names of the lock screen and the trains of the island.
+
 ### The waits
 
 | State of a train | Metro strip, fork row | RER row |
@@ -178,7 +181,7 @@ It differs from the lock screen in these ways:
   Each strip, fork group or row says the line to VoiceOver instead ([VoiceOver](#voiceover)).
   A page with no trains to show ("Loading…", "Times unavailable") keeps its line: it has the room.
 - An RER page with two trains in each direction is taller than the island, which is at most 160 points tall, so each direction keeps its next train there.
-  At XXXL, the island grows with the text and both trains fit again.
+  At a larger text size, the island grows, but iOS still cuts its page 160 points under its top, so the same holds.
 - A page drawn as rows tries the page as it is, then with only the next train of each row, then with a smaller text, and keeps the first that fits.
 
 `LiveActivityPlace` holds these differences, and [the render check](render-check.md) measures the page against the room of the island.
