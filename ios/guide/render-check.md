@@ -55,10 +55,10 @@ For each language, in its folder, and in a summary that the command prints:
 | Bottom of the Dynamic Island | 105.3 points: the island is at most 160 points tall, less 36.67 points for the band of the camera above its bottom region and 18 points of margin under it | 123.3 points: the island grows with the text, but iOS still cuts its page 160 points under its top, less the band of the camera (seen on an island of 193.3 points) |
 
 At XXXL, the check lists the strip pages of the Dynamic Island in `too-tall.csv`: they draw at 129.0 points, about 6 points over the 123.3 of the limit.
-These rows are all the island drawings at XXXL (`island17-XXXL` in the image name).
-iOS cuts the last plate flat at its bottom, so it loses about 6 points: its round bottom corners go, and no text.
-I saw this on the Simulator.
+Each row of `too-tall.csv` at XXXL is an island drawing (`island17-XXXL` in the image name) of a strip page at 129.0 points.
+On the Simulator, iOS cuts the last plate flat at its bottom, so it loses about 6 points: its round bottom corners go, and no text.
 Accept these rows, and do not report them as a defect, until a phone or a rider shows a cut number or name.
+Report a row of another surface or size, or of another height: it is not this case.
 
 ## The cut rules
 
