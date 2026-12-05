@@ -41,6 +41,11 @@ enum LiveActivityPlace {
     /// snoozes rarely, so its row would cost the room of the trains on every glance.
     var showsSnoozeButtons: Bool { self == .lockScreen }
 
+    /// The text sizes that a page draws at: an accessibility size draws as XXXL. iOS does not hold this limit on every
+    /// iPhone (the text of the iOS 27 Simulator kept growing), and a larger text cut the station names on the lock
+    /// screen and the trains of the expanded island, which stops growing. Where iOS holds it, this changes nothing.
+    static let textSizes = ...DynamicTypeSize.xxxLarge
+
     /// Under the trains, the island has no room for the line that says why the times are hidden: its strips say
     /// it to VoiceOver instead (`spokenStaleTimes`), and the island is never taller than with times.
     func showsStaleLine(of state: StationActivityAttributes.ContentState) -> Bool {
@@ -67,6 +72,7 @@ struct LockScreenView: View {
 
     var body: some View {
         LiveActivityPage(state: state, isStale: isStale, place: .lockScreen)
+            .dynamicTypeSize(LiveActivityPlace.textSizes)
     }
 }
 
@@ -79,6 +85,7 @@ struct ExpandedIslandBottomRegion: View {
     var body: some View {
         LiveActivityPage(state: state, isStale: isStale, place: .expandedIsland)
             .environment(\.spokenStaleTimes, Text(spokenStaleTimesInTheIslandOf: state))
+            .dynamicTypeSize(LiveActivityPlace.textSizes)
     }
 }
 
